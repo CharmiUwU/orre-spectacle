@@ -1,7 +1,9 @@
 """Package the complete edition and individual gameplay selections from reviewed source."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
+import runpy
 import sys
 import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -26,7 +28,35 @@ KITS={'all':('game-source','Complete gameplay edition'),
       '09':('09-items','Item icons')}
 
 
+def check_venue_profiles():
+    """Recreate every pinned script before publishing, even on a warm build machine."""
+    base=ROOT/'builders/stadiums'
+    venues=json.loads((base/'venues.json').read_text())
+    profiles=json.loads((base/'profiles.json').read_text())
+    require([r['id'] for r in venues]==list(range(66,119)),'Wrong arena order')
+    referenced={tag for row in venues for tag in row['scripts'].values()}
+    require(referenced==set(profiles),'Missing or unused stadium converter profile')
+    # Use the actual installer, which applies the edits and checks the resulting hash.
+    old_path=sys.path[:]
+    try:
+        profile=runpy.run_path(str(base/'build.py'))['profile']
+        with tempfile.TemporaryDirectory() as tmp:
+            for row in venues:
+                dest=Path(tmp)/str(row['id'])
+                dest.mkdir()
+                try:
+                    profile(row,dest)
+                    for script in dest.glob('*.py'):
+                        compile(script.read_bytes(),str(script),'exec')
+                except (KeyError,ValueError,SyntaxError) as error:
+                    raise ValueError(f"Stadium {row['id']}: {error}") from error
+    finally:
+        sys.path[:]=old_path
+    return len(venues),len(profiles)
+
+
 def source_files():
+    check_venue_profiles()
     body={}
     listing=Path(__file__).with_name('game_files.txt').read_text().splitlines()
     require(listing==sorted(set(listing)), 'The source list must be unique and sorted')

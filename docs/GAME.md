@@ -57,9 +57,11 @@ Choose a new output folder outside the cache. You can reuse the cache when chang
 ## Launch and roll back
 
 1. Close XD. Record your existing game source, branch and decomp settings. Open `Spectacle/Catalog/index.html` to see the installed choices.
-2. Open **XD → Settings → Manage game → Game source** in Orre. Paste the full local path to **Spectacle/Orre-11g.git** into **Game repository**. Enter `spectacle-11g` for the branch. Clear both Decomp overrides. Select **Use this source** and let Orre build the Metal version of XD.
+2. Open **XD → Settings → Manage game → Game source** in Orre. Paste the full local path to **Spectacle/Orre-11g.git** into **Game repository**. Enter `spectacle-11g` for the branch. Clear both Decomp overrides. Select **Use this source**. Then choose **Update game** in Settings to build XD for Metal. You can also choose **Update & play** on the Play page when offered.
 3. Press **Play**. Choose a battle and arena, then **Watch battle**. The exhibition runs automatically. Use **Play XD** for the campaign or **Quit** to cancel. Close and restart XD to change the opening choice.
-4. To undo, close XD, restore your previous game source, branch and overrides, then rebuild. Confirm your normal saves are present before removing the generated folder. Keep your separate `~/.orre-spectacle-11g` cards until you have backed them up.
+4. To undo, close XD. Restore your previous source, branch and overrides, or choose **Use this release's** for the standard game. Choose **Update game** again. Confirm your normal saves are present before removing the generated folder. Keep your separate `~/.orre-spectacle-11g` cards until you have backed them up.
+
+See the [illustrated installation guide](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/INSTALL.md) for screenshots and troubleshooting.
 
 ## Compatibility and credits
 

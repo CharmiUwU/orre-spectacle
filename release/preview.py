@@ -37,6 +37,7 @@ def review(source):
 
 
 def audit(folder):
+    game_archive.check_venue_profiles()
     source=sources()
     expected={f'Orre-11g-{name}-preview.zip':key for key,(name,_) in game_archive.KITS.items()}
     expected.update({f'Orre-11g-{key}-preview.zip':key for key in stock_archives.LABELS})

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 300" width="1280" height="300" role="img" aria-labelledby="title desc">
+<title id="title">Orre Spectacle · 11g</title>
+<desc id="desc">A ring of lights around a battle arena in a desert canyon at sunset.</desc>
+<defs>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#180f35"/><stop offset=".35" stop-color="#67275a"/><stop offset=".65" stop-color="#ea575d"/><stop offset="1" stop-color="#ffca68"/>
+  </linearGradient>
+  <radialGradient id="haze">
+    <stop stop-color="#fff322"/><stop offset=".27" stop-color="#ffac28"/><stop offset=".6" stop-color="#fb5731" stop-opacity=".55"/><stop offset="1" stop-color="#fc4b40" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="sun" x2="0" y2="1">
+    <stop stop-color="#ffffc9"/><stop offset=".7" stop-color="#ffd04d"/><stop offset="1" stop-color="#fc6b4b"/>
+  </linearGradient>
+  <linearGradient id="shade">
+    <stop stop-color="#100e22"/><stop offset=".53" stop-color="#160f29"/><stop offset=".73" stop-color="#291834" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="word" x2="0" y2="1">
+    <stop stop-color="#fff0a0"/><stop offset=".74" stop-color="#ffc457"/><stop offset="1" stop-color="#ff9e49"/>
+  </linearGradient>
+  <linearGradient id="mat" x2="0" y2="1">
+    <stop stop-color="#262440"/><stop offset="1" stop-color="#0f1026"/>
+  </linearGradient>
+  <linearGradient id="flash">
+    <stop stop-color="#ff3760" stop-opacity="0"/><stop offset=".68" stop-color="#fe8e62"/><stop offset="1" stop-color="#fff8cb"/>
+  </linearGradient>
+  <path id="spark" d="M0-19 2-3 14 0 2 3 0 19-2 3-14 0-2-3Z"/>
+  <g id="tower">
+    <path d="M-8 83-3 0H3L8 83M-21-8H21L18 6H-18Z" fill="#1c1330"/>
+    <path d="M-16-4H16M-15 1H15" stroke="#ffe7ab" stroke-width="3.5" stroke-dasharray="4 1.5"/>
+    <path d="M-23-9H23" stroke="#fa795e" stroke-width="1.4"/>
+  </g>
+  <clipPath id="edge"><rect width="1280" height="300" rx="18"/></clipPath>
+</defs>
+<g clip-path="url(#edge)">
+  <rect width="1280" height="300" fill="url(#sky)"/>
+  <ellipse cx="1018" cy="158" rx="254" ry="207" fill="url(#haze)"/>
+  <g fill="#cc4861" opacity=".49">
+    <path d="M700 76 841 70 864 63 913 64 924 68 972 73Z"/>
+    <path d="M1144 68 1170 62 1204 62 1222 55 1280 50V66Z"/>
+    <path d="M752 119 832 107 916 112 870 118Z"/>
+  </g>
+  <circle cx="1018" cy="149" r="92" fill="url(#sun)"/>
+  <path d="m861 105 100 2 24 3-95 1Zm185 21 151-11 41 8-117 4ZM890 141l213 2-200 4Z" fill="#ff8960" opacity=".72"/>
+  <g fill="#ffecb9">
+    <use xlink:href="#spark" transform="translate(867 46) scale(.35)"/>
+    <use xlink:href="#spark" transform="translate(1203 89) scale(.48)"/>
+    <use xlink:href="#spark" transform="translate(1095 24) scale(.2)"/>
+    <circle cx="1147" cy="48" r="1.6"/><circle cx="786" cy="31" r="1.4"/><circle cx="818" cy="70" r="1.4"/><circle cx="961" cy="29" r="1.9"/>
+  </g>
+  <path d="M660 172 719 139 743 129 779 145 855 130 884 144 926 149 945 165 976 163 1042 178 1076 153 1100 150 1109 140 1144 147 1216 121 1280 140V266H658Z" fill="#c34a54"/>
+  <path d="M678 132 715 105 766 105 778 119 793 121 807 153 837 172 880 183 922 162 951 172 974 175 1016 191 1125 156 1136 129 1185 128 1200 151 1212 134 1242 115 1280 116V270H660Z" fill="#792650"/>
+  <path d="M1280 94 1250 97 1244 104 1237 151 1219 161 1207 189 1156 199 1110 209 914 199 850 182 835 139 828 139 820 90 800 88 793 66 748 67 743 115 722 122 716 135 673 146V300H1280Z" fill="#351636"/>
+  <path d="M795 68 817 141 836 176 832 139 826 139 818 91 800 88Z M1251 99 1243 147 1221 163 1233 144 1240 104Z" fill="#ee5951" opacity=".68"/>
+  <use xlink:href="#tower" transform="translate(854 155) rotate(-10)"/>
+  <use xlink:href="#tower" transform="translate(1174 150) rotate(10)"/>
+  <use xlink:href="#tower" transform="translate(914 183) scale(.59)"/>
+  <use xlink:href="#tower" transform="translate(1113 182) scale(.59)"/>
+  <path d="M680 177 871 212Q1014 191 1161 207L1280 176V300H680Z" fill="#130f27"/>
+  <ellipse cx="1018" cy="284" rx="341" ry="80" fill="#321832" stroke="#e75b5e" stroke-width="2"/>
+  <ellipse cx="1018" cy="284" rx="330" ry="75" fill="none" stroke="#ffb455" stroke-width="4" stroke-dasharray="4 4 9 4 2 8"/>
+  <ellipse cx="1018" cy="284" rx="322" ry="68" fill="#1c132d" stroke="#ae3959" stroke-width="6" stroke-dasharray="1 3"/>
+  <ellipse cx="1018" cy="284" rx="301" ry="60" fill="#401738" stroke="#f67b58" stroke-dasharray="17 6 5 6" stroke-width="2"/>
+  <ellipse cx="1018" cy="284" rx="272" ry="52" fill="url(#mat)" stroke="#f6aa61" stroke-width="1.8"/>
+  <g fill="none" stroke="#87ced0" stroke-width="1.6" opacity=".82">
+    <ellipse cx="1018" cy="284" rx="235" ry="44"/><ellipse cx="1018" cy="277" rx="88" ry="18"/><ellipse cx="1018" cy="277" rx="60" ry="12"/>
+    <path d="M783 278 930 277M1106 277 1253 278"/>
+  </g>
+  <path d="M710 216Q1000 121 1260-26L1273-27Q980 137 710 216" fill="url(#flash)"/>
+  <path d="M602 214Q987 107 1175-2Q1073 69 602 214" fill="url(#flash)" opacity=".64"/>
+  <use xlink:href="#spark" transform="translate(1123 55) rotate(17) scale(1.2)" fill="#ffffe4"/>
+  <rect width="1280" height="300" fill="url(#shade)"/>
+  <g font-family="Arial,Helvetica,DejaVu Sans,sans-serif" font-weight="bold">
+    <path d="M65 60h45l-7 10H58Z M115 60h14l-7 10h-14Z M134 60h7l-7 10h-7Z" fill="#ff705b"/>
+    <text x="157" y="71" fill="#f9d2bd" font-size="16" letter-spacing="4">POKÉMON XD</text>
+    <g transform="translate(59 175) skewX(-10)" font-size="76" letter-spacing="-4">
+      <text textLength="205" lengthAdjust="spacingAndGlyphs" fill="#fff8eb">ORRE</text>
+      <text x="230" textLength="417" lengthAdjust="spacingAndGlyphs" fill="url(#word)">SPECTACLE</text>
+    </g>
+    <rect x="60" y="213" width="64" height="32" rx="6" fill="#ffd170"/>
+    <text x="92" y="236" font-size="21" text-anchor="middle" fill="#171024">11g</text>
+    <text x="145" y="236" font-size="18" fill="#f7e4da" letter-spacing="3">ORRE LAUNCHER MODS</text>
+  </g>
+</g>
+</svg>

@@ -247,6 +247,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(values['COLO_DYNAMAX_FX'],'@/z-audio.bin')
         self.assertNotIn('COLO_DYNAMAX_PTCL',values)
 
+    def test_stadium_profiles_from_source(self):
+        from release.game_archive import check_venue_profiles
+        self.assertEqual(check_venue_profiles(),(53,55))
+
     def test_independent_stadium_build(self):
         selection=app.resolve('03,07,08,09')
         self.assertEqual(selection,['engine','roster','stadiums','mega','bond','items'])
