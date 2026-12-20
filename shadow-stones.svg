@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="430" viewBox="0 0 1440 430" role="img" aria-labelledby="title desc">
+<title id="title">Orre Spectacle • Shadow Stones</title>
+<desc id="desc">Two luminous stones orbit a faceted purple crystal above Orre at dusk.</desc>
+<defs>
+  <linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#1a1344"/><stop offset=".47" stop-color="#6332a1"/><stop offset=".72" stop-color="#c248a1"/><stop offset=".96" stop-color="#ff945e"/></linearGradient>
+  <linearGradient id="veil"><stop stop-color="#100c26"/><stop offset=".31" stop-color="#160f33" stop-opacity=".98"/><stop offset=".68" stop-color="#231142" stop-opacity="0"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#fffad2"/><stop offset=".33" stop-color="#ffa766"/><stop offset=".62" stop-color="#fb6586" stop-opacity=".55"/><stop offset="1" stop-color="#e352b3" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glint" x2=".68" y2="1"><stop stop-color="#ffe6a8"/><stop offset=".45" stop-color="#fe92c9"/><stop offset="1" stop-color="#9b79ff"/></linearGradient>
+  <linearGradient id="shard" x2=".25" y2="1"><stop stop-color="#9ceaff"/><stop offset=".4" stop-color="#875eff"/><stop offset="1" stop-color="#301064"/></linearGradient>
+  <linearGradient id="words" x2="0" y2="1"><stop stop-color="#ffd997"/><stop offset=".99" stop-color="#ff966c"/></linearGradient>
+  <path id="spark" d="M0 -16 3 -3 13 0 3 3 0 16 -3 3 -13 0 -3 -3Z" fill="#fff7ce"/>
+</defs>
+<path fill="url(#twilight)" d="M0 0H1440V430H0Z"/>
+<ellipse cx="1110" cy="248" rx="440" ry="360" fill="url(#light)"/>
+<g fill="none" stroke="#ffe5ca" opacity=".37">
+ <circle cx="1102" cy="215" r="239"/><circle cx="1102" cy="215" r="183" stroke-width="2" stroke-dasharray="1 9"/>
+ <path d="M764 215h676M1102 0v430M925 38l354 354M1279 38 925 392" opacity=".44"/>
+</g>
+<path fill="#77306c" d="M0 331L696 242 783 300 835 305 850 275 873 273 875 224 917 223 929 276 959 283 970 302 1055 320 1154 322 1204 312 1240 286 1254 248 1302 246 1313 288 1440 287V430H0Z"/>
+<path fill="#341b59" d="M0 293L645 255 690 205 716 210 728 287 769 298 776 341 889 338 996 365 1139 373 1220 346 1296 338 1354 298 1369 201 1440 194V430H0Z"/>
+<path fill="#140d2c" d="M0 252L600 283 709 345 855 362 907 402 1187 405 1233 389 1368 368 1440 322V430H0Z"/>
+<path fill="url(#veil)" d="M0 0H1440V430H0Z"/>
+<g transform="translate(1102 211) rotate(-12)">
+ <ellipse rx="260" ry="75" transform="rotate(-12)" fill="none" stroke="#ffd483" stroke-width="3"/>
+ <path d="M0 -154 94 -36 72 77 0 154 -72 77 -94 -36Z" fill="url(#shard)" stroke="#ffdfa8" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M0 -154 94 -36 15 -62Z" fill="#f2b9ff"/><path d="M0 -154 15 -62 -94 -36Z" fill="#9ef4ff"/>
+ <path d="M-94 -36 15 -62 -43 42Z" fill="#8b79ff"/><path d="M15 -62 94 -36 41 54 -43 42Z" fill="url(#glint)"/>
+ <path d="M94 -36 72 77 41 54Z" fill="#823879"/><path d="M41 54 72 77 0 154Z" fill="#ff7d9d"/>
+ <path d="M-43 42 41 54 0 154Z" fill="#652bc8"/><path d="M-94 -36 -43 42 -72 77Z" fill="#5732c4"/>
+ <path d="M0 -154 15 -62 94 -36M15 -62 -43 42 0 154 41 54 94 -36" fill="none" stroke="#ffefd5" stroke-width="2"/>
+ <path d="M-244 7C-220 110 236 46 254 -54" stroke="#fff0b3" stroke-width="5" fill="none"/>
+ <g transform="translate(194 -13)"><circle r="24" fill="#ffe590"/><path d="M-24 0H24L0 24Z" fill="#ff746d"/><path d="M-24 0L0 -24 0 24Z" fill="#fff8c6"/></g>
+ <g transform="translate(-181 58)"><circle r="16" fill="#f1cbff"/><path d="M-16 0H16L0 16Z" fill="#ac67ff"/><path d="M-16 0L0 -16 0 16Z" fill="#b2f7ff"/></g>
+</g>
+<g xmlns:xlink="http://www.w3.org/1999/xlink">
+ <use xlink:href="#spark" x="1214" y="87"/><use xlink:href="#spark" x="960" y="196"/>
+ <use xlink:href="#spark" transform="translate(965 63) scale(.55)"/><use xlink:href="#spark" transform="translate(1269 255) scale(.55)"/>
+ <use xlink:href="#spark" transform="translate(1101 141) scale(1.55)"/><use xlink:href="#spark" transform="translate(796 131) scale(.63)"/>
+</g>
+<g font-family="Arial, Helvetica, sans-serif" font-weight="bold">
+ <path d="M86 57h50v6H86Z" fill="#ffae72"/><text x="155" y="68" fill="#ffe0b8" font-size="22" letter-spacing="6">ORRE SPECTACLE</text>
+ <g font-family="Arial Black, Helvetica, sans-serif" font-weight="900" font-size="125" letter-spacing="-5" transform="translate(79 0) skewX(-6)">
+  <text x="12" y="193" fill="#fffbf6">SHADOW</text><text x="22" y="305" fill="url(#words)">STONES</text>
+ </g>
+ <text x="86" y="374" font-size="24" letter-spacing="3" fill="#ebdfff">COLOSSEUM  /  XD  ·  STORY MODS</text>
+</g>
+</svg>
