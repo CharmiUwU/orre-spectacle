@@ -1,6 +1,10 @@
 ![Orre Spectacle 11g · Pokémon XD mods for Orre Launcher](docs/orre-spectacle.svg)
 
-# Orre Spectacle 11g
+# Orre Spectacle
+
+**New · [Shadow Stones for Colosseum and XD](campaign/README.md)** brings later-generation teams and 21 Shadow Pokémon holding Mega Stones to the original Orre Launcher. [Download the two-campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.1/Orre-Shadow-Stones.zip) and import its files with **Story editor**. Use the stock game source and a fresh save for these campaigns. The 11g gameplay build below runs separately.
+
+## Spectacle 11g for XD
 
 Watch Tapu Koko unleash **Guardian of Alola** in the Battle Royal Dome, take a Gigantamax battle to Wyndon Stadium, or hear your own theme kick in as Greninja transforms. The full build includes **59 offline exhibitions**, **97 venues** and a separate save for the XD campaign.
 
@@ -18,11 +22,12 @@ Watch Tapu Koko unleash **Guardian of Alola** in the Battle Royal Dome, take a G
 
 | What you want | Get this ZIP | Where it goes |
 |---|---|---|
+| Play both campaigns with new opponents and catchable Shadow stone holders | [Shadow Stones](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.1/Orre-Shadow-Stones.zip) | [Stock Story editor](campaign/README.md) |
 | Watch staged battles with transformations, new moves and stadiums | [Complete gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) or [individual features](#gameplay) | [XD → Game source](docs/INSTALL.md#gameplay) |
 | Choose Pokémon that **start** in a special form under the usual battle rules | [All 514 entries](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-full-preview.zip) or [smaller sets](#pokédex) | [Pokédex → Open Pokémon packs folder](docs/INSTALL.md#pokédex-packs) |
 | Load your existing 4× textures | [All three sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-hd-preview.zip) or [a single set](#textures) | [Graphics → Custom textures](docs/INSTALL.md#texture-packs) |
 
-**For the full experience, choose the gameplay ZIP alone.** It includes its own roster. If you only want to try a stock pack, [Ash-Greninja](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-ash-preview.zip) needs just US Colosseum and a decrypted Ultra Sun image to build. Set up XD as well to use it there.
+**For the full 11g exhibition set, choose the gameplay ZIP alone.** It includes its own roster. If you only want to try a stock pack, [Ash-Greninja](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-ash-preview.zip) needs just US Colosseum and a decrypted Ultra Sun image to build. Set up XD as well to use it there.
 
 ## From download to first battle
 

@@ -3,6 +3,14 @@ Create Packs.command
 README.md
 builders/stock-later/build.py
 builders/stock-later/create.cjs
+campaign/Build Shadow Stones.command
+campaign/README.md
+campaign/build.cjs
+campaign/roster.cjs
+campaign/shadow-stones.svg
+campaign/story.cjs
+campaign/test.cjs
+campaign/verify.cjs
 docs/EXHIBITIONS.md
 docs/INSTALL.md
 docs/SOURCES.md
