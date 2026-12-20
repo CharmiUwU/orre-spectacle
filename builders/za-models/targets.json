@@ -1,0 +1,210 @@
+[
+  {
+    "sub": "forms-b/359/forms/mega-absol-z",
+    "group": "a",
+    "name": "Absol-Mega-Z",
+    "model": "pm0359_52_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/358/forms/mega-chimecho",
+    "group": "a",
+    "name": "Chimecho-Mega",
+    "model": "pm0358_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/445/forms/mega-garchomp-z",
+    "group": "a",
+    "name": "Garchomp-Mega-Z",
+    "model": "pm0445_52_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/485/forms/mega-heatran",
+    "group": "a",
+    "name": "Heatran-Mega",
+    "model": "pm0485_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/448/forms/mega-lucario-z",
+    "group": "a",
+    "name": "Lucario-Mega-Z",
+    "model": "pm0448_52_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/26/forms/mega-raichu-x",
+    "group": "a",
+    "name": "Raichu-Mega-X",
+    "model": "pm0026_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/26/forms/mega-raichu-y",
+    "group": "a",
+    "name": "Raichu-Mega-Y",
+    "model": "pm0026_52_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/398/forms/mega-staraptor",
+    "group": "a",
+    "name": "Staraptor-Mega",
+    "model": "pm0398_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/491/forms/mega-darkrai",
+    "group": "b",
+    "name": "Darkrai-Mega",
+    "model": "pm0491_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/623/forms/mega-golurk",
+    "group": "b",
+    "name": "Golurk-Mega",
+    "model": "pm0623_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/678/forms/mega-meowstic-f",
+    "group": "b",
+    "name": "Meowstic-F-Mega",
+    "model": "pm0734_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/678/forms/mega-meowstic-m",
+    "group": "b",
+    "name": "Meowstic-M-Mega",
+    "model": "pm0734_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/740/forms/mega-crabominable",
+    "group": "b",
+    "name": "Crabominable-Mega",
+    "model": "pm0860_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/768/forms/mega-golisopod",
+    "group": "b",
+    "name": "Golisopod-Mega",
+    "model": "pm0867_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/801/forms/mega-magearna",
+    "group": "b",
+    "name": "Magearna-Mega",
+    "model": "pm0882_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/801/forms/mega-magearna-original",
+    "group": "b",
+    "name": "Magearna-Original-Mega",
+    "model": "pm0882_52_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/807/forms/mega-zeraora",
+    "group": "c",
+    "name": "Zeraora-Mega",
+    "model": "pm0888_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/952/forms/mega-scovillain",
+    "group": "c",
+    "name": "Scovillain-Mega",
+    "model": "pm1043_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/970/forms/mega-glimmora",
+    "group": "c",
+    "name": "Glimmora-Mega",
+    "model": "pm1071_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/978/forms/mega-tatsugiri-curly",
+    "group": "c",
+    "name": "Tatsugiri-Curly-Mega",
+    "model": "pm1056_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/978/forms/mega-tatsugiri-droopy",
+    "group": "c",
+    "name": "Tatsugiri-Droopy-Mega",
+    "model": "pm1056_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/978/forms/mega-tatsugiri-stretchy",
+    "group": "c",
+    "name": "Tatsugiri-Stretchy-Mega",
+    "model": "pm1056_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/998/forms/mega-baxcalibur",
+    "group": "c",
+    "name": "Baxcalibur-Mega",
+    "model": "pm1055_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/384/forms/mega-rayquaza",
+    "group": "d",
+    "name": "Rayquaza-Mega",
+    "model": "pm0384_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/254/forms/mega-sceptile",
+    "group": "d",
+    "name": "Sceptile-Mega",
+    "model": "pm0254_51_00",
+    "game": "za-base",
+    "variant": null
+  },
+  {
+    "sub": "forms-b/260/forms/mega-swampert",
+    "group": "d",
+    "name": "Swampert-Mega",
+    "model": "pm0260_51_00",
+    "game": "za-base",
+    "variant": null
+  }
+]

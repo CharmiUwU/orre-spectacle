@@ -1,0 +1,68 @@
+# Orre Spectacle 11g · Gameplay installer
+
+Build your own private XD game source for the [original Orre Launcher](https://github.com/chasem-dev/orre-launcher) on Apple silicon macOS with Metal. Orre builds and launches the game. No extra launcher, AI service or broadcast software is needed.
+
+## Choose what to install
+
+Every gameplay ZIP contains the same source recipes. Its selection.txt sets the default. Download one ZIP. To change the selection, add `--packs 03,04` to both `plan` and `build` for stadiums with Z-Moves, or `--packs all` for everything. A checkout from GitHub needs an explicit selection.
+
+| Selection | Includes |
+|---|---|
+| all | 59 offline exhibitions, 97 arenas and all ten components |
+| 00 or 01 | Game source, picker, searchable catalog and expanded roster. Each needs the other. |
+| 02 | Shared effects library for the base game source. Use 04, 05 or 06 to turn on the corresponding battle features. |
+| 03 | 53 additional stadiums, 44 original venues and rotation |
+| 04 | Z-Moves with 52 attack variants, 34 trainer dances and Z-Power |
+| 05 | Dynamax and Gigantamax with entrances and 52 move keys |
+| 06 | 514 regular move animations for 494 moves |
+| 07 | Mega Evolution and Primal Reversion |
+| 08 | Battle Bond with optional transformation music |
+| 09 | 737 item icons |
+
+The builder adds 00 and 01 to every gameplay selection. It adds 02 for 04, 05 or 06. When you choose 04 without 05 or 06, it builds a smaller library for Z-Moves. Feature ZIPs run separately. To combine features, use one build with a comma-separated list. Keep the complete output together.
+
+## Prepare local files
+
+Set up US XD in Orre first and back up your cards. Install Xcode Command Line Tools, Python 3.12, Git, Node.js with npm, FFmpeg and vgmstream-cli. The first run downloads pinned tools and can take a while. Allow room for your game files, temporary conversions, the compiler and the generated game. Keep all of them outside the installer.
+
+Copy `inputs.example.json` to `../my-games.json`. Use paths relative to that JSON file or full local paths. Keep each base game separate from its update. Supply only your own games and already decrypted or extracted data. The converter accepts no keys. The shared roster and engine require the following games even if you choose just one feature. The `plan` command lists the required inputs.
+
+| JSON key | Input |
+|---|---|
+| xd, colo | Full US GameCube discs GXXE01 and GC6E01 in ISO format |
+| usum | Decrypted Ultra Sun cartridge image, CTR-P-A2AA |
+| pbr | Extracted PAL Battle Revolution files folder with common.fsys, pkx_001.fsys, menu_face.fsys, menu_pokemon.fsys and mes_common.fsys |
+| pbr-stages | Only for 03 or all. Folder with the eleven PAL archives bf_00.fsys through bf_10.fsys |
+| sword-base, sword | Base and updated Sword RomFS roots with bin/ |
+| scarlet-base, scarlet | Base and updated Scarlet RomFS roots with arc/ |
+| za-base, za | Base and updated Legends Z-A RomFS roots with arc/ |
+| arceus | Legends Arceus RomFS root with bin/ for cries |
+| theme | Optional local track for 08 or all. Leave empty to keep regular music. The override ends on switch, faint or battle end. |
+
+## Build
+
+Open Terminal in the extracted gameplay ZIP folder. Verify the files before running the scripts. Create the Python environment once.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+python3.12 -m venv ../orre-python
+../orre-python/bin/python -m pip install numpy==2.5.5 scipy==1.18.1 Pillow==13.0.0
+../orre-python/bin/python -I -B spectacle.py plan
+../orre-python/bin/python -I -B spectacle.py build --inputs ../my-games.json --work ../orre-cache --out ../Spectacle
+../orre-python/bin/python -I -B spectacle.py verify ../Spectacle
+```
+
+Choose a new output folder outside the cache. You can reuse the cache when changing selections. If a checksum fails, use a fresh cache and check the game region, revision and folder layout. For a repeatable installation, keep the output path short and free of semicolons. Continue after verification reports success.
+
+## Launch and roll back
+
+1. Close XD. Record your existing game source, branch and decomp settings. Open `Spectacle/Catalog/index.html` to see the installed choices.
+2. Open **XD → Settings → Manage game → Game source** in Orre. Paste the full local path to **Spectacle/Orre-11g.git** into **Game repository**. Enter `spectacle-11g` for the branch. Clear both Decomp overrides. Select **Use this source** and let Orre build the Metal version of XD.
+3. Press **Play**. Choose a battle and arena, then **Watch battle**. The exhibition runs automatically. Use **Play XD** for the campaign or **Quit** to cancel. Close and restart XD to change the opening choice.
+4. To undo, close XD, restore your previous game source, branch and overrides, then rebuild. Confirm your normal saves are present before removing the generated folder. Keep your separate `~/.orre-spectacle-11g` cards until you have backed them up.
+
+## Compatibility and credits
+
+This is an offline preview for Orre 0.7.0 and 0.7.1. Some roster artwork and trainer poses differ from the development build. Some decoded sounds differ by one or two sample units. Keep your game files, conversions, cache, local Git repository and optional music private.
+
+Orre Launcher by Chase Myers provides the original parser and conversion tools. See `tools/stock/ORRE-LICENSE`. The pipeline also uses StarsMmd’s GameCube model tools, SPICA format references, Pokémon Showdown data via @pkmn/dex, ooz, sse2neon, bcdec and wwiser. See `tools/common.py` for upstream revisions.

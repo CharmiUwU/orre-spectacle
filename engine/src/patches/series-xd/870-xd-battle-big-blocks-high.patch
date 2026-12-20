@@ -1,0 +1,64 @@
+# In a battle, big blocks of the main heap (a Pokemon's model, 1 MiB and more) are made at the top of the highest free
+# block they fit in (a new method 4 beside the game's own 3, which the fades use), and small ones go on by first fit:
+# the big ones stay together at the heap's top and a hole one leaves is not cut up by small blocks. With first fit for
+# all, on the heaviest imported stadium a Palafin coming back in its Hero Form (a 5.8 MB pack model) found 12.6 MB
+# free in 108 blocks, the largest 5.6 MB, and came out with no model (forms job 2). host/gen4.c colo_xd_alloc_high
+# says when (in a battle) and what size.
+diff --git a/src/game/pxdvs/GSAPI/GSmemman/GSmemman.cpp b/src/game/pxdvs/GSAPI/GSmemman/GSmemman.cpp
+index ccb85db..ac2b4cc 100644
+--- a/src/game/pxdvs/GSAPI/GSmemman/GSmemman.cpp
++++ b/src/game/pxdvs/GSAPI/GSmemman/GSmemman.cpp
+@@ -165,9 +165,23 @@
+ }
+
+ extern "C" void colo_xd_alloc_failed(s32 heap, u32 size);   /* port: host/sdk.c */
++extern "C" int colo_xd_alloc_high(s32 heap, u32 size);      /* port: host/gen4.c */
+
+ void* GSmemAllocHeap(s32 heap, u32 size) {
+-    void* p = OSAllocFromHeap(heap, size);
++    void* p;
++    /* port: in a battle a big block (a Pokemon's model, 1 MiB and more) is made at the top of the highest free block
++     * it fits in (OSAlloc.cpp: method 4), and the small ones go on taking the lowest (first fit): the big ones stay
++     * together at the heap's top, and the hole one leaves joins its neighbours' instead of being cut up by small
++     * blocks. With first fit for all, the heaviest stadium's 15 MB model below them and pack models up to 8 MB, a
++     * Palafin coming back as its Hero (5.8 MB) found 12.6 MB free in 108 blocks, the largest 5.6 MB, and came out
++     * with no model. */
++    if (OSGetHeapType(heap) == 0 && colo_xd_alloc_high(heap, size)) {
++        s32 old = OSSetAllocMethodHeap(heap, 4);
++        p = OSAllocFromHeap(heap, size);
++        OSSetAllocMethodHeap(heap, old);
++    } else {
++        p = OSAllocFromHeap(heap, size);
++    }
+     /* port: the game says nothing when a heap is full, and most callers go on with NULL; the log says so. Not for the
+      * file cache's heap in ARAM (type 1), which is full whenever the cache is, as it should be. */
+     if (p == 0 && size != 0 && OSGetHeapType(heap) == 0) {
+diff --git a/src/game/pxdvs/GSAPI/GSmemman/OSAlloc.cpp b/src/game/pxdvs/GSAPI/GSmemman/OSAlloc.cpp
+index b4ea69d..fdc0fa4 100644
+--- a/src/game/pxdvs/GSAPI/GSmemman/OSAlloc.cpp
++++ b/src/game/pxdvs/GSAPI/GSmemman/OSAlloc.cpp
+@@ -479,6 +479,15 @@ void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
+                 cell = c;
+             }
+         }
++    } else if (hd->unk10 == 4) {
++        /* port: the highest free block it fits in (the list is in address order), its top taken as method 3 takes
++         * the largest block's (GSmemman.cpp: a battle's big blocks) */
++        cell = NULL;
++        for (c = hd->free; c != NULL; c = c->getNext()) {
++            if ((s32)size <= c->size) {
++                cell = c;
++            }
++        }
+     } else {
+         for (cell = hd->free; cell != NULL; cell = cell->next) {
+             if ((s32)size <= cell->size) {
+@@ -493,7 +502,7 @@ void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
+     leftoverSize = cell->size - size;
+     if (leftoverSize < 0x40U) {
+         hd->free = (GSmemCell*)DLExtract(hd->free, cell);
+-    } else if (hd->unk10 == 3 && hd->type == 0) {
++    } else if ((hd->unk10 == 3 || hd->unk10 == 4) && hd->type == 0) {   /* port: and method 4 */
+         newCell = cell;
+         cell = (GSmemCell*)((u8*)cell + leftoverSize);
+         newCell->size = leftoverSize;

@@ -1,0 +1,256 @@
+[
+ {
+  "start": {
+   "species": "Raichu",
+   "item": "Raichunite X"
+  },
+  "national": 26,
+  "pack": {
+   "form": 2
+  },
+  "name": "Raichu-Mega-X"
+ },
+ {
+  "start": {
+   "species": "Raichu",
+   "item": "Raichunite Y"
+  },
+  "national": 26,
+  "pack": {
+   "form": 3
+  },
+  "name": "Raichu-Mega-Y"
+ },
+ {
+  "start": {
+   "species": "Chimecho",
+   "item": "Chimechite"
+  },
+  "national": 358,
+  "pack": {
+   "form": 1
+  },
+  "name": "Chimecho-Mega"
+ },
+ {
+  "start": {
+   "species": "Absol",
+   "item": "Absolite Z"
+  },
+  "national": 359,
+  "pack": {
+   "form": 2
+  },
+  "name": "Absol-Mega-Z"
+ },
+ {
+  "start": {
+   "species": "Staraptor",
+   "item": "Staraptite"
+  },
+  "national": 398,
+  "pack": {
+   "form": 1
+  },
+  "name": "Staraptor-Mega"
+ },
+ {
+  "start": {
+   "species": "Garchomp",
+   "item": "Garchompite Z"
+  },
+  "national": 445,
+  "pack": {
+   "form": 2
+  },
+  "name": "Garchomp-Mega-Z"
+ },
+ {
+  "start": {
+   "species": "Lucario",
+   "item": "Lucarionite Z"
+  },
+  "national": 448,
+  "pack": {
+   "form": 2
+  },
+  "name": "Lucario-Mega-Z"
+ },
+ {
+  "start": {
+   "species": "Heatran",
+   "item": "Heatranite"
+  },
+  "national": 485,
+  "pack": {
+   "form": 1
+  },
+  "name": "Heatran-Mega"
+ },
+ {
+  "start": {
+   "species": "Darkrai",
+   "item": "Darkranite"
+  },
+  "national": 491,
+  "pack": {
+   "form": 1
+  },
+  "name": "Darkrai-Mega"
+ },
+ {
+  "start": {
+   "species": "Golurk",
+   "item": "Golurkite"
+  },
+  "national": 623,
+  "pack": {
+   "form": 1
+  },
+  "name": "Golurk-Mega"
+ },
+ {
+  "start": {
+   "species": "Meowstic",
+   "item": "Meowsticite"
+  },
+  "national": 678,
+  "pack": {
+   "form": 1
+  },
+  "name": "Meowstic-M-Mega"
+ },
+ {
+  "start": {
+   "species": "Meowstic-F",
+   "item": "Meowsticite"
+  },
+  "national": 678,
+  "pack": {
+   "form": 2
+  },
+  "name": "Meowstic-F-Mega"
+ },
+ {
+  "start": {
+   "species": "Crabominable",
+   "item": "Crabominite"
+  },
+  "national": 740,
+  "pack": {
+   "form": 1
+  },
+  "name": "Crabominable-Mega"
+ },
+ {
+  "start": {
+   "species": "Golisopod",
+   "item": "Golisopite"
+  },
+  "national": 768,
+  "pack": {
+   "form": 1
+  },
+  "name": "Golisopod-Mega"
+ },
+ {
+  "start": {
+   "species": "Magearna",
+   "item": "Magearnite"
+  },
+  "national": 801,
+  "pack": {
+   "form": 2
+  },
+  "name": "Magearna-Mega"
+ },
+ {
+  "start": {
+   "species": "Magearna",
+   "item": "Magearnite",
+   "form": 1
+  },
+  "national": 801,
+  "pack": {
+   "form": 3
+  },
+  "name": "Magearna-Original-Mega"
+ },
+ {
+  "start": {
+   "species": "Zeraora",
+   "item": "Zeraorite"
+  },
+  "national": 807,
+  "pack": {
+   "form": 1
+  },
+  "name": "Zeraora-Mega"
+ },
+ {
+  "start": {
+   "species": "Scovillain",
+   "item": "Scovillainite"
+  },
+  "national": 952,
+  "pack": {
+   "form": 1
+  },
+  "name": "Scovillain-Mega"
+ },
+ {
+  "start": {
+   "species": "Glimmora",
+   "item": "Glimmoranite"
+  },
+  "national": 970,
+  "pack": {
+   "form": 1
+  },
+  "name": "Glimmora-Mega"
+ },
+ {
+  "start": {
+   "species": "Tatsugiri",
+   "item": "Tatsugirinite"
+  },
+  "national": 978,
+  "pack": {
+   "form": 1
+  },
+  "name": "Tatsugiri-Curly-Mega"
+ },
+ {
+  "start": {
+   "species": "Tatsugiri-Droopy",
+   "item": "Tatsugirinite"
+  },
+  "national": 978,
+  "pack": {
+   "form": 2
+  },
+  "name": "Tatsugiri-Droopy-Mega"
+ },
+ {
+  "start": {
+   "species": "Tatsugiri-Stretchy",
+   "item": "Tatsugirinite"
+  },
+  "national": 978,
+  "pack": {
+   "form": 3
+  },
+  "name": "Tatsugiri-Stretchy-Mega"
+ },
+ {
+  "start": {
+   "species": "Baxcalibur",
+   "item": "Baxcalibrite"
+  },
+  "national": 998,
+  "pack": {
+   "form": 1
+  },
+  "name": "Baxcalibur-Mega"
+ }
+]

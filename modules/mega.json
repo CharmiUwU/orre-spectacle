@@ -1,0 +1,8 @@
+{
+  "id": "mega",
+  "name": "Mega Evolution and Primal Reversion",
+  "version": "11g",
+  "settings": {
+    "COLO_MEGA_EFFECT": "@/mega-evolution-4.bin"
+  }
+}

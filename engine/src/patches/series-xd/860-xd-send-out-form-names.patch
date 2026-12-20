@@ -1,0 +1,22 @@
+# Sending out a Pokémon names it as the HP bar and the move lines do: a form row's display name (HISUI ZOROARK), not its species' plain name.
+diff --git a/src/game/pxdvs/app/fight/fightActionFlow.cpp b/src/game/pxdvs/app/fight/fightActionFlow.cpp
+index deb96fa..7517b92 100644
+--- a/src/game/pxdvs/app/fight/fightActionFlow.cpp
++++ b/src/game/pxdvs/app/fight/fightActionFlow.cpp
+@@ -1,5 +1,6 @@
+ /* port: Illusion: the name and the model of the Pokemon one in disguise looks like (host/gen6_abilities.inc) */
+ extern "C" unsigned int colo_gen6_illusion_name(void* pokemon);
++extern "C" unsigned int colo_fight_out_display_name(void* out, unsigned int fallback);
+ extern "C" unsigned int colo_gen6_illusion_disguise(void* trainer, void* fightPokemon);
+ /* port: a later generation's battle rules, which the player opts into (host/gen4.c, host/mechanics.c; COLO_POKEMON_PACKS) */
+ extern "C" {
+@@ -1754,6 +1755,9 @@ static void _fightActionFlowKaisiNyuujouPokemonSubAppearMsg(FIGHT_TRAINER* train
+         unsigned int shown = colo_gen6_illusion_name(fop);
+         if (shown != 0) {
+             new_var = shown;
++        } else {
++            /* port: and the rest by the name the HP bar and the move lines give them (a form's: "HISUI ZOROARK") */
++            new_var = colo_fight_out_display_name(fop, new_var);
+         }
+     }
+     u32 nick = new_var;

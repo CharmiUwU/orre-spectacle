@@ -1,0 +1,60 @@
+# port: XD's GS engine writes the EFB copy target (BP 0x4B) and the palette load address (BP 0x64) itself, in
+# 21-bit fields of 32-byte units (64 MiB), as the console's 24 MiB needed. The registers hold 24 bits and sms_gx
+# decodes all 24, so with a memory window past 64 MiB (host/colo.h COLO_XD_MEM_MB) a copy or a palette in its upper
+# part would have named memory 64 MiB lower. Both fields are 24 bits here; the struct sizes do not change.
+diff --git a/src/game/pxdvs/GSAPI/GSgfxM/gamecube.cpp b/src/game/pxdvs/GSAPI/GSgfxM/gamecube.cpp
+index 277184f..58db733 100644
+--- a/src/game/pxdvs/GSAPI/GSgfxM/gamecube.cpp
++++ b/src/game/pxdvs/GSAPI/GSgfxM/gamecube.cpp
+@@ -111,11 +111,10 @@ struct RegStride {
+     u32 pad : 14,
+     u32 stride : 10)
+ };
+-struct RegDest {
+-    GC_BITS3(
++struct RegDest {   /* (port: 24 bits, as the register: copy targets past 64 MiB of a larger memory window) */
++    GC_BITS2(
+     u32 id : 8,
+-    u32 pad : 3,
+-    u32 addr : 21)
++    u32 addr : 24)
+ };
+ struct RegCopyCmd {
+     GC_BITS10(
+@@ -226,7 +225,7 @@ struct RegAlphaCmp { GC_BITS6(u32 id : 8, u32 op : 2, u32 comp1 : 3, u32 comp0 :
+ struct RegZTex { GC_BITS4(u32 id : 8, u32 pad : 20, u32 op : 2, u32 fmt : 2) };
+ struct RegFogCol { GC_BITS4(u32 id : 8, u32 r : 8, u32 g : 8, u32 b : 8) };
+ struct RegFogRange { GC_BITS4(u32 id : 8, u32 pad : 13, u32 en : 1, u32 center : 10) };
+-struct RegTlutLoad0 { GC_BITS3(u32 id : 8, u32 pad : 3, u32 a : 21) };
++struct RegTlutLoad0 { GC_BITS2(u32 id : 8, u32 a : 24) };   /* (port: 24 bits, as the register: palettes past 64 MiB) */
+ struct RegTlutLoad1 { GC_BITS4(u32 id : 8, u32 pad : 3, u32 b : 11, u32 c : 10) };
+ struct RegSu { GC_BITS6(u32 id : 8, u32 pad : 4, u32 pf : 1, u32 lf : 1, u32 pad2 : 2, u32 half : 16) };
+ struct RegScis { GC_BITS3(u32 id : 8, u32 x : 12, u32 y : 12) };
+diff --git a/src/game/pxdvs/GSAPI/GSgfxM/layerState.cpp b/src/game/pxdvs/GSAPI/GSgfxM/layerState.cpp
+index b49b74c..3ac409d 100644
+--- a/src/game/pxdvs/GSAPI/GSgfxM/layerState.cpp
++++ b/src/game/pxdvs/GSAPI/GSgfxM/layerState.cpp
+@@ -245,11 +245,10 @@ struct RegStride {
+     u32 pad : 14,
+     u32 stride : 10)
+ };
+-struct RegDest {
+-    GC_BITS3(
++struct RegDest {   /* (port: 24 bits, as the register: copy targets past 64 MiB of a larger memory window) */
++    GC_BITS2(
+     u32 id : 8,
+-    u32 pad : 3,
+-    u32 addr : 21)
++    u32 addr : 24)
+ };
+ struct RegCopyCmd {
+     GC_BITS10(
+@@ -352,7 +351,7 @@ struct RegCMode1 { GC_BITS5(u32 id : 8, u32 pad : 13, u32 f9 : 2, u32 en : 1, u3
+ struct Reg { GC_BITS2(u32 id : 8, u32 v : 24) };
+ struct RegKcol { GC_BITS5(u32 id : 8, u32 pad : 1, u32 hi : 11, u32 pad2 : 1, u32 lo : 11) };
+ struct RegKsel { GC_BITS7(u32 id : 8, u32 kasel1 : 5, u32 kcsel1 : 5, u32 kasel0 : 5, u32 kcsel0 : 5, u32 hi : 2, u32 lo : 2) };
+-struct RegTlutLoad0 { GC_BITS3(u32 id : 8, u32 pad : 3, u32 a : 21) };
++struct RegTlutLoad0 { GC_BITS2(u32 id : 8, u32 a : 24) };   /* (port: 24 bits, as the register: palettes past 64 MiB) */
+ struct RegTlutLoad1 { GC_BITS4(u32 id : 8, u32 pad : 3, u32 b : 11, u32 c : 10) };
+ struct RegSu { GC_BITS6(u32 id : 8, u32 pad : 4, u32 pf : 1, u32 lf : 1, u32 pad2 : 2, u32 half : 16) };
+ struct RegFogCol { GC_BITS4(u32 id : 8, u32 r : 8, u32 g : 8, u32 b : 8) };

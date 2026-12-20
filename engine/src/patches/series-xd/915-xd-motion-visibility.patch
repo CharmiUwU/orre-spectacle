@@ -1,0 +1,28 @@
+diff --git a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -794,6 +794,11 @@
+     GSgfxPerfbarCPUEntry(perf);
+ }
+
++#ifdef COLO_XD
++/* Ordinary attack cutscenes can place the rendered skeleton outside its home bounds.
++ * Only the two tracked subjects are eligible, only during a shot or displacement. */
++extern "C" int colo_move_needs_draw(void* model);
++#endif
+ static void _modelPreUpdate(f32 dt) {
+     u32 perf;
+     _GSmodel* model;
+@@ -804,7 +809,11 @@
+         model->flags &= ~0x4400200;
+         if (model->flags & 2) {
+             if (model->camera == 0 && (model->flags & 0x100000)) {
+-                if (GSboundIsInViewFast(&model->bound) != 0) {
++                if (GSboundIsInViewFast(&model->bound) != 0
++#ifdef COLO_XD
++                    || colo_move_needs_draw(model)
++#endif
++                ) {
+                     model->flags |= 0x4000000;
+                 }
+             } else {

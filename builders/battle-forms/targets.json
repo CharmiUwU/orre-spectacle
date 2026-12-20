@@ -1,0 +1,51 @@
+[
+ {
+  "sub": "forms-b/1024/forms/terastal",
+  "game": "scarlet",
+  "model": "pm1130_12_00",
+  "variant": null,
+  "art": true
+ },
+ {
+  "sub": "forms-b/1024/forms/stellar",
+  "game": "scarlet",
+  "model": "pm1130_13_00",
+  "variant": null,
+  "art": true
+ },
+ {
+  "sub": "forms-b/845/forms/gulping",
+  "game": "scarlet",
+  "model": "pm0917_12_00",
+  "variant": null,
+  "art": true
+ },
+ {
+  "sub": "forms-b/845/forms/gorging",
+  "game": "scarlet",
+  "model": "pm0917_13_00",
+  "variant": null,
+  "art": true
+ },
+ {
+  "sub": "forms-b/964/forms/hero",
+  "game": "scarlet-base",
+  "model": "pm1038_12_00",
+  "variant": null,
+  "art": true
+ },
+ {
+  "sub": "forms-b/875/forms/noice",
+  "game": "scarlet-base",
+  "model": "pm0975_12_00",
+  "variant": null,
+  "art": false
+ },
+ {
+  "sub": "forms-b/877/forms/hangry",
+  "game": "scarlet",
+  "model": "pm0941_12_00",
+  "variant": null,
+  "art": false
+ }
+]

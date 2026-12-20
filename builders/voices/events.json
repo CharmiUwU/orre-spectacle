@@ -1,0 +1,1029 @@
+{
+ "forms-overlay-all/100/forms/hisui/cry.wav": [
+  "arceus",
+  283043573
+ ],
+ "forms-overlay-all/101/forms/hisui/cry.wav": [
+  "arceus",
+  292883764
+ ],
+ "forms-overlay-all/157/forms/hisui/cry.wav": [
+  "arceus",
+  532612169
+ ],
+ "forms-overlay-all/211/forms/hisui/cry.wav": [
+  "arceus",
+  712040434
+ ],
+ "forms-overlay-all/215/forms/hisui/cry.wav": [
+  "arceus",
+  698305847
+ ],
+ "forms-overlay-all/483/forms/origin/cry.wav": [
+  "arceus",
+  733380634
+ ],
+ "forms-overlay-all/484/forms/origin/cry.wav": [
+  "arceus",
+  585186584
+ ],
+ "forms-overlay-all/487/forms/origin/cry.wav": [
+  "arceus",
+  92303849
+ ],
+ "forms-overlay-all/503/forms/hisui/cry.wav": [
+  "arceus",
+  906887082
+ ],
+ "forms-overlay-all/549/forms/hisui/cry.wav": [
+  "arceus",
+  125836762
+ ],
+ "forms-overlay-all/550/forms/white-striped/cry.wav": [
+  "arceus",
+  585654695
+ ],
+ "forms-overlay-all/570/forms/hisui/cry.wav": [
+  "arceus",
+  891091733
+ ],
+ "forms-overlay-all/571/forms/hisui/cry.wav": [
+  "arceus",
+  692745578
+ ],
+ "forms-overlay-all/58/forms/hisui/cry.wav": [
+  "arceus",
+  860863292
+ ],
+ "forms-overlay-all/59/forms/hisui/cry.wav": [
+  "arceus",
+  715085273
+ ],
+ "forms-overlay-all/628/forms/hisui/cry.wav": [
+  "arceus",
+  346560015
+ ],
+ "forms-overlay-all/705/forms/hisui/cry.wav": [
+  "arceus",
+  104472474
+ ],
+ "forms-overlay-all/706/forms/hisui/cry.wav": [
+  "arceus",
+  662777392
+ ],
+ "forms-overlay-all/713/forms/hisui/cry.wav": [
+  "arceus",
+  1031210715
+ ],
+ "forms-overlay-all/724/forms/hisui/cry.wav": [
+  "arceus",
+  390854756
+ ],
+ "forms-overlay-all/79/forms/galar/cry.wav": [
+  "scarlet-base",
+  207076323
+ ],
+ "forms-overlay-all/849/forms/low-key/cry.wav": [
+  "scarlet-base",
+  375160178
+ ],
+ "forms-overlay-all/876/forms/f/cry.wav": [
+  "scarlet-base",
+  9799733
+ ],
+ "forms-overlay-all/888/forms/crowned/cry.wav": [
+  "scarlet-base",
+  447909110
+ ],
+ "forms-overlay-all/889/forms/crowned/cry.wav": [
+  "scarlet-base",
+  561127860
+ ],
+ "forms-overlay-all/892/forms/rapid-strike/cry.wav": [
+  "scarlet-base",
+  566173418
+ ],
+ "forms-overlay-all/893/forms/dada/cry.wav": [
+  "scarlet-base",
+  468847273
+ ],
+ "forms-overlay-all/898/forms/ice/cry.wav": [
+  "scarlet-base",
+  1069815398
+ ],
+ "forms-overlay-all/898/forms/shadow/cry.wav": [
+  "scarlet-base",
+  61009151,
+  "half-rate"
+ ],
+ "forms-overlay-all/902/forms/f/cry.wav": [
+  "arceus",
+  269565871
+ ],
+ "forms-overlay-all/905/forms/therian/cry.wav": [
+  "arceus",
+  979200117
+ ],
+ "forms-overlay-all/916/forms/f/cry.wav": [
+  "scarlet-base",
+  710065489,
+  "normalize"
+ ],
+ "forms-overlay-all/925/forms/four/cry.wav": [
+  "scarlet-base",
+  182732255,
+  "normalize"
+ ],
+ "forms-overlay-all/964/forms/hero/cry.wav": [
+  "scarlet-base",
+  118222876
+ ],
+ "forms-overlay-all/978/forms/droopy/cry.wav": [
+  "scarlet-base",
+  216466832,
+  "normalize"
+ ],
+ "forms-overlay-all/978/forms/stretchy/cry.wav": [
+  "scarlet-base",
+  822007020,
+  "normalize"
+ ],
+ "forms-overlay-all/999/forms/roaming/cry.wav": [
+  "scarlet-base",
+  837115091,
+  "normalize"
+ ],
+ "models-all/1000/cry.wav": [
+  "scarlet-base",
+  245242241
+ ],
+ "models-all/1001/cry.wav": [
+  "scarlet-base",
+  216527176
+ ],
+ "models-all/1002/cry.wav": [
+  "scarlet-base",
+  619845386
+ ],
+ "models-all/1003/cry.wav": [
+  "scarlet-base",
+  422554326
+ ],
+ "models-all/1004/cry.wav": [
+  "scarlet-base",
+  269097503
+ ],
+ "models-all/1005/cry.wav": [
+  "scarlet-base",
+  227103877
+ ],
+ "models-all/1006/cry.wav": [
+  "scarlet-base",
+  396968095
+ ],
+ "models-all/1007/cry.wav": [
+  "scarlet-base",
+  254211410
+ ],
+ "models-all/1008/cry.wav": [
+  "scarlet-base",
+  145815974
+ ],
+ "models-all/1009/cry.wav": [
+  "scarlet",
+  905618155
+ ],
+ "models-all/1010/cry.wav": [
+  "scarlet",
+  624319244
+ ],
+ "models-all/1011/cry.wav": [
+  "scarlet",
+  573494818
+ ],
+ "models-all/1012/cry.wav": [
+  "scarlet",
+  844482920
+ ],
+ "models-all/1013/cry.wav": [
+  "scarlet",
+  19650539
+ ],
+ "models-all/1014/cry.wav": [
+  "scarlet",
+  785440959
+ ],
+ "models-all/1015/cry.wav": [
+  "scarlet",
+  113786656
+ ],
+ "models-all/1016/cry.wav": [
+  "scarlet",
+  228461357
+ ],
+ "models-all/1017/cry.wav": [
+  "scarlet",
+  144121832
+ ],
+ "models-all/1018/cry.wav": [
+  "scarlet",
+  387282943
+ ],
+ "models-all/1019/cry.wav": [
+  "scarlet",
+  1027080119
+ ],
+ "models-all/1020/cry.wav": [
+  "scarlet",
+  549470054
+ ],
+ "models-all/1021/cry.wav": [
+  "scarlet",
+  14481500
+ ],
+ "models-all/1022/cry.wav": [
+  "scarlet",
+  641832827
+ ],
+ "models-all/1023/cry.wav": [
+  "scarlet",
+  93619119
+ ],
+ "models-all/1024/cry.wav": [
+  "scarlet",
+  852263926
+ ],
+ "models-all/1025/cry.wav": [
+  "scarlet",
+  494403486
+ ],
+ "models-all/808/cry.wav": [
+  "sword-base",
+  808
+ ],
+ "models-all/809/cry.wav": [
+  "sword-base",
+  809
+ ],
+ "models-all/810/cry.wav": [
+  "scarlet-base",
+  366415413
+ ],
+ "models-all/811/cry.wav": [
+  "scarlet-base",
+  864423761
+ ],
+ "models-all/812/cry.wav": [
+  "scarlet-base",
+  590956755
+ ],
+ "models-all/813/cry.wav": [
+  "scarlet-base",
+  358294265
+ ],
+ "models-all/814/cry.wav": [
+  "scarlet-base",
+  676640267
+ ],
+ "models-all/815/cry.wav": [
+  "scarlet-base",
+  982384530
+ ],
+ "models-all/816/cry.wav": [
+  "scarlet-base",
+  669527133
+ ],
+ "models-all/817/cry.wav": [
+  "scarlet-base",
+  199727390
+ ],
+ "models-all/818/cry.wav": [
+  "scarlet-base",
+  872862856
+ ],
+ "models-all/819/cry.wav": [
+  "scarlet-base",
+  453866742
+ ],
+ "models-all/820/cry.wav": [
+  "scarlet-base",
+  723418710
+ ],
+ "models-all/821/cry.wav": [
+  "scarlet-base",
+  335428210
+ ],
+ "models-all/822/cry.wav": [
+  "scarlet-base",
+  564463675
+ ],
+ "models-all/823/cry.wav": [
+  "scarlet-base",
+  166130164
+ ],
+ "models-all/824/cry.wav": [
+  "sword-base",
+  824
+ ],
+ "models-all/825/cry.wav": [
+  "sword-base",
+  825
+ ],
+ "models-all/826/cry.wav": [
+  "sword-base",
+  826
+ ],
+ "models-all/827/cry.wav": [
+  "sword-base",
+  827
+ ],
+ "models-all/828/cry.wav": [
+  "sword-base",
+  828
+ ],
+ "models-all/829/cry.wav": [
+  "sword-base",
+  829
+ ],
+ "models-all/830/cry.wav": [
+  "sword-base",
+  830
+ ],
+ "models-all/831/cry.wav": [
+  "sword-base",
+  831
+ ],
+ "models-all/832/cry.wav": [
+  "sword-base",
+  832
+ ],
+ "models-all/833/cry.wav": [
+  "scarlet-base",
+  131812657
+ ],
+ "models-all/834/cry.wav": [
+  "scarlet-base",
+  61551652
+ ],
+ "models-all/835/cry.wav": [
+  "sword-base",
+  835
+ ],
+ "models-all/836/cry.wav": [
+  "sword-base",
+  836
+ ],
+ "models-all/837/cry.wav": [
+  "scarlet-base",
+  720972975
+ ],
+ "models-all/838/cry.wav": [
+  "scarlet-base",
+  786363408
+ ],
+ "models-all/839/cry.wav": [
+  "scarlet-base",
+  157316277
+ ],
+ "models-all/840/cry.wav": [
+  "scarlet-base",
+  621670327
+ ],
+ "models-all/841/cry.wav": [
+  "scarlet-base",
+  106529398
+ ],
+ "models-all/842/cry.wav": [
+  "scarlet-base",
+  231842067
+ ],
+ "models-all/843/cry.wav": [
+  "scarlet-base",
+  89851907
+ ],
+ "models-all/844/cry.wav": [
+  "scarlet-base",
+  1006099880
+ ],
+ "models-all/845/cry.wav": [
+  "sword-base",
+  845
+ ],
+ "models-all/846/cry.wav": [
+  "scarlet-base",
+  931414782
+ ],
+ "models-all/847/cry.wav": [
+  "scarlet-base",
+  948519243
+ ],
+ "models-all/848/cry.wav": [
+  "scarlet-base",
+  798021705
+ ],
+ "models-all/849/cry.wav": [
+  "scarlet-base",
+  369406620
+ ],
+ "models-all/850/cry.wav": [
+  "sword-base",
+  850
+ ],
+ "models-all/851/cry.wav": [
+  "sword-base",
+  851
+ ],
+ "models-all/852/cry.wav": [
+  "sword-base",
+  852
+ ],
+ "models-all/853/cry.wav": [
+  "sword-base",
+  853
+ ],
+ "models-all/854/cry.wav": [
+  "scarlet-base",
+  671660433
+ ],
+ "models-all/855/cry.wav": [
+  "scarlet-base",
+  501651405
+ ],
+ "models-all/856/cry.wav": [
+  "scarlet-base",
+  518351830
+ ],
+ "models-all/857/cry.wav": [
+  "scarlet-base",
+  320906984
+ ],
+ "models-all/858/cry.wav": [
+  "scarlet-base",
+  945574765
+ ],
+ "models-all/859/cry.wav": [
+  "scarlet-base",
+  603034847
+ ],
+ "models-all/860/cry.wav": [
+  "scarlet-base",
+  259400479
+ ],
+ "models-all/861/cry.wav": [
+  "scarlet-base",
+  571559762
+ ],
+ "models-all/862/cry.wav": [
+  "sword-base",
+  862
+ ],
+ "models-all/863/cry.wav": [
+  "scarlet-base",
+  499666154
+ ],
+ "models-all/864/cry.wav": [
+  "sword-base",
+  864
+ ],
+ "models-all/865/cry.wav": [
+  "sword-base",
+  865
+ ],
+ "models-all/866/cry.wav": [
+  "sword-base",
+  866
+ ],
+ "models-all/867/cry.wav": [
+  "sword-base",
+  867
+ ],
+ "models-all/868/cry.wav": [
+  "sword-base",
+  868
+ ],
+ "models-all/869/cry.wav": [
+  "sword-base",
+  869
+ ],
+ "models-all/870/cry.wav": [
+  "scarlet-base",
+  450166393
+ ],
+ "models-all/871/cry.wav": [
+  "scarlet-base",
+  387442005
+ ],
+ "models-all/872/cry.wav": [
+  "scarlet-base",
+  340080102
+ ],
+ "models-all/873/cry.wav": [
+  "scarlet-base",
+  582441220
+ ],
+ "models-all/874/cry.wav": [
+  "scarlet-base",
+  594098187
+ ],
+ "models-all/875/cry.wav": [
+  "scarlet-base",
+  482458342
+ ],
+ "models-all/876/cry.wav": [
+  "scarlet-base",
+  991713632
+ ],
+ "models-all/877/cry.wav": [
+  "sword-base",
+  877
+ ],
+ "models-all/878/cry.wav": [
+  "scarlet-base",
+  855216042
+ ],
+ "models-all/879/cry.wav": [
+  "scarlet-base",
+  676701900
+ ],
+ "models-all/880/cry.wav": [
+  "sword-base",
+  880
+ ],
+ "models-all/881/cry.wav": [
+  "sword-base",
+  881
+ ],
+ "models-all/882/cry.wav": [
+  "sword-base",
+  882
+ ],
+ "models-all/883/cry.wav": [
+  "sword-base",
+  883
+ ],
+ "models-all/884/cry.wav": [
+  "sword-base",
+  884
+ ],
+ "models-all/885/cry.wav": [
+  "scarlet-base",
+  331370680
+ ],
+ "models-all/886/cry.wav": [
+  "scarlet-base",
+  968006598
+ ],
+ "models-all/887/cry.wav": [
+  "scarlet-base",
+  702121378
+ ],
+ "models-all/888/cry.wav": [
+  "scarlet-base",
+  957700125
+ ],
+ "models-all/889/cry.wav": [
+  "scarlet-base",
+  1054469889
+ ],
+ "models-all/890/cry.wav": [
+  "scarlet-base",
+  268012069
+ ],
+ "models-all/891/cry.wav": [
+  "scarlet-base",
+  814652040
+ ],
+ "models-all/892/cry.wav": [
+  "scarlet-base",
+  250089291
+ ],
+ "models-all/893/cry.wav": [
+  "scarlet-base",
+  521913818
+ ],
+ "models-all/894/cry.wav": [
+  "scarlet-base",
+  336179496
+ ],
+ "models-all/895/cry.wav": [
+  "scarlet-base",
+  552651161
+ ],
+ "models-all/896/cry.wav": [
+  "scarlet-base",
+  915657424
+ ],
+ "models-all/897/cry.wav": [
+  "scarlet-base",
+  659230020
+ ],
+ "models-all/898/cry.wav": [
+  "scarlet-base",
+  178163197
+ ],
+ "models-all/899/cry.wav": [
+  "scarlet-base",
+  781676846
+ ],
+ "models-all/900/cry.wav": [
+  "scarlet-base",
+  1023360592
+ ],
+ "models-all/901/cry.wav": [
+  "scarlet-base",
+  917060283
+ ],
+ "models-all/902/cry.wav": [
+  "scarlet-base",
+  848998436
+ ],
+ "models-all/903/cry.wav": [
+  "scarlet-base",
+  51090328
+ ],
+ "models-all/904/cry.wav": [
+  "scarlet-base",
+  352984279
+ ],
+ "models-all/905/cry.wav": [
+  "scarlet-base",
+  392757924
+ ],
+ "models-all/906/cry.wav": [
+  "scarlet-base",
+  1011043876
+ ],
+ "models-all/907/cry.wav": [
+  "scarlet-base",
+  196412976
+ ],
+ "models-all/908/cry.wav": [
+  "scarlet-base",
+  202323563
+ ],
+ "models-all/909/cry.wav": [
+  "scarlet-base",
+  349062546
+ ],
+ "models-all/910/cry.wav": [
+  "scarlet-base",
+  534283775
+ ],
+ "models-all/911/cry.wav": [
+  "scarlet-base",
+  354208751
+ ],
+ "models-all/912/cry.wav": [
+  "scarlet-base",
+  140220534
+ ],
+ "models-all/913/cry.wav": [
+  "scarlet-base",
+  351906416
+ ],
+ "models-all/914/cry.wav": [
+  "scarlet-base",
+  456662377
+ ],
+ "models-all/915/cry.wav": [
+  "scarlet-base",
+  882892211
+ ],
+ "models-all/916/cry.wav": [
+  "scarlet-base",
+  950794570
+ ],
+ "models-all/917/cry.wav": [
+  "scarlet-base",
+  1008543591
+ ],
+ "models-all/918/cry.wav": [
+  "scarlet-base",
+  1038317526
+ ],
+ "models-all/919/cry.wav": [
+  "scarlet-base",
+  815506351
+ ],
+ "models-all/920/cry.wav": [
+  "scarlet-base",
+  1026972407
+ ],
+ "models-all/921/cry.wav": [
+  "scarlet-base",
+  695165678
+ ],
+ "models-all/922/cry.wav": [
+  "scarlet-base",
+  194042873
+ ],
+ "models-all/923/cry.wav": [
+  "scarlet-base",
+  962004156
+ ],
+ "models-all/924/cry.wav": [
+  "scarlet-base",
+  612473941
+ ],
+ "models-all/925/cry.wav": [
+  "scarlet-base",
+  898548751
+ ],
+ "models-all/926/cry.wav": [
+  "scarlet-base",
+  596436712
+ ],
+ "models-all/927/cry.wav": [
+  "scarlet-base",
+  507184011
+ ],
+ "models-all/928/cry.wav": [
+  "scarlet-base",
+  278310515
+ ],
+ "models-all/929/cry.wav": [
+  "scarlet-base",
+  44854163
+ ],
+ "models-all/930/cry.wav": [
+  "scarlet-base",
+  91456408
+ ],
+ "models-all/931/cry.wav": [
+  "scarlet-base",
+  257746049
+ ],
+ "models-all/932/cry.wav": [
+  "scarlet-base",
+  57644585
+ ],
+ "models-all/933/cry.wav": [
+  "scarlet-base",
+  607889046
+ ],
+ "models-all/934/cry.wav": [
+  "scarlet-base",
+  1067163386
+ ],
+ "models-all/935/cry.wav": [
+  "scarlet-base",
+  363820494
+ ],
+ "models-all/936/cry.wav": [
+  "scarlet-base",
+  535266144
+ ],
+ "models-all/937/cry.wav": [
+  "scarlet-base",
+  615402531
+ ],
+ "models-all/938/cry.wav": [
+  "scarlet-base",
+  237936627
+ ],
+ "models-all/939/cry.wav": [
+  "scarlet-base",
+  924223036
+ ],
+ "models-all/940/cry.wav": [
+  "scarlet-base",
+  109649617
+ ],
+ "models-all/941/cry.wav": [
+  "scarlet-base",
+  814224590
+ ],
+ "models-all/942/cry.wav": [
+  "scarlet-base",
+  274766065
+ ],
+ "models-all/943/cry.wav": [
+  "scarlet-base",
+  768254525
+ ],
+ "models-all/944/cry.wav": [
+  "scarlet-base",
+  952394807
+ ],
+ "models-all/945/cry.wav": [
+  "scarlet-base",
+  918873669
+ ],
+ "models-all/946/cry.wav": [
+  "scarlet-base",
+  896209729
+ ],
+ "models-all/947/cry.wav": [
+  "scarlet-base",
+  410538355
+ ],
+ "models-all/948/cry.wav": [
+  "scarlet-base",
+  357690672
+ ],
+ "models-all/949/cry.wav": [
+  "scarlet-base",
+  1005162263
+ ],
+ "models-all/950/cry.wav": [
+  "scarlet-base",
+  972480533
+ ],
+ "models-all/951/cry.wav": [
+  "scarlet-base",
+  631466073
+ ],
+ "models-all/952/cry.wav": [
+  "scarlet-base",
+  259908433
+ ],
+ "models-all/953/cry.wav": [
+  "scarlet-base",
+  158320717
+ ],
+ "models-all/954/cry.wav": [
+  "scarlet-base",
+  951518652
+ ],
+ "models-all/955/cry.wav": [
+  "scarlet-base",
+  593785195
+ ],
+ "models-all/956/cry.wav": [
+  "scarlet-base",
+  651096598
+ ],
+ "models-all/957/cry.wav": [
+  "scarlet-base",
+  222480737
+ ],
+ "models-all/958/cry.wav": [
+  "scarlet-base",
+  48172662
+ ],
+ "models-all/959/cry.wav": [
+  "scarlet-base",
+  542839255
+ ],
+ "models-all/960/cry.wav": [
+  "scarlet-base",
+  108164080
+ ],
+ "models-all/961/cry.wav": [
+  "scarlet-base",
+  1004614990
+ ],
+ "models-all/962/cry.wav": [
+  "scarlet-base",
+  24268334,
+  "double"
+ ],
+ "models-all/963/cry.wav": [
+  "scarlet-base",
+  741818455
+ ],
+ "models-all/964/cry.wav": [
+  "scarlet-base",
+  741818455
+ ],
+ "models-all/965/cry.wav": [
+  "scarlet-base",
+  185099311
+ ],
+ "models-all/966/cry.wav": [
+  "scarlet-base",
+  746408421
+ ],
+ "models-all/967/cry.wav": [
+  "scarlet-base",
+  405982169
+ ],
+ "models-all/968/cry.wav": [
+  "scarlet-base",
+  235535291
+ ],
+ "models-all/969/cry.wav": [
+  "scarlet-base",
+  884175250
+ ],
+ "models-all/970/cry.wav": [
+  "scarlet-base",
+  14336216
+ ],
+ "models-all/971/cry.wav": [
+  "scarlet-base",
+  1423005
+ ],
+ "models-all/972/cry.wav": [
+  "scarlet-base",
+  792713231
+ ],
+ "models-all/973/cry.wav": [
+  "scarlet-base",
+  947043900
+ ],
+ "models-all/974/cry.wav": [
+  "scarlet-base",
+  248711478
+ ],
+ "models-all/975/cry.wav": [
+  "scarlet-base",
+  740156491
+ ],
+ "models-all/976/cry.wav": [
+  "scarlet-base",
+  691573663
+ ],
+ "models-all/977/cry.wav": [
+  "scarlet-base",
+  1008120512
+ ],
+ "models-all/978/cry.wav": [
+  "scarlet-base",
+  781315406
+ ],
+ "models-all/979/cry.wav": [
+  "scarlet-base",
+  752892453
+ ],
+ "models-all/980/cry.wav": [
+  "scarlet-base",
+  146818916
+ ],
+ "models-all/981/cry.wav": [
+  "scarlet-base",
+  240788892
+ ],
+ "models-all/982/cry.wav": [
+  "scarlet-base",
+  398141038
+ ],
+ "models-all/983/cry.wav": [
+  "scarlet-base",
+  724304353
+ ],
+ "models-all/984/cry.wav": [
+  "scarlet-base",
+  1063307672
+ ],
+ "models-all/985/cry.wav": [
+  "scarlet-base",
+  535338218
+ ],
+ "models-all/986/cry.wav": [
+  "scarlet-base",
+  549395696
+ ],
+ "models-all/987/cry.wav": [
+  "scarlet-base",
+  941529410
+ ],
+ "models-all/988/cry.wav": [
+  "scarlet-base",
+  563383230
+ ],
+ "models-all/989/cry.wav": [
+  "scarlet-base",
+  757506326
+ ],
+ "models-all/990/cry.wav": [
+  "scarlet-base",
+  652658351
+ ],
+ "models-all/991/cry.wav": [
+  "scarlet-base",
+  969150074
+ ],
+ "models-all/992/cry.wav": [
+  "scarlet-base",
+  829446592
+ ],
+ "models-all/993/cry.wav": [
+  "scarlet-base",
+  267766427
+ ],
+ "models-all/994/cry.wav": [
+  "scarlet-base",
+  384088594
+ ],
+ "models-all/995/cry.wav": [
+  "scarlet-base",
+  315068477
+ ],
+ "models-all/996/cry.wav": [
+  "scarlet-base",
+  734227246
+ ],
+ "models-all/997/cry.wav": [
+  "scarlet-base",
+  515433620
+ ],
+ "models-all/998/cry.wav": [
+  "scarlet-base",
+  309166846
+ ],
+ "models-all/999/cry.wav": [
+  "scarlet-base",
+  66114975
+ ]
+}

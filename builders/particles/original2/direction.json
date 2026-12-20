@@ -1,0 +1,1052 @@
+{
+  "729": {
+    "name": "Zippy Zap",
+    "frames": 127,
+    "hit": 62,
+    "cues": [
+      {
+        "t": 0,
+        "what": "rising static"
+      },
+      {
+        "t": 16,
+        "what": "coiled spark intake"
+      },
+      {
+        "t": 31,
+        "what": "zig left"
+      },
+      {
+        "t": 40,
+        "what": "zag right"
+      },
+      {
+        "t": 48,
+        "what": "needle acceleration"
+      },
+      {
+        "t": 62,
+        "what": "hot white electric tackle"
+      },
+      {
+        "t": 70,
+        "what": "short forked discharge"
+      },
+      {
+        "t": 85,
+        "what": "whip home"
+      },
+      {
+        "t": 109,
+        "what": "static fizz"
+      }
+    ],
+    "category": "physical",
+    "element": "Electric",
+    "target": "normal",
+    "user_motion": {
+      "frame": 16,
+      "kind": "physical"
+    },
+    "path": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        18,
+        0,
+        0,
+        -16
+      ],
+      [
+        30,
+        0,
+        0,
+        0
+      ],
+      [
+        40,
+        -122,
+        18,
+        430
+      ],
+      [
+        48,
+        104,
+        24,
+        785
+      ],
+      [
+        62,
+        0,
+        35,
+        1300
+      ],
+      [
+        69,
+        0,
+        38,
+        1290
+      ],
+      [
+        86,
+        40,
+        112,
+        860
+      ],
+      [
+        106,
+        0,
+        0,
+        0
+      ]
+    ],
+    "camera": "0 low front close, charge at feet. 28 broadside dolly tracks user zigzag. 54 target three-quarter near, reveal amber forks. 80 pull to wide as recoil trail returns. Fast and punchy, crisp 4-tick flash.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "730": {
+    "name": "Splishy Splash",
+    "frames": 218,
+    "hit": 126,
+    "cues": [
+      {
+        "t": 0,
+        "what": "lapping current"
+      },
+      {
+        "t": 15,
+        "what": "spiral swell"
+      },
+      {
+        "t": 41,
+        "what": "surf takeoff"
+      },
+      {
+        "t": 64,
+        "what": "rolling breaker"
+      },
+      {
+        "t": 90,
+        "what": "double crest"
+      },
+      {
+        "t": 108,
+        "what": "rush toward target"
+      },
+      {
+        "t": 126,
+        "what": "heavy breaking wave"
+      },
+      {
+        "t": 144,
+        "what": "rolling foam and salt spray"
+      },
+      {
+        "t": 171,
+        "what": "drip and receding wash"
+      },
+      {
+        "t": 198,
+        "what": "quiet last bubbles"
+      }
+    ],
+    "category": "special",
+    "element": "Water",
+    "target": "allAdjacentFoes",
+    "user_motion": {
+      "frame": 32,
+      "kind": "special"
+    },
+    "path": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        19,
+        0,
+        13,
+        0
+      ],
+      [
+        42,
+        -24,
+        105,
+        28
+      ],
+      [
+        57,
+        18,
+        142,
+        68
+      ],
+      [
+        77,
+        8,
+        46,
+        32
+      ],
+      [
+        92,
+        0,
+        0,
+        0
+      ]
+    ],
+    "camera": "0 medium three-quarter at forefoot sea swell. 30 tilt up with jump. 62 broadside chase 430 cm wide breaker crest at y180 z0\u21921400 over 46\u2013126. 105 low target reverse angle bracing for double crest. 128 pull back to see rising crown spray, show all targets if available. Blue haze.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "731": {
+    "name": "Floaty Fall",
+    "frames": 186,
+    "hit": 118,
+    "cues": [
+      {
+        "t": 0,
+        "what": "light air trill"
+      },
+      {
+        "t": 14,
+        "what": "spring up"
+      },
+      {
+        "t": 36,
+        "what": "buoyant climb"
+      },
+      {
+        "t": 58,
+        "what": "wind chimes and floating globes"
+      },
+      {
+        "t": 81,
+        "what": "rising bubbles pop"
+      },
+      {
+        "t": 92,
+        "what": "dive whistle"
+      },
+      {
+        "t": 118,
+        "what": "soft heavy body thump"
+      },
+      {
+        "t": 124,
+        "what": "air burst"
+      },
+      {
+        "t": 146,
+        "what": "rebound home"
+      },
+      {
+        "t": 169,
+        "what": "feathers drift"
+      }
+    ],
+    "category": "physical",
+    "element": "Flying",
+    "target": "normal",
+    "user_motion": {
+      "frame": 14,
+      "kind": "physical"
+    },
+    "path": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0,
+        -13
+      ],
+      [
+        22,
+        16,
+        118,
+        12
+      ],
+      [
+        37,
+        24,
+        267,
+        84
+      ],
+      [
+        59,
+        30,
+        375,
+        271
+      ],
+      [
+        75,
+        12,
+        396,
+        404
+      ],
+      [
+        87,
+        0,
+        384,
+        548
+      ],
+      [
+        96,
+        -23,
+        325,
+        798
+      ],
+      [
+        107,
+        -9,
+        183,
+        1052
+      ],
+      [
+        118,
+        0,
+        18,
+        1300
+      ],
+      [
+        123,
+        0,
+        12,
+        1290
+      ],
+      [
+        141,
+        66,
+        152,
+        865
+      ],
+      [
+        159,
+        0,
+        31,
+        102
+      ],
+      [
+        166,
+        0,
+        0,
+        0
+      ]
+    ],
+    "camera": "0 close side dolly up with user and floating globes from f14. 40 hero above user y360, balloons +75. 82 diagonal wide diving arc. 108 cut to target landing gust + feathers. 131 return following rebound. Airy and buoyant, 48 degree field.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "732": {
+    "name": "Pika Papow",
+    "frames": 211,
+    "hit": 139,
+    "cues": [
+      {
+        "t": 0,
+        "what": "single electric pulse"
+      },
+      {
+        "t": 15,
+        "what": "second pulse and overtone"
+      },
+      {
+        "t": 30,
+        "what": "charge magnetic spool"
+      },
+      {
+        "t": 55,
+        "what": "orb compression"
+      },
+      {
+        "t": 77,
+        "what": "bright star lock"
+      },
+      {
+        "t": 95,
+        "what": "torrent of braided lightning"
+      },
+      {
+        "t": 120,
+        "what": "piercing surge"
+      },
+      {
+        "t": 139,
+        "what": "large low thunder crack"
+      },
+      {
+        "t": 150,
+        "what": "rapid secondary arcs"
+      },
+      {
+        "t": 175,
+        "what": "sparkle decay"
+      },
+      {
+        "t": 196,
+        "what": "last bell"
+      }
+    ],
+    "category": "special",
+    "element": "Electric",
+    "target": "normal",
+    "user_motion": {
+      "frame": 30,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 front three-quarter close electric pulse from both sides. 24 to 74 slowly push in on compressing orb at z104 y95. 84 wide off-axis shows gold lightning conducting toward target from 95 to 139. 123 reverse three-quarter on target, keep beam visible in left third and hit star front. 140 heavy impulse then pull back. Darken background up to 60% during main charge.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "733": {
+    "name": "Bouncy Bubble",
+    "frames": 201,
+    "hit": 89,
+    "cues": [
+      {
+        "t": 0,
+        "what": "hollow water glup"
+      },
+      {
+        "t": 16,
+        "what": "inflating bubble"
+      },
+      {
+        "t": 36,
+        "what": "launch"
+      },
+      {
+        "t": 49,
+        "what": "small elastic bounce"
+      },
+      {
+        "t": 70,
+        "what": "high bounce"
+      },
+      {
+        "t": 89,
+        "what": "rich liquid pop"
+      },
+      {
+        "t": 105,
+        "what": "small satellite pops"
+      },
+      {
+        "t": 122,
+        "what": "shimmer pulls back"
+      },
+      {
+        "t": 149,
+        "what": "water spiral returns to user"
+      },
+      {
+        "t": 168,
+        "what": "soft healing cadence"
+      }
+    ],
+    "category": "special",
+    "element": "Water",
+    "target": "normal",
+    "user_motion": {
+      "frame": 20,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 close orb floats ahead z75 y82. 34 follow bubble bounce f36\u219289 with apex y220 and two ground touches. 77 target hero angle, burst. 117 reverse on returning green droplets to user until 152. 147 medium user heal spiral. Gentle visible breathing.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "734": {
+    "name": "Buzzy Buzz",
+    "frames": 168,
+    "hit": 91,
+    "cues": [
+      {
+        "t": 0,
+        "what": "insect-like electric tremolo"
+      },
+      {
+        "t": 18,
+        "what": "swarming harmonics"
+      },
+      {
+        "t": 41,
+        "what": "spinning charge"
+      },
+      {
+        "t": 57,
+        "what": "pulse one"
+      },
+      {
+        "t": 66,
+        "what": "pulse two"
+      },
+      {
+        "t": 75,
+        "what": "pulse three"
+      },
+      {
+        "t": 91,
+        "what": "rapid buzzing sting"
+      },
+      {
+        "t": 102,
+        "what": "trapped buzz"
+      },
+      {
+        "t": 119,
+        "what": "crackle"
+      },
+      {
+        "t": 140,
+        "what": "residual ticking"
+      }
+    ],
+    "category": "special",
+    "element": "Electric",
+    "target": "normal",
+    "user_motion": {
+      "frame": 25,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 medium user, head-height electric swarm. 41 flare. 53 oblique chase three zig pulse lanes from z90 to 1400 over 56\u201391, 65\u201399 and 74\u2013107. 84 target three-quarter shows spinning hexagon shape to 140. Slight violet shade.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "735": {
+    "name": "Sizzly Slide",
+    "frames": 152,
+    "hit": 78,
+    "cues": [
+      {
+        "t": 0,
+        "what": "ignition"
+      },
+      {
+        "t": 17,
+        "what": "hot paws scrape"
+      },
+      {
+        "t": 32,
+        "what": "slide launches"
+      },
+      {
+        "t": 49,
+        "what": "flame skid left"
+      },
+      {
+        "t": 62,
+        "what": "skid turns"
+      },
+      {
+        "t": 78,
+        "what": "hard fiery shove"
+      },
+      {
+        "t": 88,
+        "what": "blooming fire"
+      },
+      {
+        "t": 106,
+        "what": "skid home"
+      },
+      {
+        "t": 132,
+        "what": "embers"
+      }
+    ],
+    "category": "physical",
+    "element": "Fire",
+    "target": "normal",
+    "user_motion": {
+      "frame": 17,
+      "kind": "physical"
+    },
+    "path": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        23,
+        0,
+        0,
+        -25
+      ],
+      [
+        32,
+        0,
+        0,
+        0
+      ],
+      [
+        49,
+        -87,
+        3,
+        470
+      ],
+      [
+        62,
+        60,
+        9,
+        894
+      ],
+      [
+        78,
+        0,
+        0,
+        1295
+      ],
+      [
+        86,
+        0,
+        0,
+        1290
+      ],
+      [
+        107,
+        90,
+        63,
+        734
+      ],
+      [
+        126,
+        0,
+        0,
+        0
+      ]
+    ],
+    "camera": "0 low side dolly around feet. 27 chase flaming skid low, first diagonal turn to f49 then opposing arc until hit. 67 reverse low angle target sparks and fire bloom. 102 light wide covers receding skid to user. Warm amber.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "736": {
+    "name": "Glitzy Glow",
+    "frames": 222,
+    "hit": 107,
+    "cues": [
+      {
+        "t": 0,
+        "what": "crystalline overture"
+      },
+      {
+        "t": 18,
+        "what": "ascending psychic rings"
+      },
+      {
+        "t": 43,
+        "what": "lenses align"
+      },
+      {
+        "t": 62,
+        "what": "beam release"
+      },
+      {
+        "t": 84,
+        "what": "prism sweep"
+      },
+      {
+        "t": 107,
+        "what": "glassy psychic impact"
+      },
+      {
+        "t": 124,
+        "what": "echoing rays"
+      },
+      {
+        "t": 145,
+        "what": "light travels back"
+      },
+      {
+        "t": 166,
+        "what": "light screen locks by user"
+      },
+      {
+        "t": 191,
+        "what": "high sparkle cadence"
+      }
+    ],
+    "category": "special",
+    "element": "Psychic",
+    "target": "normal",
+    "user_motion": {
+      "frame": 30,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 glancing angle on faceted rings in front of user z85 y105. 45 transfer shot with beam f62\u2013110. 92 defender 3/4 violet prism flare, 139 chase return motes to user. 159 user front 3/4 with cyan-magenta polygon light screen z115 height 290. Gentle purple haze.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "737": {
+    "name": "Baddy Bad",
+    "frames": 205,
+    "hit": 103,
+    "cues": [
+      {
+        "t": 0,
+        "what": "subtle low undertone"
+      },
+      {
+        "t": 19,
+        "what": "folding shadows"
+      },
+      {
+        "t": 37,
+        "what": "sharp double crescent"
+      },
+      {
+        "t": 55,
+        "what": "dark launch hiss"
+      },
+      {
+        "t": 78,
+        "what": "crescent pass"
+      },
+      {
+        "t": 103,
+        "what": "bass bite and crack"
+      },
+      {
+        "t": 115,
+        "what": "shadow collapse"
+      },
+      {
+        "t": 137,
+        "what": "reverse sweep"
+      },
+      {
+        "t": 158,
+        "what": "reflective dark shield clank by user"
+      },
+      {
+        "t": 180,
+        "what": "low ringing fade"
+      }
+    ],
+    "category": "special",
+    "element": "Dark",
+    "target": "normal",
+    "user_motion": {
+      "frame": 27,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 dark vignette behind user. 23 push on twin shadow blades z80 y90. 51 chase crescent arc in silhouette. 86 target crossed bite, vignetting and red fill. 131 return trail target to user. 151 reverse 3/4 user + obsidian reflect shield z112 h260. Amber edge lighting.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "738": {
+    "name": "Sappy Seed",
+    "frames": 199,
+    "hit": 90,
+    "cues": [
+      {
+        "t": 0,
+        "what": "dry seeds roll"
+      },
+      {
+        "t": 17,
+        "what": "sprouting rustle"
+      },
+      {
+        "t": 31,
+        "what": "seed launch"
+      },
+      {
+        "t": 58,
+        "what": "fast whistling seed arc"
+      },
+      {
+        "t": 77,
+        "what": "snap"
+      },
+      {
+        "t": 90,
+        "what": "packed earth crunch"
+      },
+      {
+        "t": 105,
+        "what": "roots take hold"
+      },
+      {
+        "t": 124,
+        "what": "vines climb in twist"
+      },
+      {
+        "t": 143,
+        "what": "leaf canopy unfurls"
+      },
+      {
+        "t": 165,
+        "what": "green dew chimes"
+      }
+    ],
+    "category": "physical",
+    "element": "Grass",
+    "target": "normal",
+    "user_motion": {
+      "frame": 18,
+      "kind": "physical"
+    },
+    "path": [],
+    "camera": "0 shoulder, see seeds rise. 28 3/4 travel parabola z88\u21921400, 245 apex. 76 target soil hit, low looking up with root and vine y250. 125 ease up and out as canopy spreads radius190. Green yellow glint.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "739": {
+    "name": "Freezy Frost",
+    "frames": 205,
+    "hit": 118,
+    "cues": [
+      {
+        "t": 0,
+        "what": "thin winter air"
+      },
+      {
+        "t": 19,
+        "what": "ice crystals bloom"
+      },
+      {
+        "t": 42,
+        "what": "frost gathers"
+      },
+      {
+        "t": 61,
+        "what": "chilly gust"
+      },
+      {
+        "t": 87,
+        "what": "ice trails cross"
+      },
+      {
+        "t": 103,
+        "what": "crystalline freeze"
+      },
+      {
+        "t": 118,
+        "what": "bright brittle shatter"
+      },
+      {
+        "t": 138,
+        "what": "descending glass flecks"
+      },
+      {
+        "t": 164,
+        "what": "cold clearing wind"
+      },
+      {
+        "t": 185,
+        "what": "last icicle"
+      }
+    ],
+    "category": "special",
+    "element": "Ice",
+    "target": "normal",
+    "user_motion": {
+      "frame": 32,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 medium user crystalline spokes, 51 widen to cold wind. 68 rush to foe over 47 ticks, 91 3/4 near defender cool blue dim. 115 pull back shatter and frost radius250, brief icy flash. 146 wider for clearing gust.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "740": {
+    "name": "Sparkly Swirl",
+    "frames": 228,
+    "hit": 121,
+    "cues": [
+      {
+        "t": 0,
+        "what": "soft choir-synth shimmer"
+      },
+      {
+        "t": 18,
+        "what": "tinkling dust"
+      },
+      {
+        "t": 37,
+        "what": "pink ribbons form"
+      },
+      {
+        "t": 62,
+        "what": "ascending fairy swirl"
+      },
+      {
+        "t": 87,
+        "what": "braided orbit crosses target"
+      },
+      {
+        "t": 104,
+        "what": "spinning chord"
+      },
+      {
+        "t": 121,
+        "what": "burst of stars"
+      },
+      {
+        "t": 143,
+        "what": "star rain"
+      },
+      {
+        "t": 168,
+        "what": "ribbon returns"
+      },
+      {
+        "t": 191,
+        "what": "gentle healing cadence"
+      },
+      {
+        "t": 209,
+        "what": "last twinkle"
+      }
+    ],
+    "category": "special",
+    "element": "Fairy",
+    "target": "normal",
+    "user_motion": {
+      "frame": 29,
+      "kind": "special"
+    },
+    "path": [],
+    "camera": "0 medium orbit user pink/turquoise ribbons. 52 chase expanding candy spiral traveling z70\u21921400 y70 to 210. 94 target near hero, star impact f121 and shower. 146 turn to return ribbon reaching user f180. 175 user medium close healing bells. Plum tint.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  },
+  "741": {
+    "name": "Veevee Volley",
+    "frames": 177,
+    "hit": 104,
+    "cues": [
+      {
+        "t": 0,
+        "what": "soft double drumbeat"
+      },
+      {
+        "t": 16,
+        "what": "paw stamps"
+      },
+      {
+        "t": 28,
+        "what": "spring coil"
+      },
+      {
+        "t": 43,
+        "what": "sprint"
+      },
+      {
+        "t": 56,
+        "what": "bound one"
+      },
+      {
+        "t": 72,
+        "what": "bound two"
+      },
+      {
+        "t": 89,
+        "what": "leap"
+      },
+      {
+        "t": 104,
+        "what": "bright resonant body check"
+      },
+      {
+        "t": 112,
+        "what": "star ring recoil"
+      },
+      {
+        "t": 131,
+        "what": "landing and skitter home"
+      },
+      {
+        "t": 155,
+        "what": "final percussive trill"
+      }
+    ],
+    "category": "physical",
+    "element": "Normal",
+    "target": "normal",
+    "user_motion": {
+      "frame": 18,
+      "kind": "physical"
+    },
+    "path": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        26,
+        0,
+        0,
+        -20
+      ],
+      [
+        43,
+        0,
+        0,
+        0
+      ],
+      [
+        49,
+        -28,
+        66,
+        147
+      ],
+      [
+        56,
+        -38,
+        0,
+        305
+      ],
+      [
+        64,
+        30,
+        86,
+        484
+      ],
+      [
+        72,
+        56,
+        0,
+        729
+      ],
+      [
+        89,
+        17,
+        145,
+        1037
+      ],
+      [
+        104,
+        0,
+        32,
+        1292
+      ],
+      [
+        112,
+        0,
+        29,
+        1260
+      ],
+      [
+        130,
+        -55,
+        86,
+        669
+      ],
+      [
+        148,
+        0,
+        0,
+        0
+      ]
+    ],
+    "camera": "0 near warm amber paw stamps. 40 low side pan following three hops. 80 widen final arc, 96 target 3/4 impact and paw/star crown. 119 broadside rebound with streaks until 148. Final mixed warm and blue sparks.",
+    "note": "Waypoint [tick,x,y,z] in cm relative to initial user position, +Z toward defender at 1400. No hides. Interpolate the approach without easing to zero at each mark. With no path, remain at home."
+  }
+}

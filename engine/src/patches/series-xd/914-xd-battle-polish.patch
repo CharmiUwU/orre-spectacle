@@ -1,0 +1,172 @@
+# XD battle polish (COLO_BATTLE_POLISH). Preserve model positions and animation timing.
+--- a/src/game/pxdvs/app/fight/fightPokemon.cpp
++++ b/src/game/pxdvs/app/fight/fightPokemon.cpp
+@@ -825,6 +825,7 @@
+     }
+ }
+
++extern "C" void colo_battle_sendout(void* model, int active);
+ void fightOutPokemonDasuEffect(FightTrainer* trainer, FightOutPokemon* fop, u8 mode) {
+     WazaSequence* waza;
+     Sequence* trainerSeq = fightTrainer_GetSequencePtr(trainer);
+@@ -853,6 +854,7 @@
+             GSthreadSwitch();
+         }
+     } else if (mode == 3) {
++        colo_battle_sendout(fightOutPokemonGetGsmodelPtr(fop), 1);
+         WazaSequence_Start(Sequence_GetWaza(seq, outWzx, 4), 1);
+         if (model != 0 && MSEQ_LOOKFLAG(model) != 0) {
+             MSEQ_LOOKSEQ(model) = mySeq;
+@@ -887,6 +889,7 @@
+             }
+         }
+     } else if (mode == 5) {
++        colo_battle_sendout(fightOutPokemonGetGsmodelPtr(fop), 0);
+         if (model != 0 && MSEQ_LOOKFLAG(model) != 0) {
+             MSEQ_LOOKSEQ(model) = 0;
+         }
+--- a/src/game/pxdvs/app/camera/camera.cpp
++++ b/src/game/pxdvs/app/camera/camera.cpp
+@@ -348,10 +348,28 @@
+     }
+ }
+
++extern "C" f32 colo_battle_lens(f32 fov);
++extern "C" int colo_battle_frame(GSvec* eye, GSvec* at, f32 fov);
++extern "C" int colo_battle_framing(void);
++extern "C" int colo_battle_same_shot(GSvec* eye, GSvec* at, f32 fov);
++static inline void _cameraSendout(_GScamera* cam, f32 fov, f32 aspect, f32 near, f32 far) {
++    if (!colo_battle_framing()) return;
++    GSvec pos, up, at;
++    GScameraGetPosition(cam, &pos);
++    GScameraGetLookAt(cam, &up, &at);
++    if (!colo_battle_same_shot(&pos, &at, fov)) return;
++    f32 wider = colo_battle_lens(fov);
++    GScameraSetPerspective(cam, wider, aspect, near, far);
++    if (colo_battle_frame(&pos, &at, wider)) {
++        GScameraSetPosition(cam, &pos);
++        GScameraLookAt(cam, &up, &at);
++    }
++}
+ static inline void _cameraUpdatePerspective(_GScamera* cam) {
+     f32 fov, aspect, near, far;
+     GScameraGetPerspective(cam, &fov, &aspect, &near, &far);
+     GScameraSetPerspective(cam, pCamWork->fov, aspect, near, far);
++    _cameraSendout(cam, pCamWork->fov, aspect, near, far);
+ }
+
+ static inline void _cameraUpdatePitch() {
+@@ -1129,6 +1147,7 @@
+     pCamWork->distance = _cameraLengthXZ(&pos);
+     pCamWork->rotation.y = atan2(pos.x, pos.z);
+     _cameraUpdatePitch();
++    _cameraSendout(cam, fov, aspect, near, far);
+ }
+
+ static void _cameraPadRotateUpdate(_GScamera* cam) {
+--- a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+@@ -903,6 +903,7 @@
+
+ extern "C" f32 colo_dynamax_camera_scale(void* model);   /* port: host/gen8_dynamax.inc (its size, or in its entrance the size it grows to) */
+ extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
++extern "C" f32 colo_battle_reach(void* model);
+ void _wazaSequenceCameraCalculateParams(ModelSequence* modelSequence, int flags,
+                                         wazaSequenceCameraParams* params) {
+     Vec extent;
+@@ -1080,6 +1081,15 @@
+     {   /* port: a Dynamaxed Pokemon (host/gen8_dynamax.inc) is drawn that many times larger than its model's bounds:
+          * the shots of it are sized to the giant, from as far as it needs (as the Mega effect's shot of a big form) */
+         f32 k = colo_dynamax_camera_scale(model);
++        /* A natural giant with a long forward reach can fill the camera before the standard class-3
++         * distance cap. Keep these procedural move shots outside its head and shoulders. */
++        f32 reach = colo_battle_reach(model);
++        if (k <= 1.01f && reach > 0.0f) {
++            if (params->distanceMin < 1.52f * reach) params->distanceMin = 1.52f * reach;
++            if (params->distanceMax < 1.90f * reach) params->distanceMax = 1.90f * reach;
++            if (params->heightMin < 0.64f * reach) params->heightMin = 0.64f * reach;
++            if (params->heightMax < 1.06f * reach) params->heightMax = 1.06f * reach;
++        }
+         if (k > 1.01f) {
+             params->size *= k;
+             params->height *= k;
+--- a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+@@ -1281,6 +1281,7 @@
+     }
+ }
+
++extern "C" void colo_battle_hit(void* model, int size);
+ void ModelSequence::DoModelAnimation(int section) {
+     if (section == 0) {
+         DoDefaultAnimation(GS_ANIM_TYPE_1, false);
+@@ -1301,6 +1302,7 @@
+             motion++;
+         }
+         if (index == count) {
++            if (section == 8 && !(m_flags & 4)) colo_battle_hit(m_model, m_modelSize);
+             DoDefaultAnimation(GS_ANIM_TYPE_1, false);
+         } else {
+             m_step = index;
+@@ -1510,6 +1512,8 @@
+ }
+
+ void ModelSequence::DoAnimation(int index, enumSectionMotionType type, bool restart) {
++    /* Section 8 is the native damage response. Its first motion starts after the attack's wait. */
++    if (m_section == 8 && !m_step && !(m_flags & 4)) colo_battle_hit(m_model, m_modelSize);
+     f32 frame = 0.0f;
+     s32 animType;
+     switch (type) {
+--- a/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
+@@ -1341,6 +1341,7 @@
+ extern "C" f32 colo_model_size(void* model);
+ extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
+ extern "C" void colo_scale_measure(void* model);
++extern "C" f32 colo_battle_recoil(void* model, f32 x, f32 z);
+ #endif
+ void modelUpdateTransform(_GSmodel* model) {
+     HSD_JObj* jobj;
+@@ -1366,14 +1367,24 @@
+     sized.x = model->scale.x * size;
+     sized.y = model->scale.y * size;
+     sized.z = model->scale.z * size;
++    /* Do not move the gameplay model, emitter origins or camera anchor. Only displace the render joint.
++     * The home position is copied afresh on every draw, including both passes of one frame. */
++    GSvec drawn = model->position;
++    f32 recoil = colo_battle_recoil(model, drawn.x, drawn.z);
++    if (recoil != 0.0f) {
++        drawn.x += drawn.x * recoil;
++        drawn.z += drawn.z * recoil;
++    }
++#define COLO_MODEL_POSITION (&drawn)
+ #define COLO_MODEL_SCALE (&sized)
+ #else
+ #define COLO_MODEL_SCALE (&model->scale)
++#define COLO_MODEL_POSITION (&model->position)
+ #endif
+     if (model->flags & 0x80) {
+         Quaternion quat;
+         EulerToQuat(&model->rotation, &quat);
+-        HSD_JObjSetTranslate(jobj, &model->position);
++        HSD_JObjSetTranslate(jobj, COLO_MODEL_POSITION);
+         HSD_JObjSetRotation(jobj, &quat);
+         HSD_JObjSetScale(jobj, COLO_MODEL_SCALE);
+         _modelRecalcMatrixAll(jobj);
+@@ -1385,7 +1396,7 @@
+             model->rotation.z = HSD_JObjGetRotationX(jobj);
+             HSD_JObjGetScale(jobj, &model->scale);
+         } else {
+-            HSD_JObjSetTranslate(jobj, &model->position);
++            HSD_JObjSetTranslate(jobj, COLO_MODEL_POSITION);
+             HSD_JObjSetRotationX(jobj, model->rotation.x);
+             HSD_JObjSetRotationY(jobj, model->rotation.y);
+             HSD_JObjSetRotationZ(jobj, model->rotation.z);
+@@ -1398,6 +1409,7 @@
+     }
+     model->flags |= 0x200;
+ #undef COLO_MODEL_SCALE
++#undef COLO_MODEL_POSITION
+ }
+
+ void modelUpdateAttachments(_GSmodel* model) {

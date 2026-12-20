@@ -1,0 +1,10 @@
+{
+  "id": "roster",
+  "name": "Roster, forms and sizes",
+  "version": "11g",
+  "settings": {
+    "COLO_POKEMON_PACKS": "@/expansion-mega7-v2-bounds-ash3.bin",
+    "COLO_POKEMON_SCALE": "@/pokemon-scale-5.txt",
+    "XD_HARNESS_NAMES": "@/names.tsv"
+  }
+}

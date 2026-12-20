@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orre Spectacle 11g · Battle guide</title>
+<style>
+*{box-sizing:border-box}body{background:#101921;color:#f0f3f6;margin:0 auto;max-width:1240px;padding:5vw 4vw;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:clamp(36px,6vw,78px);margin:0;letter-spacing:-.05em;line-height:1.1}p,span{color:#b9c5d1}
+header{border-top:4px solid #ffb063;padding-top:18px}small{font-size:12px;color:#ffb063;letter-spacing:.085em;text-transform:uppercase;font-weight:650}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:28px 0 12px}input,button{font:inherit;border:1px solid #405261;border-radius:6px;color:inherit;padding:10px 14px;background:#182631}
+input{flex:1;min-width:min(100%,260px)}input::placeholder{color:#a5b9c8}button{cursor:pointer}
+button[aria-pressed=true]{background:#feaf62;color:#101921;border-color:#feaf62}button:hover{border-color:#feaf62}
+:focus-visible{outline:3px solid #66d5fa;outline-offset:2px}
+ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:16px;padding:0}
+li{padding:19px;background:#192734;border-radius:8px;overflow:hidden}
+strong,span{display:block}strong{font-size:20px;line-height:1.25;margin:6px 0}
+img{width:calc(100% + 38px);margin:-19px -19px 14px;aspect-ratio:16/9;object-fit:cover}output{color:#b9c5d1}
+</style></head>
+<body><header><small>Orre Spectacle · 11g</small><h1>Battle guide</h1>
+<p>Choose an opening battle and venue in the XD picker. Use the numbers here to find them in the same order.</p></header>
+<nav aria-label="Guide filters">
+<button type="button" value="all" aria-pressed="true">All</button>
+<button type="button" value="shows" aria-pressed="false">Exhibitions (%%SHOWS%%)</button>
+<button type="button" value="venues" aria-pressed="false">Venues (%%VENUES%%)</button>
+<input type="search" placeholder="Search Pokémon, attacks or venues" aria-label="Search the guide">
+</nav><output aria-live="polite"></output>
+<ul>%%ROWS%%</ul>
+<script>
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
+const items=all('li'), buttons=all('button'), field=$('input')
+const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const names=items.map(n=>normal(n.innerText))
+function show(){
+ const words=normal(field.value).split(' '), type=$('button[aria-pressed=true]').value
+ let count=0
+ items.forEach((item,i)=>{
+  item.hidden=(type!=='all'&&type!==item.dataset.tab)||words.some(word=>!names[i].includes(word))
+  if(!item.hidden)count++
+ })
+ $('output').textContent=count?count+' '+(count===1?'entry':'entries'):'No matches. Clear the search or choose All.'
+}
+buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(n=>n.setAttribute('aria-pressed',String(n===b)));show()}))
+field.addEventListener('input',show)
+show()
+</script></body></html>

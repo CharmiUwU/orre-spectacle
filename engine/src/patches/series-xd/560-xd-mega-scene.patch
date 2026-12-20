@@ -1,0 +1,47 @@
+# The Mega Evolution effect's scene in XD (version 5 of the effect file, the 3DS's script: port_src/megafx_core.inc):
+# the particle pass's layer is kept while the effect draws (colo_particle_layer), so it can draw its Pokemon again over
+# the backdrop that hides the stage; and while the effect's script has the camera (colo_mega_camera_scripted), the
+# battle's idle camera leaves it be.
+diff --git a/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp b/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp
+index c065a41..12808c2 100644
+--- a/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp
++++ b/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp
+@@ -439,6 +439,9 @@ s32 colo_pbrfx_has(u32 link);
+ void colo_pbrfx_draw(u32 link, void* camera, void* dispCam);
+ }
+
++/* Port: the layer of the particle pass being drawn, for the Mega Evolution effect's scene, which draws its Pokemon
++ * again in it (port_src/xd/megafx.c); 0 outside it */
++extern "C" { void* colo_particle_layer; }
+ extern "C++" {
+ static inline void _particleRenderCamera(GSgfxLayer* layer, GScamera* cam, u32 link, void* dispCam) {
+     GScameraLoadProjection(cam, layer);
+@@ -452,7 +455,9 @@ static inline void _particleRenderCamera(GSgfxLayer* layer, GScamera* cam, u32 l
+     psDispParticles(link, 1, dispCam);
+     psDispParticles(link, 2, dispCam);
+     /* Port: Battle Revolution models' own particles of the banks with this camera, in the same pass */
++    colo_particle_layer = layer;
+     colo_pbrfx_draw(link, cam, dispCam);
++    colo_particle_layer = 0;
+     layer->InvalidateState();
+ }
+ }
+diff --git a/src/game/pxdvs/app/battleGrid/battleCamera.cpp b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+index 8bb6e00..2dea249 100644
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -375,7 +375,14 @@ void battleCameraInit(void* floor) {
+
+ void battleCameraStartRandom(u8 simple);
+
++/* Port: the Mega Evolution effect's own camera, the 3DS script's (port_src/xd/megafx.c): while it has the camera, the
++ * battle's leaves it be */
++extern "C" { u8 colo_mega_camera_scripted; }
++
+ void battleCameraUpdate(void) {
++    if (colo_mega_camera_scripted) {
++        return;
++    }
+     switch (g_mode) {
+     case 2:
+         _battleCameraUpdateWaza();

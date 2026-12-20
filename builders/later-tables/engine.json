@@ -1,0 +1,56 @@
+{
+  "base": "160da1d780df5a3b1e8bdd5578df3861bb7292c02240ea7b0d9fe73ded6599f1",
+  "edits": [
+    [
+      141,
+      2,
+      "// (generations 8 and 9's, gen9.json's, 80 past it: #810 at 890, after generation 7's forms' rows, to #1025 at 1105, their\n// forms' rows after; so the generations' rows end at GENERATION_ROWS_END, 1200, where packs' own start: pokemon-packs.js\n// FIRST_PAST_GAP, and the game's host/pokemonpacks.c)\nconst FIRST_FORM = 10000, FIRST_GEN7 = 722, SPECIES_OFFSET_7 = 70, FIRST_GEN8 = 810, LAST_GEN9 = 1025, SPECIES_OFFSET_9 = 80;\nconst GENERATION_ROWS_END = 1200;\nconst speciesId = number => number >= FIRST_FORM ? number - FIRST_FORM : number >= FIRST_GEN8 ? number + SPECIES_OFFSET_9\n  : number >= FIRST_GEN7 ? number + SPECIES_OFFSET_7 : number + SPECIES_OFFSET;\n"
+    ],
+    [
+      145,
+      2,
+      "  : id >= FIRST_GEN7 + SPECIES_OFFSET_7 && id <= 807 + SPECIES_OFFSET_7 ? id - SPECIES_OFFSET_7\n  : id >= FIRST_GEN8 + SPECIES_OFFSET_9 && id <= LAST_GEN9 + SPECIES_OFFSET_9 ? id - SPECIES_OFFSET_9\n  : id > 721 + SPECIES_OFFSET && id < GENERATION_ROWS_END ? id + FIRST_FORM : 0;\nconst isGenerationSpecies = id => id >= 387 + SPECIES_OFFSET && id < GENERATION_ROWS_END;\n"
+    ],
+    [
+      354,
+      4,
+      "// (generations 8 and 9's are gen9.json's: 9 for both, the file they're in)\nconst GENERATION_STARTS = [[810, 9], [722, 7], [650, 6], [494, 5], [387, 4], [252, 3], [152, 2], [1, 1]];\n// (a form's: the file it's in, generation 6's to the Alola forms' rows, 791, the seventh's after, gen9.json's from 1106)\nconst FIRST_GEN7_FORM_ROW = 878, FIRST_GEN9_FORM_ROW = LAST_GEN9 + SPECIES_OFFSET_9 + 1;\nconst generationOf = number => number >= FIRST_FORM ? (number - FIRST_FORM >= FIRST_GEN9_FORM_ROW ? 9 : number - FIRST_FORM >= FIRST_GEN7_FORM_ROW ? 7 : 6)\n"
+    ],
+    [
+      488,
+      1,
+      "    else if (numberOf(name) >= data.newAbilities[0] && (played(name) || wideAbilityId(name))) abilities.push(name);   // (or one past generation 7 the game plays: gen9-abilities.json)\n"
+    ],
+    [
+      521,
+      0,
+      "// The abilities past generation 7 the game plays (generations/gen9-abilities.json): the game's number, else 0\nlet wideAbilities = null;\nconst wideAbilityId = name => {\n  if (!wideAbilities) wideAbilities = new Map(Object.entries(require('./generations/gen9-abilities.json').played).map(([n, id]) => [key(n), id]));\n  return wideAbilities.get(key(name)) || 0;\n};\n"
+    ],
+    [
+      589,
+      1,
+      "    const forms = data.ownForms || data.gen7Forms || data.forms;\n"
+    ],
+    [
+      639,
+      1,
+      "      const file = each.generation >= 9 ? load(each.generation) : each.generation >= 7 || chosen.battleRules >= 7 ? load(7) : load(6);\n"
+    ],
+    [
+      641,
+      1,
+      "      // (one past generation 7 the game plays: by its number in the SPAW chunk, host/gen9_abilities.inc)\n      const wide = !id && name ? wideAbilityId(name) : 0;\n      if ((id || wide) && !out.speciesChanges.some(change => change.id === each.id))\n        out.speciesChanges.push({ id: each.id, stats: null, hidden: id || 0, ...(wide ? { hiddenWide: wide } : {}) });\n"
+    ],
+    [
+      686,
+      1,
+      "    const forms = data.ownForms || data.gen7Forms || data.forms;\n"
+    ],
+    [
+      718,
+      1,
+      "module.exports = { GENERATION_ROWS_END, FIRST_GEN8, SPECIES_OFFSET_9, gameName, laterNames, oneSpecies, baseNational, FIRST_FORM, FIRST_GEN7, SPECIES_OFFSET_7, numberOfSpecies, formFile, abilityNumber, generationOf, pokemonGenerations, withoutFairy, learnsetGeneration, speciesChanges, mechanicList, SAME_ABILITIES, colosseumAbility, COLOSSEUM_RULES, FIRST_NEW_MOVE, MOVE_OFFSET, SPECIES_OFFSET, FEATURES, MV, FLAGS, FAIRY_TYPE, available, load, loadFairy, normalize, build, moveCategories,\n"
+    ]
+  ],
+  "expected": "628d9d82c2bcac8f89a57d1212d70ac7aa5b7e8b50dab1995edf7a8b77b1fd26"
+}

@@ -1,0 +1,76 @@
+{
+ "base": "d2ddf12aec023fe3c50b7f069e1d661874bdbef203cd87d8695fabf9a1c2dd85",
+ "expected": "133984d020e0036128854cc624d0731f66a5c32f5732dd42e92064d1187c8848",
+ "edits": [
+  [
+   22,
+   1,
+   "const FIRST_PAST_GAP = 1200, LAST_ID_PAST_GAP = 4000;   // (from 1200: below it, the generations' rows, src/generations.js GENERATION_ROWS_END)\n"
+  ],
+  [
+   30,
+   1,
+   "const MAX_MODEL = 10 << 20, MAX_PNG = 4 << 20, MAX_JSON = 256 << 10, MAX_WAV = 2 << 20;\n"
+  ],
+  [
+   512,
+   0,
+   "// The abilities past generation 7 the game plays (generations/gen9-abilities.json, host/gen9_abilities.inc): their\n// numbers are past a species row's byte, so the row keeps the stand-in and the SPAW chunk gives the game the number.\nlet wideAbilityList = null, wideStandIns = {};\nfunction wideAbility(value) {\n  if (typeof value !== 'string') return 0;\n  if (!wideAbilityList) {\n    try {\n      const file = require('./generations/gen9-abilities.json');\n      wideAbilityList = new Map(Object.entries(file.played).map(([name, id]) => [key(name), id]));\n      wideStandIns = file.standIns || {};\n    } catch { wideAbilityList = new Map(); }\n  }\n  return wideAbilityList.get(key(value)) || 0;\n}\n"
+  ],
+  [
+   514,
+   0,
+   "    // (one past generation 7 the game plays: its stand-in, for the row's byte)\n    const wide = wideAbility(value);\n    if (wide) return (wideStandIns[wide] && tables.abilities.get(key(wideStandIns[wide]))) || null;\n"
+  ],
+  [
+   625,
+   0,
+   "  let wideAbilities = null;\n"
+  ],
+  [
+   656,
+   1,
+   "    if (ids.length) { row[ROW.abilities] = ids[0] & 0xFF; row[ROW.abilities + 1] = (ids[1] ?? 0) & 0xFF; }\n    // (one past generation 7 the game plays: its number for the SPAW chunk, the row's byte its stand-in)\n    const wide = spec.abilities.map(wideAbility);\n    if (wide.some(Boolean)) {\n      const slots = spec.abilities.map((ability, i) => wide[i] || packAbility(tables, ability) || 0);\n      wideAbilities = [slots[0], slots[1] ?? 0];\n    }\n"
+  ],
+  [
+   761,
+   1,
+   "  return { row, base, name, form, evolvesFrom, more, cryOf, ...(wideAbilities ? { wideAbilities } : {}), description: typeof spec.description === 'string' ? spec.description.slice(0, 500) : '' };\n"
+  ],
+  [
+   1015,
+   0,
+   "  // the abilities past generation 7 the game plays (host/species.c, host/gen9_abilities.inc), whose numbers don't fit a\n  // row's byte: u32 count, then each: u16 species (the launcher's numbers), u16 its first ability, u16 its second (0:\n  // its first), u16 its hidden ability (0: SPCH's or none). Each 0 in the first two: the row's own\n  const wide = new Map();\n  for (const each of pokemon) if (each.wideAbilities) wide.set(each.id, [...each.wideAbilities, 0]);\n  for (const each of speciesChanges) if (each.hiddenWide) (wide.get(each.id) || wide.set(each.id, [0, 0, 0]).get(each.id))[2] = each.hiddenWide;\n  if (wide.size) {\n    const list = Buffer.alloc(wide.size * 8);\n    [...wide].forEach(([id, slots], i) => { list.writeUInt16BE(id, i * 8); slots.forEach((value, k) => list.writeUInt16BE(value, i * 8 + 2 + k * 2)); });\n    chunk('SPAW', [u32(wide.size), list]);\n  }\n"
+  ],
+  [
+   1189,
+   0,
+   "// (the HP bar's name room: past thirteen letters the game squeezes a name until it is hard to read, so the longer forms'\n// names are shortened by hand, and a regional form past thirteen is its base's name with the region's letter after it)\nconst FORM_ROW_NAME_ROOM = 13;\nconst SHORT_FORM_ROW_NAMES = {\n  'Basculin-White-Striped': 'BASCULIN-WHT', 'Tauros-Paldea-Combat': 'COMBAT TAUROS', 'Tauros-Paldea-Blaze': 'BLAZE TAUROS',\n  'Tauros-Paldea-Aqua': 'AQUA TAUROS', 'Urshifu-Rapid-Strike': 'RAPID URSHIFU', 'Squawkabilly-Yellow': 'SQWKABILLY-Y',\n  'Squawkabilly-White': 'SQWKABILLY-W', 'Squawkabilly-Blue': 'SQWKABILLY-B', 'Toxtricity-Low-Key': 'TOXTRICITY-LK',\n  'Ogerpon-Wellspring': 'OGERPON-WATER', 'Ogerpon-Hearthflame': 'OGERPON-FIRE', 'Ogerpon-Cornerstone': 'OGERPON-ROCK',\n  'Ursaluna-Bloodmoon': 'URSALUNA-BM', 'Enamorus-Therian': 'ENAMORUS-T', 'Calyrex-Shadow': 'CALYREX-SHDW'\n};\n// (since 2026-12-11 the owner's rule, every Pokémon by its species name, uncut: a form row's name is its whole long name;\n// the HP plate squeezes a name past its room itself, as it does Mega Chandelure's. FORM_NAMES_SHORT=1 keeps the old\n// shortenings above)\n"
+  ],
+  [
+   1190,
+   0,
+   "  const name = formRowLongName(showdownName);\n  const raw = String(showdownName || '').trim();\n  if (process.env.FORM_NAMES_SHORT !== '1') return name;\n  if (SHORT_FORM_ROW_NAMES[raw]) return SHORT_FORM_ROW_NAMES[raw];\n  if (name.length <= FORM_ROW_NAME_ROOM) return name;\n  const region = raw.match(/^(.+?)-(Galar|Hisui|Paldea)$/);\n  if (region) return `${region[1].toUpperCase()}-${region[2][0]}`;\n  return name;\n}\n// A later species whose name has more than the game's ten letters (Iron Valiant, the game's IRONVALINT; Meowscarada,\n// MEOWSCARAD): its whole name as a display name (host/gen6_mega.inc colo_fight_out_display_name shows it in the HUD,\n// the battle messages, the party and the preview while it has no nickname of its own), or nothing\nfunction fullSpeciesName(name) {\n  const full = String(name || '').replace(/\\u2019/g, \"'\").trim().toUpperCase();\n  return full.length > 10 && process.env.FORM_NAMES_SHORT !== '1' ? { displayName: full } : {};\n}\nfunction formRowLongName(showdownName) {\n"
+  ],
+  [
+   1198,
+   0,
+   "  // (the other regions' forms the same way: \"HISUI ZOROARK\", \"GALAR MEOWTH\", \"PALDEA AQUA TAUROS\")\n  if (/^(GALAR|HISUI|PALDEA)(-|$)/.test(rest)) return `${rest.replace(/-/g, ' ')} ${base}`;\n"
+  ],
+  [
+   1406,
+   1,
+   "  const generationOf = national => national <= 493 ? 4 : national <= 649 ? 5 : national <= 721 ? 6 : national <= 807 ? 7 : 9;\n"
+  ],
+  [
+   1444,
+   0,
+   "      // a later Pokémon without a model of its own that its file says looks like a relative (gen9.json `looksLike`:\n      // Kingambit Bisharp): that relative's model and cry, the game's own as its row's base for one of the game's\n      let made2 = made;\n      const looksLike = !form && !own.assets.model ? generationsLib.load(generation).species[number]?.looksLike : null;\n      if (looksLike) {\n        const relDir = looksLike <= 386 ? (ownSource && ownSource !== 'original' ? ownDirectory : null) : dirFor(generationOf(looksLike));\n        const relSource = looksLike <= 386 ? ownSource : sourceFor(generationOf(looksLike));\n        const rel = relDir ? ownLooks(path.join(relDir, String(looksLike)), tables, { faceReader: readerFor(relSource), listing }) : none();\n        if (rel.assets.model) { own = { ...rel, forms: (rel.forms || []).filter(each => !(each.form & FORM_FEMALE)), cry: own.cry || rel.cry }; assetSource = relSource; }\n        else if (looksLike <= 386) {\n          const relName = (tables.species || []).find(each => each.national === looksLike)?.name;\n          if (relName) { made2 = buildRow({ ...spec, base: relName }, withMoves, target); own = { ...own, ownBase: true }; }\n        }\n      }\n"
+  ],
+  [
+   1447,
+   3,
+   "      pokemon.push({ pack: `generation-${generation}`, folder: String(number), key: `generation:${number}`, id, ...made2,\n        ...(doll ? { row: withDollModel(made2.row) } : {}), national: number,\n        ...(form ? { displayName: formRowDisplayName(form.name) } : fullSpeciesName(generationsLib.load(generation).species[number]?.name)),\n"
+  ]
+ ]
+}

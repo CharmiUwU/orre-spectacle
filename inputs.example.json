@@ -1,0 +1,16 @@
+{
+  "xd": "Games/XD-USA.iso",
+  "colo": "Games/Colosseum-USA.iso",
+  "usum": "Games/Ultra-Sun-decrypted.3ds",
+  "pbr": "Games/Battle-Revolution-PAL/files",
+  "pbr-stages": "Games/Battle-Revolution-PAL/arenas",
+  "sword": "Games/Sword-updated/romfs",
+  "scarlet": "Games/Scarlet-updated/romfs",
+  "za-base": "Games/Legends-ZA/romfs",
+  "za": "Games/Legends-ZA-updated/romfs",
+  "arceus": "Games/Legends-Arceus/romfs",
+  "theme": "",
+  "hd": "Textures",
+  "sword-base": "Games/Sword-base/romfs",
+  "scarlet-base": "Games/Scarlet-base/romfs"
+}

@@ -1,0 +1,94 @@
+# xd: Dynamax (giant camera, Max Move camera size, Destiny Bond spares a giant)
+diff --git a/src/game/pxdvs/app/battleGrid/battleCamera.cpp b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+index 2dea249..1bb6fb5 100644
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -483,11 +483,20 @@ void battleCameraStartRandom(u8 simple) {
+
+ }
+
++extern "C" f32 colo_dynamax_giant_height(void);   /* port: host/gen8_dynamax.inc (0: no giant out) */
+ static inline void DoPreset(GSvec* t, GSvec* a, GSvec* b, f32 time, f32 fov) {
+     f32 s = battleGridGetUnscaledDistance(true);
+     s = battleGridGetDistance(true) / s;
+     PSVECScale(a, a, s);
+     PSVECScale(b, b, s);
++    {   /* Port: a Dynamaxed giant out: the shot from a little farther, looking up to it (its middle and below) */
++        f32 giant = colo_dynamax_giant_height();
++        if (giant > 0.0f) {
++            PSVECScale(a, a, 1.25f);
++            PSVECScale(b, b, 1.25f);
++            t->y += 0.4f * giant;
++        }
++    }
+     if (HSD_Randf() < 0.5f) {
+         cameraSetType(2);
+         cameraSetPosition(a);
+@@ -577,6 +586,11 @@ static void _battleCameraStartRandom(ModelSequence* seq) {
+         if (!isTrainer && pattern == 3) {
+             again = true;
+         }
++        /* Port: with a Dynamaxed giant out (host/gen8_dynamax.inc), not the shots from low behind a Pokemon (5-9):
++         * from there the camera is inside the giant or sees only its back */
++        if (pattern >= 5 && pattern <= 9 && colo_dynamax_giant_height() > 0.0f) {
++            again = true;
++        }
+     }
+     old_pos_pattern[1] = old_pos_pattern[0];
+     old_pos_pattern[0] = pattern;
+diff --git a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+index 0bb6ce0..5c85579 100644
+--- a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+@@ -901,6 +901,7 @@ void _wazaSequenceCameraSelectMotion(ModelSequence* modelSequence, WazaSequence*
+     SelectRandomMotion(motion, interval, option0, option1, option2, option3);
+ }
+
++extern "C" f32 colo_dynamax_camera_scale(void* model);   /* port: host/gen8_dynamax.inc (its size, or in its entrance the size it grows to) */
+ void _wazaSequenceCameraCalculateParams(ModelSequence* modelSequence, int flags,
+                                         wazaSequenceCameraParams* params) {
+     Vec extent;
+@@ -1066,5 +1067,21 @@ void _wazaSequenceCameraCalculateParams(ModelSequence* modelSequence, int flags,
+     if (params->distanceMax > 60.0f) {
+         params->distanceMax = 60.0f;
+     }
++    {   /* port: a Dynamaxed Pokemon (host/gen8_dynamax.inc) is drawn that many times larger than its model's bounds:
++         * the shots of it are sized to the giant, from as far as it needs (as the Mega effect's shot of a big form) */
++        f32 k = colo_dynamax_camera_scale(model);
++        if (k > 1.01f) {
++            params->size *= k;
++            params->height *= k;
++            params->heightMin *= k;
++            params->heightMax *= k;
++            if (params->distanceMin < params->size * 2.0f) {
++                params->distanceMin = params->size * 2.0f;
++            }
++            if (params->distanceMax < params->size * 3.0f) {
++                params->distanceMax = params->size * 3.0f;
++            }
++        }
++    }
+ }
+
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
+index 9acfb08..03d3a5e 100644
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
+@@ -2250,6 +2250,7 @@ void WS_MICHIDURE_CHECK(void) {
+ }
+ }
+
++extern "C" int colo_gen8_destiny_bond_spares(void* source);   /* port: host/gen8_dynamax.inc */
+ extern "C" {
+ void fightSeqMichidureCheckAct(void* cmd) {
+     void* sideA;
+@@ -2260,7 +2261,8 @@ void fightSeqMichidureCheckAct(void* cmd) {
+     sideA = fightTargetGetPtrAsNowFightType(2, (u32)atk);
+     def = fightTargetGetPtrAsNowFightType(0x12, 0);
+     sideB = fightTargetGetPtrAsNowFightType(2, (u32)def);
+-    if (fightOutPokemonIsJoutaiDataId(def, 0x15) == 1 && sideA != sideB && !(ServerStatusFlag & 0x1000000)) {
++    /* port: Destiny Bond doesn't take a Dynamaxed Pokemon (host/gen8_dynamax.inc) */
++    if (fightOutPokemonIsJoutaiDataId(def, 0x15) == 1 && sideA != sideB && !(ServerStatusFlag & 0x1000000) && !colo_gen8_destiny_bond_spares(atk)) {
+         ServerStatusFlag |= 0x40;
+     }
+ }

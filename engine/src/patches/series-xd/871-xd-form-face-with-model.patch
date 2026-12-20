@@ -1,0 +1,23 @@
+# A battle form's change (the game's Castform change script, fightSeqFightEffect's effect 0) tells the port when the new
+# model is on the field, so the HP box face changes with it, not before the script (forms job 2: Eiscue's, Cramorant's
+# faces changed a second or more before their models).
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+index 497335d..788acd4 100644
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -1104,6 +1104,7 @@ void fightOutPokemon_SetSequencePtr(FightOutPokemon* fop, Sequence* value);
+ extern "C" {
+ void Sequence_Free(void*);
+ }
++extern "C" void colo_gen6_form_model_swapped(void* out);   /* port: host/gen9_battleforms.inc */
+ void fightSeqFightEffect(u8 side, u32 effect, u16 arg) {
+     Sequence* oldSeq;
+     u8 type = fightFloor_GetFightType(0);
+@@ -1327,6 +1328,7 @@ void fightSeqFightEffect(u8 side, u32 effect, u16 arg) {
+         battleGridReplacePokemon(oldSeq, newSeq);
+         battleGridUpdate();
+         fightOutPokemon_SetSequencePtr(p, newSeq);
++        colo_gen6_form_model_swapped(p);   /* port: the HUD face with the new model (host/gen9_battleforms.inc) */
+         fightSeqFightOutPokemonEffect(id, p, 0, 0);
+         Sequence_Free(oldSeq);
+     }

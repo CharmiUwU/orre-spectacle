@@ -1,0 +1,7 @@
+{
+  "name": "orre-tables",
+  "private": true,
+  "dependencies": {
+    "@pkmn/dex": "0.11.2"
+  }
+}

@@ -1,0 +1,54 @@
+# xd: the expansion's later moves can play Sword's own animation (host/moves_fx.inc, COLO_MOVES_FX): WS_WAZA_EFFECT asks it before XD's .wzx, WS_EFFECT_WAIT waits for its hit and its end; with COLO_MOVES_FX unset both say no and XD runs as before
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+index 788acd4..51b205e 100644
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -3546,6 +3546,12 @@ void WS_HP_DEC(void) {
+ }
+ }
+
++/* Port: Sword's animations of the expansion's later moves (host/moves_fx.inc; COLO_MOVES_FX unset: never) */
++extern "C" u32 colo_moves_fx_key(u32 waza, u32 phase, u32 hit_index);
++extern "C" int colo_moves_fx_start(u32 waza, GCuptr attacker, GCuptr defender, u32 hit_index);
++extern "C" int colo_moves_fx_wait(u32 impact);
++extern "C" void colo_moves_fx_probe(u32 waza, GCuptr attacker, GCuptr defender, int start);
++
+ void WS_EFFECT_WAIT(void) {
+     void* waza;
+     u32 impact;
+@@ -3566,9 +3572,18 @@ void WS_EFFECT_WAIT(void) {
+     seq = fightOutPokemon_GetSequencePtr(defender);
+     if (!(ServerStatusFlag & 0x80) || wazaId == 0x90 || wazaId == 0xA4) {
+         impact = ((u8*)cmd)[1];
+-        while (1) {
+-            if (wazaSequenceSysLastWazaIsImpactPoint(impact) == 1) break;
+-            GSthreadSwitch();
++        {   /* Port: an ordinary move playing Sword's animation (host/moves_fx.inc) waits for its hit / its end */
++            int mvw;
++            while ((mvw = colo_moves_fx_wait(impact)) == 1) {
++                GSthreadSwitch();
++            }
++            if (mvw < 0) {
++                while (1) {
++                    if (wazaSequenceSysLastWazaIsImpactPoint(impact) == 1) break;
++                    colo_moves_fx_probe(wazaId, (GCuptr)attacker, (GCuptr)defender, 0);
++                    GSthreadSwitch();
++                }
++            }
+         }
+         if (impact == 0 && fightWaza_GetDamage(waza) > 0 && fightWazaIsHit(waza) == 1 &&
+             defTrainer != (GCuptr)fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, attacker) && seqTrainer != 0) {
+@@ -3606,8 +3621,12 @@ void WS_WAZA_EFFECT(void) {
++    const u32 mvkey = colo_moves_fx_key(wazaId, UserWork[0x16002], UserWork[0x160a1]);
+     if (fightWazaIsHit(waza) == 1) {
+         if ((ServerStatusFlag & 0x80) && wazaId != 0x90 && wazaId != 0xA4) {
+             fightSeq_CallWazaSeq(WAZA_Wait);
+         } else {
+-            fightWazaDoEffectFunc(wazaId, (u32)attacker, (u32)defender, UserWork[0x160a1]);
++            if (!colo_moves_fx_start(mvkey, (GCuptr)attacker, (GCuptr)defender, UserWork[0x160a1])) {   /* Port: host/moves_fx.inc */
++                colo_moves_fx_probe(wazaId, (GCuptr)attacker, (GCuptr)defender, 1);
++                fightWazaDoEffectFunc(wazaId, (u32)attacker, (u32)defender, UserWork[0x160a1]);
++            }
+         }
+         UserWork[0x16002] = UserWork[0x16002] + 1;
+         counter = UserWork[0x160a1];

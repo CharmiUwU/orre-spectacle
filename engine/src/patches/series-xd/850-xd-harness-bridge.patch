@@ -1,0 +1,63 @@
+# The stream harness's bridge (host/xd/harness.inc, XD_HARNESS_PORT): VS MODE's results screen waits for the next
+# battle's start and goes round menuToolBattleMain's loop again (menuCB_BattleResult answers colo_online_results' 0xB1),
+# and the battle's arena and music are the start's (menuCB_Battle asks colo_online_floor and colo_online_bgm).
+diff --git a/src/game/menuCB_Battle.cpp b/src/game/menuCB_Battle.cpp
+index a770c09..19155c0 100644
+--- a/src/game/menuCB_Battle.cpp
++++ b/src/game/menuCB_Battle.cpp
+@@ -10,6 +10,10 @@ struct Hero {
+
+ extern "C" {
+ extern _MENUCBWORK _CB;
++#ifdef COLO_XD
++u32 colo_online_floor(u32 floor);
++u32 colo_online_bgm(u32 bgm);
++#endif
+
+ void GSflagOff(s32);
+ s32 soundGetBGMID(void);
+@@ -145,6 +149,9 @@ s32 menuCB_InitBattle(_MENUCBWORK* work) {
+         work->bgmCounter = work->bgmCounter % 3;
+         bgm = staBGM_tunaide[work->bgmCounter];
+     }
++#ifdef COLO_XD
++    bgm = colo_online_bgm(bgm);   /* (the stream harness's bridge: the start's music, host/xd/harness.inc) */
++#endif
+     fightEncountDataBiosSetBgmSndId(encounter, bgm);
+     if (_CB.mode != 1) {
+         if (_CB.floorSelect == 6) {
+@@ -155,6 +162,9 @@ s32 menuCB_InitBattle(_MENUCBWORK* work) {
+         work->selection = (u16)HSD_Rand() % 6;
+         floorId = staColosseum_imasugu[work->selection];
+     }
++#ifdef COLO_XD
++    floorId = colo_online_floor(floorId);   /* (and its arena: any row of fight_floor_data) */
++#endif
+     fightEncountDataBiosSetFightFloorDataId(encounter, floorId);
+     switch (work->mode) {
+     case 0:
+diff --git a/src/game/menuCB_BattleResult.cpp b/src/game/menuCB_BattleResult.cpp
+index 2ad4ef6..ff4a646 100644
+--- a/src/game/menuCB_BattleResult.cpp
++++ b/src/game/menuCB_BattleResult.cpp
+@@ -53,12 +53,18 @@ static s32 submenu_msg3[4] = {0x4300, 0x4301, 0x4302, 0x4303};
+ static s32 submenu_msg1[2] = {0x4300, 0x4303};
+
+ #ifdef COLO_XD
+-extern "C" void colo_online_results(void);
++extern "C" s32 colo_online_results(void);
+ #endif
+ extern "C" s32 menuCB_BattleResult(_MENUCBWORK* work) {
+ #ifdef COLO_XD
+     /* online (host/xd/online.c): once the player has seen how it ended, back to the launcher */
+-    colo_online_results();
++    {
++        /* (the stream harness's bridge, host/xd/harness.inc: the next battle's start, then round again, 0xB1) */
++        s32 online = colo_online_results();
++        if (online >= 0) {
++            return online;
++        }
++    }
+ #endif
+     switch (toolentryTaisenGetBattleMode()) {
+     case 1:

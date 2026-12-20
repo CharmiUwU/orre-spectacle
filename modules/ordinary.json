@@ -1,0 +1,8 @@
+{
+  "id": "ordinary",
+  "name": "Ordinary move animations",
+  "version": "11g",
+  "settings": {
+    "COLO_MOVES_FX": "@/moves-table-13.bin"
+  }
+}

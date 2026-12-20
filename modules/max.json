@@ -1,0 +1,12 @@
+{
+  "id": "max",
+  "name": "Dynamax and Gigantamax",
+  "version": "11g",
+  "settings": {
+    "COLO_DYNAMAX": "1",
+    "COLO_DYNAMAX_HEIGHT": "100",
+    "COLO_POKEMON_PACKS_ADDON": "@/gigantamax-3.bin",
+    "XD_MAX_ASSETS": "@/max-assets",
+    "XD_MAX_WIDEUSE": "@/wideuse-2.bin"
+  }
+}

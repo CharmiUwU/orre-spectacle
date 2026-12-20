@@ -1,0 +1,4837 @@
+[
+ {
+  "id": 66,
+  "archive": {
+   "name": "Battle Royal Dome",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    29
+   ],
+   "name": "usum-battle-royal-dome",
+   "fit": {
+    "origin": [
+     0,
+     -10,
+     0
+    ],
+    "turn": 0,
+    "scale": 2.0,
+    "format": "RGBA8"
+   }
+  },
+  "expected": "ac9c40cf8c1c2facf28dfc77992f672f7a80ec2f6558937af2f0d990c6aae572",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "54bedf8c472a1bccc5879e6a456d5fc65c90e2521f9108ad883e4b9e25d3c12c",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 67,
+  "archive": {
+   "name": "Turffield Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0301_g0110"
+   ],
+   "name": "sword-turffield-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "line00_tp2": 0.008
+     }
+    },
+    "drop": [
+     "monitor01_3_3",
+     "monitor01_1_1",
+     "monitor01_2_2"
+    ],
+    "ao_bake": true,
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog00_tp"
+    ],
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1": {
+     "logo03": "auto"
+    },
+    "layer1_bake": {
+     "logo04": "auto"
+    }
+   }
+  },
+  "expected": "82ed639640757f53acb98bab91502bb7984add8950fd535a869795347e7a7d8b",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "0b18dd85dbea8aacf82233eebc9abaa6acb3761df820b5b3297063e48d568acf",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 68,
+  "archive": {
+   "name": "Battle Tree",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    51,
+    123,
+    137
+   ],
+   "name": "usum-battle-tree",
+   "uv_shift": {
+    "btl_A_sea_iro01": [
+     -0.5,
+     0.0
+    ]
+   },
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 0,
+    "scale": 1.7,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor_below": 1.0,
+    "sky": {
+     "horizon": [
+      0.8,
+      0.9,
+      0.97
+     ],
+     "top": [
+      0.3,
+      0.56,
+      0.9
+     ],
+     "radius": 250.0
+    }
+   }
+  },
+  "expected": "be59083d03ee296006d34008f6ff469b9147384c02944ff08892b3b1ea5d746d",
+  "scripts": {
+   "stage_read": "edcee67ad9657f44f0649e1f79e0f88ccc0ad7b77a9741958313e4ec88bd35d0",
+   "stage_rdat": "a2720a6a8548b05a564de0ca95eef343894231aa0040ab286297afcd8208d8dd"
+  }
+ },
+ {
+  "id": 69,
+  "archive": {
+   "name": "Link Battle Gym",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    39
+   ],
+   "name": "usum-gym",
+   "fit": {
+    "origin": [
+     0,
+     -2,
+     0
+    ],
+    "turn": -90,
+    "scale": 1.1,
+    "format": "RGBA8",
+    "near": 0.3,
+    "opaque": [
+     "gym_yuka02"
+    ],
+    "floor": [
+     "gym_yuka02"
+    ],
+    "floor_over": [
+     "gym_yuka01"
+    ],
+    "floor_below": 1.0,
+    "spread": {
+     "band": 0.04,
+     "factor": 1,
+     "lift": {
+      "gym_yuka01": 0.005,
+      "gym_base02": 0.003
+     }
+    },
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": []
+    }
+   }
+  },
+  "expected": "85e29a510f509e4e341d3aa60707672e61581cfe66530efe2ed7e6258bb012eb",
+  "scripts": {
+   "stage_read": "4bf03cd3453deed076f133d99e70b736b3e5a446041c5096d0b77c60e92a8684",
+   "stage_rdat": "3aa9b7a907e4cf553c0f23f20e09d179fa234129769f811b6baa4e22a4d968a1",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 70,
+  "archive": {
+   "name": "Champion's Chamber",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    44
+   ],
+   "name": "usum-champion",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": -90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "btl_G_cham_light02",
+     "btl_G_cham_metal03"
+    ],
+    "sky": {
+     "horizon": [
+      0.52,
+      0.68,
+      0.88
+     ],
+     "top": [
+      0.16,
+      0.33,
+      0.68
+     ],
+     "radius": 250.0
+    }
+   }
+  },
+  "expected": "d6ff5aca9661e51239c669c20ceff6888f55f47b9be91e6c738204df433dcb5a",
+  "scripts": {
+   "stage_read": "3353c45ce4390ed903d239cfe6620e5df43276e1fe5bb4b9735376b7c1a83e27",
+   "stage_rdat": "6105669d0e3b2610d9a8a05a3ff01d358de3f9b207c5cfc2627bc851ba695919"
+  }
+ },
+ {
+  "id": 71,
+  "archive": {
+   "name": "Elite Four - Steel Room",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    40
+   ],
+   "name": "usum-elite-four-1",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": -90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "_light01",
+     "_light05"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "sto03"
+     ]
+    }
+   }
+  },
+  "expected": "117e83e89ba64eb0c3c9e00df4202ee67727ef4feeb7c1beeb636d0b14e65b56",
+  "scripts": {
+   "stage_read": "3353c45ce4390ed903d239cfe6620e5df43276e1fe5bb4b9735376b7c1a83e27",
+   "stage_rdat": "8bfe67dbe0c7e8a8e0d48bbe25cdda6332ff5217bd86abb85612cd2927369461",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 72,
+  "archive": {
+   "name": "Elite Four - Rock Room",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    41
+   ],
+   "name": "usum-elite-four-2",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": -90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "_light01",
+     "_light05"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "sto03"
+     ]
+    }
+   }
+  },
+  "expected": "b09311cdc6821f2677e27a9c8b19517ed4a35de19db60678ef019d04041f4947",
+  "scripts": {
+   "stage_read": "3353c45ce4390ed903d239cfe6620e5df43276e1fe5bb4b9735376b7c1a83e27",
+   "stage_rdat": "8bfe67dbe0c7e8a8e0d48bbe25cdda6332ff5217bd86abb85612cd2927369461",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 73,
+  "archive": {
+   "name": "Elite Four - Ghost Room",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    42
+   ],
+   "name": "usum-elite-four-3",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": -90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "_light01",
+     "_light05"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "sto03"
+     ]
+    }
+   }
+  },
+  "expected": "902b47d1e1dbb96114548c2f2749170c4916df80b7aebc57058c45c7d1d3b37e",
+  "scripts": {
+   "stage_read": "3353c45ce4390ed903d239cfe6620e5df43276e1fe5bb4b9735376b7c1a83e27",
+   "stage_rdat": "8bfe67dbe0c7e8a8e0d48bbe25cdda6332ff5217bd86abb85612cd2927369461",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 74,
+  "archive": {
+   "name": "Elite Four - Flying Room",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    43
+   ],
+   "name": "usum-elite-four-4",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": -90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "_light01",
+     "_light05"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "sto03"
+     ]
+    }
+   }
+  },
+  "expected": "d15e33b371aea885ab63ada86cc859104c3456e490ad1f56a3d19a02fb2c1ce9",
+  "scripts": {
+   "stage_read": "3353c45ce4390ed903d239cfe6620e5df43276e1fe5bb4b9735376b7c1a83e27",
+   "stage_rdat": "8bfe67dbe0c7e8a8e0d48bbe25cdda6332ff5217bd86abb85612cd2927369461",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 75,
+  "archive": {
+   "name": "Indigo Plateau",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    74
+   ],
+   "name": "usum-indigo-plateau",
+   "fit": {
+    "origin": [
+     0,
+     -2.45,
+     96
+    ],
+    "turn": 90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "Entrance03",
+     "jime05",
+     "jime08"
+    ],
+    "sky": {
+     "horizon": [
+      0.8,
+      0.88,
+      0.95
+     ],
+     "top": [
+      0.36,
+      0.58,
+      0.88
+     ],
+     "radius": 330.0
+    }
+   }
+  },
+  "expected": "13cb138416db934cc8764cb6460c2c0a2605120993d991b3e78bd3a9cbdbd02e",
+  "scripts": {
+   "stage_read": "5a7a72ffb37caa8fc5481dc803ddd154a8c1a344f885c3a541d211bbd4be5c93",
+   "stage_rdat": "0c1c464f7a11b08476695736901ab533b0dfbcdf57bcb91b38fb95f8643f2a82"
+  }
+ },
+ {
+  "id": 76,
+  "archive": {
+   "name": "Spear Pillar",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    77
+   ],
+   "name": "usum-spear-pillar",
+   "fit": {
+    "origin": [
+     0,
+     -2,
+     -400
+    ],
+    "turn": 90,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "jime02",
+     "jime03",
+     "symbol"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "sunny",
+      "cld"
+     ]
+    }
+   }
+  },
+  "expected": "be2441cf460c7dd4d252e2879c9f764adfe7e8ca7c7295e00d99b5b1143ee586",
+  "scripts": {
+   "stage_read": "5a7a72ffb37caa8fc5481dc803ddd154a8c1a344f885c3a541d211bbd4be5c93",
+   "stage_rdat": "f92c2c61844aadb93da8ab0c9af58cef73c66946207e6e605aaa331684b87f99",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 77,
+  "archive": {
+   "name": "Bell Tower",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    75
+   ],
+   "name": "usum-bell-tower",
+   "fit": {
+    "origin": [
+     40,
+     -2.25,
+     0
+    ],
+    "turn": 180,
+    "scale": 2.0,
+    "format": "RGBA8",
+    "near": 0.3,
+    "spread": {
+     "band": 0.105,
+     "factor": 0.5,
+     "lift": {
+      "kage01": 0.004
+     }
+    },
+    "floor": [
+     "isijimen02",
+     "jimen01",
+     "suzu_test",
+     "kage01",
+     "otiba01",
+     "jimen04"
+    ],
+    "sky": {
+     "horizon": [
+      0.86,
+      0.88,
+      0.9
+     ],
+     "top": [
+      0.5,
+      0.62,
+      0.8
+     ],
+     "radius": 330.0
+    },
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "plant_01",
+      "ki01",
+      "leaf01",
+      "mori01",
+      "sunny"
+     ]
+    }
+   }
+  },
+  "expected": "02eb7cdf346ff861c5a25142830c35d66f8795af6478f8a7a09730aa9c9cadb7",
+  "scripts": {
+   "stage_read": "5a7a72ffb37caa8fc5481dc803ddd154a8c1a344f885c3a541d211bbd4be5c93",
+   "stage_rdat": "f92c2c61844aadb93da8ab0c9af58cef73c66946207e6e605aaa331684b87f99",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 78,
+  "archive": {
+   "name": "Lumiose City",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "usum",
+    79
+   ],
+   "name": "usum-lumiose",
+   "fit": {
+    "origin": [
+     0,
+     -1,
+     -100
+    ],
+    "turn": 180,
+    "scale": 1.25,
+    "format": "RGBA8",
+    "near": 0.3,
+    "floor": [
+     "road00",
+     "town03",
+     "miare_shadow",
+     "town02",
+     "miare_town01"
+    ],
+    "sky": {
+     "horizon": [
+      0.86,
+      0.9,
+      0.95
+     ],
+     "top": [
+      0.42,
+      0.62,
+      0.9
+     ],
+     "radius": 330.0
+    },
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "tree02",
+      "miare_plant",
+      "pokemon0"
+     ]
+    }
+   }
+  },
+  "expected": "4f61eac640378e9003a3c524964c4738b95cef10fa3bd8b28e729a2069227917",
+  "scripts": {
+   "stage_read": "5a7a72ffb37caa8fc5481dc803ddd154a8c1a344f885c3a541d211bbd4be5c93",
+   "stage_rdat": "f92c2c61844aadb93da8ab0c9af58cef73c66946207e6e605aaa331684b87f99",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 79,
+  "archive": {
+   "name": "Hulbury Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0401_g0110"
+   ],
+   "name": "sword-hulbury-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.3,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "logo03_bld": 0.008,
+      "line00_tp_a_t0401_g0110_01": 0.008
+     }
+    },
+    "drop": [
+     "monitor01_a_t0401_g0110_"
+    ],
+    "ao_bake": true,
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog00_tp"
+    ],
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "floor": [
+     "ground01_bld"
+    ],
+    "cutout_cmpr_solid": true,
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "ground01_bld2": "auto",
+     "ground01_bld3": "auto",
+     "ground01_bld4": "auto"
+    },
+    "layer1_bake": {
+     "logo03_bld": "auto"
+    }
+   }
+  },
+  "expected": "f8f31d870f0ed40b5070671b1c894473f47facf5820970c83ff84438139f35d5",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 80,
+  "archive": {
+   "name": "Motostoke Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_c0101_g0210"
+   ],
+   "name": "sword-motostoke-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "logo01_2": 0.008
+     }
+    },
+    "drop": [
+     "monitor01_anime01_",
+     "monitor01_anime02_a_c0101_g0210_01",
+     "monitor01_light01"
+    ],
+    "ao_bake": true,
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01",
+     "fog01"
+    ],
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "floor": [
+     "arena01",
+     "arena03"
+    ],
+    "cutout_cmpr_solid": true,
+    "vertex_colour": [
+     "arena03"
+    ],
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "arena01_25": "auto",
+     "line00_bld_a_c0101": "auto",
+     "line00_a_c0101_g0210_01": "auto",
+     "line00_a_c0101_g0210_02": "auto"
+    },
+    "layer1_bake": {
+     "logo01_2_5": "auto"
+    },
+    "layer_linear": true
+   }
+  },
+  "expected": "b2d3dc312287b424023ae584765812f951775d46b895cfc0beb33c5d08965e44",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 81,
+  "archive": {
+   "name": "Stow-on-Side Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0501_g0110"
+   ],
+   "name": "sword-stow-on-side-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "ao_bake": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "cutout_cmpr_solid": true,
+    "floor": [
+     "tatami01_bld",
+     "floor00_01_bld"
+    ],
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_eo",
+     "fog00_tp"
+    ],
+    "drop": [
+     "monitor01_anime01_",
+     "monitor01_anime02_a_t0501_g0110_02",
+     "monitor01_tp_",
+     "cliff01_bld3_a_t0501_g0110_1"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "line07": -0.004,
+      "line00_a_t0501_g0110_01": 0.004
+     }
+    },
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "line00_a_t0501_g0110_02": "auto",
+     "line00_a_t0501_g0110_01": "auto",
+     "line07": "auto",
+     "floor01_01_21": "auto",
+     "tatami01_bld": "auto",
+     "floor00_01_bld": "auto",
+     "cliff01_bld3": "auto"
+    },
+    "layer1_bake": {
+     "logo01_bld_12": "auto"
+    }
+   }
+  },
+  "expected": "4308fa7a3251ed3f1b4b3a9b3eed612521b30635646b2df1c6520ac98db2c3de",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 82,
+  "archive": {
+   "name": "Ballonlea Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0601_g0110"
+   ],
+   "name": "sword-ballonlea-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "ao_bake": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "cutout_cmpr_solid": true,
+    "floor": [
+     "grass01_bld",
+     "floor00_bld"
+    ],
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog00_tp"
+    ],
+    "drop": [
+     "monitor01_a_t0601_g0110_0",
+     "monitor01_light01"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "logo03": 0.008
+     }
+    },
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "floor00_bld": "auto",
+     "floor01_bld": "auto",
+     "grass01_bld": "auto"
+    },
+    "layer1_bake": {
+     "logo03_11": "auto"
+    }
+   }
+  },
+  "expected": "c7281257df96660faa53e7bd0cd85b019afdb205738058e28784a612b1a99ce3",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 83,
+  "archive": {
+   "name": "Circhester Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0701_g0110"
+   ],
+   "name": "sword-circhester-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "ao_bake": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "cutout_cmpr_solid": true,
+    "floor": [
+     "ground00_bld"
+    ],
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog0"
+    ],
+    "drop": [
+     "monitor01_a_t0701_g0110_0",
+     "monitor01_light01"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 4,
+     "lift": {
+      "logo01_bld": 0.004
+     }
+    },
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "line00_tp": "auto",
+     "ground00_bld": "auto"
+    },
+    "layer1_bake": {
+     "logo01_bld_14": "auto"
+    },
+    "layer_over_max": 512,
+    "layer_linear": true
+   }
+  },
+  "expected": "d3a9df2ce2fd55ae7d38a114ecb1c8a8648b6e36798d2d598848f9bf4392935b",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 84,
+  "archive": {
+   "name": "Hammerlocke Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_c0201_g0210"
+   ],
+   "name": "sword-hammerlocke-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "ao_bake": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "cutout_cmpr_solid": true,
+    "floor": [
+     "floor02_bld"
+    ],
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog00_tp"
+    ],
+    "drop": [
+     "monitor01_anime01_",
+     "monitor01_anime03_",
+     "monitor01_light01"
+    ],
+    "vertex_colour": [
+     "floor02_bld1"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 4,
+     "lift": {
+      "line00_24": 0.002
+     }
+    },
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "floor02_bld": "auto"
+    },
+    "layer1_bake": {
+     "logo01_bld_24": "auto"
+    }
+   }
+  },
+  "expected": "ad6ce9974246f01ed928fe92b75f248ad4e7762eb405de77c6ba8ed306f86882",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 85,
+  "archive": {
+   "name": "Stow-on-Side Stadium - Ghost",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0501_g0210"
+   ],
+   "name": "sword-stow-on-side-ghost-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -2.0,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "ao_bake": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "cutout_cmpr_solid": true,
+    "floor": [
+     "grass01_bld"
+    ],
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog00_tp"
+    ],
+    "drop": [
+     "monitor01_a_t0501_g0210_1",
+     "monitor01_a_t0501_g0210_2",
+     "monitor01_light01"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 1,
+     "lift": {
+      "logo01_22": -0.003
+     }
+    },
+    "additive_source": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "grass01_bld": "auto",
+     "floor01_bld": "auto",
+     "cliff01_bld3": "auto"
+    },
+    "layer1_bake": {
+     "logo01_22": "auto"
+    }
+   }
+  },
+  "expected": "81703be74abe9e3d58949cfc4e2ee87f3ad90ad62009cd5f2765ef6e82323028",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 86,
+  "archive": {
+   "name": "Circhester Stadium - Ice",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_t0701_g0210"
+   ],
+   "name": "sword-circhester-ice-stadium",
+   "fit": {
+    "origin": [
+     10000,
+     -0.5,
+     10000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0,
+     "ground": {
+      "colour": [
+       0.13,
+       0.14,
+       0.16
+      ],
+      "y": -0.6
+     }
+    },
+    "ao_bake": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "cutout_cmpr_solid": true,
+    "floor": [
+     "ground01_bld"
+    ],
+    "additive": [
+     "lighteffect00_tp",
+     "lighteffect01_tp",
+     "fog0"
+    ],
+    "drop": [
+     "monitor01_a_t0701_g0210_0",
+     "monitor01_a_t0701_g0210_3"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "logo04": 0.004
+     }
+    },
+    "additive_source": true,
+    "opacity_in_texture": [
+     "logo02_tp"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "tree03",
+      "farleaves"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_over": {
+     "line00_tp": "auto"
+    },
+    "layer1_bake": {
+     "logo04_0": "auto"
+    }
+   }
+  },
+  "expected": "b54f8ec482621e99898e329a15faa6cd6d12798ec887fcc8d04ac1abb9b067a6",
+  "scripts": {
+   "stage_read": "59936fe001e33e94e8e921b7e119150b546d3c9df9f135e7f3a93f9e812b0e0f",
+   "stage_rdat": "173951e492c85d77e410db04bb708749518cfc9ac49ac089311da71d216f902e",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 87,
+  "archive": {
+   "name": "Wyndon Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_pl0110"
+   ],
+   "name": "sword-wyndon-stadium",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.8,
+      0.82,
+      0.8
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.45,
+      0.52,
+      0.58
+     ],
+     "top": [
+      0.21,
+      0.35,
+      0.5
+     ],
+     "radius": 340.0
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "line00_bld_a_pl0110_01": 0.008,
+      "logo01_bld_a_pl0110_1_15": 0.004
+     }
+    },
+    "drop": [
+     "monitor01_light01_eo_tp",
+     "monitor01_anime01_a_pl0110",
+     "monitor01_anime02_a_pl0110"
+    ],
+    "ao_bake": true,
+    "ao_gain": 1.5,
+    "additive": [
+     "fog00_tp",
+     "vs02_lighteffect01_eo",
+     "g0110_lighteffect01_eo",
+     "ad01_eo_tp",
+     "sidemonitor02_eo_tp"
+    ],
+    "blend": [
+     "pl0110_lighteffect01_tp_eo"
+    ],
+    "two_sided": [
+     "pl0110_lighteffect01_tp_eo"
+    ],
+    "opaque": [
+     "glasswall01_bld_eo"
+    ],
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "unlit": [
+     "monitor01_anime03_bld",
+     "sidemonitor00_bld_eo",
+     "brightparts00_eo",
+     "lighteffect03_eo"
+    ],
+    "gain": {
+     "ad01_eo_tp": 0.35
+    },
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "movingspotlight",
+      "lighteffect01_tp_eo",
+      "flag01",
+      "fog00"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_bake": {
+     "logo01_bld_a_pl0110_1_15": "auto",
+     "pl0110_logo01_bld_15": "auto"
+    },
+    "layer1_over": {
+     "line00_bld": "auto"
+    },
+    "layer_linear": true
+   }
+  },
+  "expected": "7753ead61c9fc5b841c5a7c36351d5ae9834ebad89863e8ddc886228c7ef942e",
+  "scripts": {
+   "stage_read": "e485aad6b46ed4658aa4a96732d99dfd57c59e35cd7cca45e5296e0a7c23ddd3",
+   "stage_rdat": "79be204868c6f76dd4b2f49807d10d52f1098563d37d6fe08eb5097eacfc134a",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 88,
+  "archive": {
+   "name": "Link Battle Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_btl35_vs01"
+   ],
+   "name": "sword-battle-stadium-1",
+   "fit": {
+    "origin": [
+     20000,
+     -1,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.12,
+      0.12,
+      0.11
+     ],
+     "sky": [
+      0.95,
+      0.97,
+      1.0
+     ],
+     "ground": [
+      0.8,
+      0.82,
+      0.84
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.2,
+      0.28,
+      0.34
+     ],
+     "top": [
+      0.09,
+      0.17,
+      0.24
+     ],
+     "radius": 250.0
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 4,
+     "lift": {}
+    },
+    "drop": [
+     "monitor01_a_btl35_vs01_02_1",
+     "monitor01_03_2",
+     "monitor01_light01_eo_tp1_3"
+    ],
+    "ao_bake": true,
+    "additive": [
+     "lighteffect01_eo_tp",
+     "lighteffect01_tp",
+     "lighteffect02_tp",
+     "fog00"
+    ],
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.5,
+    "emissive_unlit": true,
+    "unlit": [
+     "monitor01_anime02"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "flag01",
+      "fog00"
+     ]
+    }
+   }
+  },
+  "expected": "c6fd9345aec9a428b8107c45a2145ae0a15c7e68e36950fa13dc2f7efe07ddf5",
+  "scripts": {
+   "stage_read": "13fdb7ed61fe96a1fcce56d4c0be323030cd627249c6c08b94a95900f0b0a5c8",
+   "stage_rdat": "2fb19368f3fdb26f778a72dcd26a51502b6c282d3779af729abf2c215b6372a8",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 89,
+  "archive": {
+   "name": "Wyndon Link Stadium",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_btl36_vs02"
+   ],
+   "name": "sword-battle-stadium-2",
+   "fit": {
+    "origin": [
+     20000,
+     -0.5,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.45,
+      0.52,
+      0.58
+     ],
+     "top": [
+      0.21,
+      0.35,
+      0.5
+     ],
+     "radius": 340.0
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 8,
+     "lift": {
+      "line00_bld2": 0.008
+     }
+    },
+    "drop": [
+     "monitor01_light01_eo_tp",
+     "monitor01_a_btl36_vs02_01_",
+     "monitor01_a_btl36_vs02_02_"
+    ],
+    "ao_bake": true,
+    "additive": [
+     "fog00_tp"
+    ],
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "ao_gain": 1.3,
+    "unlit": [
+     "monitor01_anime02",
+     "sidemonitor01_eo",
+     "g0110_monitor01_a_btl36_vs02_5",
+     "ad00_eo",
+     "brightparts00_eo",
+     "lighteffect03_eo",
+     "logo02_85"
+    ],
+    "gain": {
+     "glass00_tp": 0.4
+    },
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "audience",
+      "movingspotlight",
+      "pl0110_lighteffect01_tp",
+      "flag01",
+      "fog00"
+     ]
+    },
+    "layer_uv": true,
+    "layer_alpha": true,
+    "layer1_bake": {
+     "logo02_2_16": "auto",
+     "logo01_bld_16": "auto"
+    },
+    "layer1_over": {
+     "line00_bld": "auto"
+    },
+    "layer_linear": true
+   }
+  },
+  "expected": "09c8e90048d2430ba6a26c3c939df49a63578be1e91ab9a3fa1e68f6caec1872",
+  "scripts": {
+   "stage_read": "00e630bb6be6c7670ac6d860416265cdb1bc8f705460746bf65a4c28c4cbf2de",
+   "stage_rdat": "79be204868c6f76dd4b2f49807d10d52f1098563d37d6fe08eb5097eacfc134a",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 90,
+  "archive": {
+   "name": "Battle Tower",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_bt0110"
+   ],
+   "name": "sword-battle-tower",
+   "vertex_colours": true,
+   "fit": {
+    "origin": [
+     20000,
+     -2,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "floor": [
+     "floor01_a_bt0110_8",
+     "floor01_a_bt0110_36",
+     "whitemarble01_a_bt0110_8",
+     "blackmarble01_a_bt0110_8",
+     "whitemarble01_a_bt0110_7"
+    ],
+    "vertex_gain": {
+     "gain": 2.0,
+     "plain": [
+      "light02_eo",
+      "sky02",
+      "cloud01"
+     ]
+    },
+    "order": [
+     "cloud01_tp1",
+     "sky02_tp",
+     "thorn01_tp",
+     "thorn03_tp",
+     "cloud01_tp_a_bt0110_32",
+     "cloud01_tp_a_bt0110_31",
+     "cloud01_tp_a_bt0110_30",
+     "thorn02_tp",
+     "light02_eo_tp_a_bt0110_25",
+     "light02_eo_tp_a_bt0110_26",
+     "light02_eo_tp_a_bt0110_27",
+     "glass01_tp1",
+     "glass01_tp_",
+     "light02_eo_tp"
+    ],
+    "flat_alpha": [
+     "thorn01_alb"
+    ],
+    "emission_add": true,
+    "sky": {
+     "horizon": [
+      0.62,
+      0.85,
+      0.99
+     ],
+     "top": [
+      0.3,
+      0.55,
+      0.9
+     ],
+     "radius": 700.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "opaque": [
+     "cloud01_tp1"
+    ],
+    "two_sided": [
+     "thorn03_a_bt0110"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "thorn",
+      "cloud01",
+      "sky02"
+     ]
+    }
+   }
+  },
+  "expected": "3ae9d9214a4f070d5a5eb30c1167da993a6e8850b1b1e742778068e11801c815",
+  "scripts": {
+   "stage_read": "efa976e3a732343d6b3a7e60b9e4c1d20d8c2dc8876123757cef3cea37012def",
+   "stage_rdat": "c691520c19c2af5d9bc2a858ffb12d48af96431af94659be0fdde35fe602ee16",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 91,
+  "archive": {
+   "name": "Rose Tower Lift",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "sword",
+    "a_btl24_c0301"
+   ],
+   "name": "sword-rose-tower-lift",
+   "vertex_colours": true,
+   "fit": {
+    "origin": [
+     20000,
+     0,
+     20000
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "floor": [
+     "floor01_a_c0301_i0202_15",
+     "whitemarble01_15",
+     "blackmarble01_15"
+    ],
+    "vertex_gain": {
+     "gain": 2.0,
+     "plain": [
+      "light02_eo"
+     ]
+    },
+    "order": [
+     "light02_eo_tp_",
+     "light02_eo_tp1"
+    ],
+    "emission_add": true,
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "blend": [
+     "led02"
+    ],
+    "two_sided": [
+     "light02_eo_tp"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": []
+    }
+   }
+  },
+  "expected": "c8605825fe085776ac97037cba457742dc7cc5854a9531319ecd5dc0dcef9ec4",
+  "scripts": {
+   "stage_read": "efa976e3a732343d6b3a7e60b9e4c1d20d8c2dc8876123757cef3cea37012def",
+   "stage_rdat": "c691520c19c2af5d9bc2a858ffb12d48af96431af94659be0fdde35fe602ee16",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 92,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Naranja Academy Court"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_sch_ground01/battlebg_sch_ground01_obj_/battlebg_sch_ground01_obj_0.trscn",
+    {
+     "lod_centre": [
+      1575,
+      0,
+      750
+     ]
+    }
+   ],
+   "name": "scarlet-academy-court",
+   "fit": {
+    "origin": [
+     1575,
+     0,
+     750
+    ],
+    "turn": -90,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0
+    },
+    "spread": {
+     "band": 0.012,
+     "factor": 8
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 128,
+     "budget_bytes": 4600000
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "mix_layers": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.5
+    },
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "plants_",
+      "cherrytomatoes",
+      "effect01"
+     ]
+    }
+   }
+  },
+  "expected": "4950a77c7c167e78e21fb454a50c98127b522d67227f439f8506725e526318e8",
+  "scripts": {
+   "stage_read": "812c24dced2e31d834fd308b6f16fa20c12cbeb62848a94a817ef5b4fdd5b99b",
+   "stage_rdat": "082648a32f8746ac0e0d7523dea047bde8d54f5da436f1d474f02a39f17f5de3",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "9f9829219f93e3b1e0978ced70402c854547910c62daf45d678fb0c9946c6176"
+  }
+ },
+ {
+  "id": 93,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Blueberry Academy Court"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_sch_2_entrance01/battlebg_sch_2_entrance01_obj_/battlebg_sch_2_entrance01_obj_0.trscn"
+   ],
+   "name": "scarlet-blueberry-court",
+   "fit": {
+    "origin": [
+     0,
+     2.3,
+     4250
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 250.0
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 128,
+     "budget_bytes": 6900000
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.5
+    },
+    "light_maps": true,
+    "drop": [
+     "nomerge_screen_02_l",
+     "nomerge_screen_03_l",
+     "nomerge_screen_05_l"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "monitor01_screen",
+      "water_model",
+      "sea01"
+     ]
+    }
+   }
+  },
+  "expected": "ce9dd34e7d1ad174e03bfb9d850972400fcd238add52320dfbcc979b93c3aced",
+  "scripts": {
+   "stage_read": "812c24dced2e31d834fd308b6f16fa20c12cbeb62848a94a817ef5b4fdd5b99b",
+   "stage_rdat": "082648a32f8746ac0e0d7523dea047bde8d54f5da436f1d474f02a39f17f5de3",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "9f9829219f93e3b1e0978ced70402c854547910c62daf45d678fb0c9946c6176"
+  }
+ },
+ {
+  "id": 94,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Glass Hall"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_a_pl11/battlebg_a_pl11_obj_/battlebg_a_pl11_obj_0.trscn"
+   ],
+   "name": "scarlet-glass-hall",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     -4500
+    ],
+    "turn": 90,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 128,
+     "budget_bytes": 6000000
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.5
+    },
+    "light_maps": true,
+    "light_maps_not_on_blend": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "parts01"
+     ]
+    }
+   }
+  },
+  "expected": "288589c591632729187aa09b235b171293d83850b2e4f561e7624c6bbb170350",
+  "scripts": {
+   "stage_read": "812c24dced2e31d834fd308b6f16fa20c12cbeb62848a94a817ef5b4fdd5b99b",
+   "stage_rdat": "082648a32f8746ac0e0d7523dea047bde8d54f5da436f1d474f02a39f17f5de3",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "9f9829219f93e3b1e0978ced70402c854547910c62daf45d678fb0c9946c6176"
+  }
+ },
+ {
+  "id": 95,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Treasure Eatery"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_a_t06_g10/battlebg_a_t06_g10_obj_/battlebg_a_t06_g10_obj_0.trscn",
+    {
+     "skip_objects": [
+      "normal"
+     ],
+     "light_layer": 1
+    }
+   ],
+   "name": "scarlet-restaurant",
+   "fit": {
+    "origin": [
+     1109,
+     4.077,
+     -1829.5
+    ],
+    "turn": 90,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "floor": [
+     "floor03_lmg31",
+     "line01_alp01",
+     "floor01_lmg01"
+    ],
+    "spread": {
+     "band": 0.012,
+     "factor": 8
+    },
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "light_maps": true,
+    "tighten_pictures": true,
+    "light_to_vertices": {
+     "max_texels": 1.0
+    },
+    "geometry_by_distance": {
+     "reach": 8.0,
+     "pixels": 2.0,
+     "more": {
+      "drink": 6.0,
+      "wallhook01": 4.0,
+      "ironpot01": 4.0,
+      "largepot01": 4.0
+     }
+    },
+    "cut_out": [
+     "floor04_alp02"
+    ],
+    "compact_vertices": {
+     "min_positions": 2000
+    },
+    "reduce": [
+     {
+      "picture": "kitchenfan01_alb",
+      "by": [
+       4,
+       4
+      ],
+      "why": "aisle side, behind the main camera; a plain grey steel hood"
+     },
+     {
+      "picture": "kitchen01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera"
+     },
+     {
+      "picture": "drinkshelf01_main01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera (fridge body and glass doors)"
+     },
+     {
+      "picture": "drink03_texture_alb",
+      "by": [
+       4,
+       4
+      ],
+      "why": "aisle side, behind the main camera; 1012 texels a metre in the source, still 253 after"
+     },
+     {
+      "picture": "drink01_texture_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera; 522 texels a metre in the source"
+     },
+     {
+      "picture": "drink02_texture_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera; 502 texels a metre in the source"
+     },
+     {
+      "picture": "drinkmachine01_machine01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera"
+     },
+     {
+      "picture": "counter01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera"
+     },
+     {
+      "picture": "shelf01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera"
+     },
+     {
+      "picture": "refrigerator01_main_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "aisle side, behind the main camera"
+     },
+     {
+      "picture": "restaurant01_door01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "entrance door, aisle end"
+     },
+     {
+      "picture": "restaurant01_door02_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "entrance door, aisle end"
+     },
+     {
+      "picture": "counter02_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "kitchen corner of the aisle, behind the main camera"
+     },
+     {
+      "picture": "iron01_alb",
+      "by": [
+       2,
+       2
+      ],
+      "why": "kitchen corner of the aisle, behind the main camera"
+     },
+     {
+      "picture": "wall02_alb",
+      "by": [
+       1,
+       2
+      ],
+      "why": "painted end wall: down only; the source has 468 texels a metre down and 113 across, after this 234 down and 113 across"
+     }
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "andon",
+      "kitchenfan"
+     ],
+     "cell": 0.5
+    }
+   }
+  },
+  "expected": "3c96a7d75b067c51377917bb0dff5ea959185e994aa12e02f70051141c24d41d",
+  "scripts": {
+   "stage_read": "8d4e04e98af75ca3cfd8b87be544a4b7fccb028ef11314a730c02d5cd65ea589",
+   "stage_rdat": "4432652d1c33de06c9035c6bad64a378847b89f8586342ebb7992639f86b0e70",
+   "depth_spread": "4f7c5f251bf363ad5c3fd362387d9baa000f9d3e253718753abd908872fdf918",
+   "trinity_stage": "26904512b4008b3272e758a6bc47b6b67ce9dd6be4281b01d11f8c9445cd4680"
+  }
+ },
+ {
+  "id": 96,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Cabo Poco Beach Court"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_rival_backcourt_/battlebg_rival_backcourt_0.trscn",
+    {
+     "lod_centre": [
+      251944,
+      2749,
+      -72882
+     ],
+     "cut": {
+      "centre_m": [
+       2519.44,
+       -728.82
+      ],
+      "radius_m": 110,
+      "radii_m": {
+       "objects_un_sea01": 2600,
+       "objects_un_water01": 420,
+       "ground_un_": 420,
+       "objects_un_t01house02": 150,
+       "plants_me_tree": 220,
+       "t01fence": 160,
+       "plants_un_cliffgrass": 160
+      },
+      "exact": [
+       "objects_un_sea01",
+       "objects_un_water01"
+      ],
+      "skip_models": [],
+      "terrain": {
+       "radius_m": 420,
+       "rings_m": [
+        36,
+        72,
+        150
+       ],
+       "floor_box": {
+        "axis": [
+         0.31204,
+         -0.95007
+        ],
+        "x_m": 19.0,
+        "z_m": 11.5
+       },
+       "level": [
+        {
+         "centre_m": [
+          2519.44,
+          -728.82
+         ],
+         "axis": [
+          0.31204,
+          -0.95007
+         ],
+         "x_m": [
+          14.0,
+          18.0
+         ],
+         "z_m": [
+          -6.0,
+          6.0
+         ],
+         "y_m": 27.47,
+         "margin_m": 3.0
+        },
+        {
+         "centre_m": [
+          2519.44,
+          -728.82
+         ],
+         "axis": [
+          0.31204,
+          -0.95007
+         ],
+         "x_m": [
+          12.6,
+          17.5
+         ],
+         "z_m": [
+          -5.0,
+          5.0
+         ],
+         "y_m": 27.47,
+         "margin_m": 0.9
+        },
+        {
+         "centre_m": [
+          2519.44,
+          -728.82
+         ],
+         "axis": [
+          0.31204,
+          -0.95007
+         ],
+         "x_m": [
+          -18.0,
+          -14.0
+         ],
+         "z_m": [
+          -6.0,
+          6.0
+         ],
+         "y_m": 27.47,
+         "margin_m": 3.0
+        },
+        {
+         "centre_m": [
+          2519.44,
+          -728.82
+         ],
+         "axis": [
+          0.31204,
+          -0.95007
+         ],
+         "x_m": [
+          -17.5,
+          -12.6
+         ],
+         "z_m": [
+          -5.0,
+          5.0
+         ],
+         "y_m": 27.47,
+         "margin_m": 0.9
+        }
+       ]
+      },
+      "visible": {
+       "floor_m": 27.49,
+       "eye_m": 14,
+       "ring_m": 35,
+       "eyes": 8,
+       "beyond_m": 30,
+       "exempt": [
+        "objects_un_sea01",
+        "objects_un_water01",
+        "objects_un_t01court01"
+       ]
+      },
+      "merge": true,
+      "merge_across": 0,
+      "merge_keep": [
+       "terrain_floor/",
+       "terrain/",
+       "objects_un_t01court01"
+      ]
+     }
+    }
+   ],
+   "name": "scarlet-cabo-poco-beach-court",
+   "fit": {
+    "origin": [
+     251943.994,
+     2749.0,
+     -72882.062
+    ],
+    "turn": -71.82,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 128
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "mix_layers": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.0
+    },
+    "floor": [
+     "terrain_floor/",
+     "objects_un_t01court01/um_"
+    ],
+    "drop": [
+     "water_main_base23",
+     "sea01_model_mesh11",
+     "lake_kirakira"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "plants_",
+      "flowerbed",
+      "sea01",
+      "water01"
+     ]
+    }
+   }
+  },
+  "expected": "7dc07d25f0106fca95eaf7a86e7ccdbc6cf1a00f4e0227d57503fe14d3daa512",
+  "scripts": {
+   "stage_read": "e44dfe19f8aace5db8089405e779d728fe07a42a2eea2a5379844fa62c748d10",
+   "stage_rdat": "eeba28b3d4a0392e45197608059d4ab9331430e62f05fbac62b4aa5eeb748a1d",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "02b280980e1091460228a721c0331790305aea38a604e4e1e62cbe30f7065f25"
+  }
+ },
+ {
+  "id": 97,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Mesagoza Battle Court"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_lastrival_c01_/battlebg_lastrival_c01_0.trscn",
+    {
+     "lod_centre": [
+      232439,
+      11912,
+      -163790
+     ],
+     "cut": {
+      "centre_m": [
+       2324.39,
+       -1637.9
+      ],
+      "radius_m": 450,
+      "reach_m": 1200,
+      "radii_m": {
+       "skybox": 100000,
+       "ground_un_c01_cliff": 100000,
+       "world_cliff": 3000,
+       "plants_un_": 90,
+       "plants_me_amapola": 60,
+       "plants_me_cosmos": 60,
+       "objects_un_pot": 90,
+       "objects_un_c01main_grass": 60
+      },
+      "terrain_trees": false,
+      "seen": {
+       "floor_m": 119.12,
+       "cells": 256,
+       "beyond_m": 28,
+       "exempt": [
+        "c01skybox",
+        "c01court01"
+       ]
+      },
+      "merge": true,
+      "skip_models": [
+       "objects_un_c01skybox"
+      ]
+     }
+    }
+   ],
+   "name": "scarlet-mesagoza-battle-court",
+   "fit": {
+    "origin": [
+     232439.99,
+     11912.0,
+     -163790.0
+    ],
+    "turn": -90,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 64,
+     "budget_bytes": 5850000,
+     "split_solid": true,
+     "by_cost": true
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "mix_layers": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.0
+    },
+    "floor": [
+     "objects_un_c01court01/",
+     "objects_un_c01terrain01/"
+    ],
+    "drop": [],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "mob01",
+      "lantern",
+      "plants_"
+     ]
+    }
+   }
+  },
+  "expected": "0fb2420c3c3acebcac917582ffa27bc0df6fa1df8e2cce78ec8cc17c8ef66438",
+  "scripts": {
+   "stage_read": "e44dfe19f8aace5db8089405e779d728fe07a42a2eea2a5379844fa62c748d10",
+   "stage_rdat": "eeba28b3d4a0392e45197608059d4ab9331430e62f05fbac62b4aa5eeb748a1d",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "02b280980e1091460228a721c0331790305aea38a604e4e1e62cbe30f7065f25"
+  }
+ },
+ {
+  "id": 98,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Mesagoza Plaza Court"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_normal_c01_/battlebg_normal_c01_0.trscn",
+    {
+     "lod_centre": [
+      239246,
+      13027,
+      -168766
+     ],
+     "cut": {
+      "centre_m": [
+       2392.46,
+       -1687.66
+      ],
+      "radius_m": 450,
+      "reach_m": 1200,
+      "radii_m": {
+       "skybox": 100000,
+       "ground_un_c01_cliff": 100000,
+       "world_cliff": 3000,
+       "plants_un_": 90,
+       "plants_me_amapola": 60,
+       "plants_me_cosmos": 60,
+       "objects_un_pot": 90,
+       "objects_un_c01main_grass": 60
+      },
+      "terrain_trees": false,
+      "seen": {
+       "floor_m": 130.27,
+       "cells": 256,
+       "beyond_m": 28,
+       "exempt": [
+        "c01skybox",
+        "dlc0_c01gate",
+        "dlc0_c01tent",
+        "dlc0_c01speaker",
+        "dlc0_c01spotlight",
+        "dlc0_c01lantern",
+        "dlc0_c01pillar"
+       ]
+      },
+      "merge": true,
+      "skip_models": [
+       "objects_un_c01skybox"
+      ]
+     }
+    }
+   ],
+   "name": "scarlet-mesagoza-plaza-court",
+   "fit": {
+    "origin": [
+     239246.0,
+     13027.7,
+     -168766.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 64,
+     "budget_bytes": 3990000,
+     "split_solid": true,
+     "by_cost": true,
+     "protect_within": 31.0
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "mix_layers": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.0
+    },
+    "floor": [
+     "objects_un_c01square01/"
+    ],
+    "drop": [],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "mob01",
+      "lantern",
+      "plants_"
+     ]
+    }
+   }
+  },
+  "expected": "54f815a837b34e9e7f423e1b66e7704369a861aa63e3fcdd6b4d7682eb5f707f",
+  "scripts": {
+   "stage_read": "e44dfe19f8aace5db8089405e779d728fe07a42a2eea2a5379844fa62c748d10",
+   "stage_rdat": "eeba28b3d4a0392e45197608059d4ab9331430e62f05fbac62b4aa5eeb748a1d",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "02b280980e1091460228a721c0331790305aea38a604e4e1e62cbe30f7065f25"
+  }
+ },
+ {
+  "id": 99,
+  "archive": {
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ],
+   "name": "Mesagoza Festival Plaza"
+  },
+  "scene": {
+   "source": [
+    "trinity",
+    "scarlet-upd",
+    "world/scene/parts/field/room/battlebg_festival_c01_/battlebg_festival_c01_0.trscn",
+    {
+     "lod_centre": [
+      239246,
+      13027,
+      -168766
+     ],
+     "cut": {
+      "centre_m": [
+       2392.46,
+       -1687.66
+      ],
+      "radius_m": 450,
+      "reach_m": 1200,
+      "radii_m": {
+       "skybox": 100000,
+       "ground_un_c01_cliff": 100000,
+       "world_cliff": 3000,
+       "plants_un_": 90,
+       "plants_me_amapola": 60,
+       "plants_me_cosmos": 60,
+       "objects_un_pot": 90,
+       "objects_un_c01main_grass": 60
+      },
+      "terrain_trees": false,
+      "seen": {
+       "floor_m": 130.27,
+       "cells": 256,
+       "beyond_m": 28,
+       "exempt": [
+        "c01skybox",
+        "dlc0_c01gate",
+        "dlc0_c01tent",
+        "dlc0_c01speaker",
+        "dlc0_c01spotlight",
+        "dlc0_c01lantern",
+        "dlc0_c01pillar"
+       ]
+      },
+      "merge": true,
+      "skip_models": [
+       "objects_un_c01skybox"
+      ],
+      "merge_across": 0,
+      "merge_keep": [
+       "objects_un_c01square01"
+      ]
+     }
+    }
+   ],
+   "name": "scarlet-mesagoza-festival-plaza",
+   "fit": {
+    "origin": [
+     239246.0,
+     13027.7,
+     -168766.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "cutout_cmpr": true,
+    "split_grid": true,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.3,
+      0.29,
+      0.26
+     ],
+     "sky": [
+      0.8,
+      0.84,
+      0.88
+     ],
+     "ground": [
+      0.62,
+      0.64,
+      0.62
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "ao_into_albedo": 1.0,
+    "emission_into_albedo": {
+     "base": 0.75,
+     "gain": 1.0,
+     "cap": 1.0
+    },
+    "texture_by_distance": {
+     "reach": 20.0,
+     "margin": 1.0,
+     "floor": 64,
+     "budget_bytes": 7590000,
+     "split_solid": true,
+     "by_cost": true,
+     "protect_within": 31.0
+    },
+    "near": 0.3,
+    "no_normals": true,
+    "weld": true,
+    "mix_layers": true,
+    "geometry_by_distance": {
+     "reach": 20.0,
+     "pixels": 2.0
+    },
+    "floor": [
+     "objects_un_c01square01/"
+    ],
+    "drop": [],
+    "repack": [
+     "dlc0_c01mob01_01_alb"
+    ],
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "mob01",
+      "lantern",
+      "plants_"
+     ]
+    }
+   }
+  },
+  "expected": "1b2e1dbca614f6b928c33248b14beb6a18533417e70eea853ed350d0ca256afa",
+  "scripts": {
+   "stage_read": "e44dfe19f8aace5db8089405e779d728fe07a42a2eea2a5379844fa62c748d10",
+   "stage_rdat": "eeba28b3d4a0392e45197608059d4ab9331430e62f05fbac62b4aa5eeb748a1d",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555",
+   "trinity_stage": "02b280980e1091460228a721c0331790305aea38a604e4e1e62cbe30f7065f25"
+  }
+ },
+ {
+  "id": 100,
+  "archive": {
+   "name": "Bandstand Square",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za-scene",
+    {
+     "scenes": [
+      "world/ik_scene/field/area/t1/sub_scene/field_nb1_/field_nb1.trscn",
+      "world/ik_scene/field/area/t1_net_battle1/bae_net_battle1_/bae_net_battle1.trscn",
+      "world/ik_scene/field/area/t1_net_battle1/t1_nb1_resident_/t1_nb1_resident.trscn"
+     ],
+     "centre": [
+      -839.0,
+      -746.5
+     ],
+     "radius": 40.0,
+     "radii": {
+      "/t1_g/": 60.0,
+      "/t1_net_battle/": 60.0,
+      "/t1_b/": 80.0,
+      "/t1_ar/": 35.0,
+      "/t1_pl/": 40.0
+     },
+     "whole": [
+      "/env/enkei/"
+     ],
+     "skip": [
+      "/env/sky/"
+     ],
+     "layer_mix": "smooth",
+     "pull_in": [
+      {
+       "part": "enkei_mountain_range",
+       "within_m": 2850.0,
+       "about_cm": [
+        -83900,
+        521,
+        -74650
+       ]
+      }
+     ]
+    }
+   ],
+   "name": "za-battle-court-1",
+   "fit": {
+    "origin": [
+     -83900,
+     521,
+     -74650
+    ],
+    "turn": 335,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "t1_pl",
+      "enkei_mat_tree",
+      "pokemon_center_plants",
+      "pokemon_center_tree",
+      "#over",
+      "t1_g_ground02_ground01_01_"
+     ]
+    }
+   }
+  },
+  "expected": "3b6c66c4c459549ee30702a15bb79a9de9f7e252f8a2113fefb9beeef1fcacab",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "afbdacc4b96fd9896f047efe204f51feb25fdaeb2c0f50a4ded5ce0b7beee501",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 101,
+  "archive": {
+   "name": "Fenced Battle Court",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za-scene",
+    {
+     "scenes": [
+      "world/ik_scene/field/area/t1/sub_scene/field_nb2_/field_nb2.trscn",
+      "world/ik_scene/field/area/t1_net_battle2/bae_net_battle2_/bae_net_battle2.trscn",
+      "world/ik_scene/field/area/t1_net_battle2/t1_nb2_resident_/t1_nb2_resident.trscn"
+     ],
+     "centre": [
+      -257.372,
+      -285.764
+     ],
+     "radius": 35.0,
+     "whole": [
+      "/env/enkei/"
+     ],
+     "skip": [
+      "/env/sky/",
+      "enkei_landscape"
+     ],
+     "radii": {
+      "/t1_g/": 60.0,
+      "/t1_net_battle/": 60.0,
+      "/t1_b/": 60.0,
+      "/t1_ar/": 25.0,
+      "/t1_pl/": 35.0
+     },
+     "layer_mix": "smooth",
+     "pull_in": [
+      {
+       "part": "enkei_mountain_range",
+       "within_m": 2850.0,
+       "about_cm": [
+        -25737.2,
+        31.6,
+        -28576.4
+       ]
+      }
+     ]
+    }
+   ],
+   "name": "za-battle-court-2",
+   "fit": {
+    "origin": [
+     -25737.2,
+     31.6,
+     -28576.4
+    ],
+    "turn": 99,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "t1_pl",
+      "enkei_mat_tree",
+      "pokemon_center_plants",
+      "pokemon_center_tree",
+      "#over"
+     ]
+    }
+   }
+  },
+  "expected": "daf7d8c8ba7474303e85fed31f77ab73234b563edf4172fd600fb4bd5c76ef58",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "afbdacc4b96fd9896f047efe204f51feb25fdaeb2c0f50a4ded5ce0b7beee501",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 102,
+  "archive": {
+   "name": "Prism Tower Battle Court",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za-scene",
+    {
+     "scenes": [
+      "world/ik_scene/field/area/t1/sub_scene/field_nb3_/field_nb3.trscn",
+      "world/ik_scene/field/area/t1_net_battle3/bae_net_battle3_/bae_net_battle3.trscn",
+      "world/ik_scene/field/area/t1_net_battle3/t1_nb3_resident_/t1_nb3_resident.trscn"
+     ],
+     "centre": [
+      -467.5,
+      -397.6
+     ],
+     "radius": 35.0,
+     "skip": [
+      "/env/sky/",
+      "enkei_landscape",
+      "t1_b_prism_ed"
+     ],
+     "radii": {
+      "/t1_g/": 60.0,
+      "/t1_net_battle/": 60.0,
+      "/t1_b/": 60.0,
+      "/t1_ar/": 25.0,
+      "/t1_pl/": 35.0
+     },
+     "whole": [
+      "/env/enkei/",
+      "t1_b_prism_lod",
+      "t1_b_enclosure"
+     ],
+     "layer_mix": "smooth",
+     "pull_in": [
+      {
+       "part": "enkei_mountain_range",
+       "within_m": 2850.0,
+       "about_cm": [
+        -46750.0,
+        23.0,
+        -39760.0
+       ]
+      }
+     ]
+    }
+   ],
+   "name": "za-battle-court-3",
+   "fit": {
+    "origin": [
+     -46750.0,
+     23.0,
+     -39760.0
+    ],
+    "turn": 297,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.78,
+      0.86,
+      0.93
+     ],
+     "top": [
+      0.33,
+      0.55,
+      0.86
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "depth_spread": {
+     "factor": 1.0,
+     "near": 0.01,
+     "skip": [
+      "t1_pl",
+      "enkei_mat_tree",
+      "pokemon_center_plants",
+      "pokemon_center_tree",
+      "#over"
+     ]
+    }
+   }
+  },
+  "expected": "3fabd9ce081b6f46344002842c4fd6ae40fb3d46d3e3d4c0fa5e6a03de2cd4db",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "afbdacc4b96fd9896f047efe204f51feb25fdaeb2c0f50a4ded5ce0b7beee501",
+   "depth_spread": "e7d4e452cee2b49dfa33435b1edf2f5f6dc1680d8ccce9b6abd90fae93816555"
+  }
+ },
+ {
+  "id": 103,
+  "archive": {
+   "name": "Gateway Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_00"
+   ],
+   "name": "pbr-gateway",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "far": {}
+   }
+  },
+  "expected": "7161da9ed5181f3a451bfa8efec9222ea7aa8336cd0faaa21d1f63d5cf359bea",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "c609337e3d6b12979a05c79a4ad74989b26a7003acc947a1d439e2341043f846",
+   "pbr_stage_read": "9cc92d5523e8b76f6fc6dc316a38789d9c69a689b67a4d149a6a71dfa3064b9b"
+  }
+ },
+ {
+  "id": 104,
+  "archive": {
+   "name": "Main Street Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_01"
+   ],
+   "name": "pbr-main-street",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "group1/center/0",
+     "group1/center01/0",
+     "group1/center02/0",
+     "group1/marker/0",
+     "group1/batle2/0"
+    ],
+    "reflections": true
+   }
+  },
+  "expected": "ede8f39b6de44c435af0c487de797767f7cf307a68297ba0b12349a6e7ba3951",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "67064f4f1548dbb2c76a0278a75f5d43d8c7c3a7b92e39bd803c07b081cc03db",
+   "pbr_stage_read": "2ee18827419b393759bb1d806c0c15b735fc3fe72729fd72b44673e4c8547f80"
+  }
+ },
+ {
+  "id": 105,
+  "archive": {
+   "name": "Waterfall Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_02"
+   ],
+   "name": "pbr-waterfall",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 180,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "marble",
+     "stage_blick",
+     "stage2",
+     "stb3",
+     "bc3",
+     "polySurface307",
+     "polySurface374",
+     "polySurface379",
+     "polySurface325"
+    ]
+   }
+  },
+  "expected": "c83e9fb984ece4e48efbbf17f93b5939d27a81f4388ac89e6aa9daf14de1b7fb",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "485231e6ea6940f1a314cb255d4b720b98dcd47662cd9635539e40d79358c763",
+   "pbr_stage_read": "b2218358ff33ab332c863efcd13e5b579bc3d7c14ccee5ffdfcd6dfa69e14e06"
+  }
+ },
+ {
+  "id": 106,
+  "archive": {
+   "name": "Neon Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_03"
+   ],
+   "name": "pbr-neon",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "far": {}
+   }
+  },
+  "expected": "893b567d41ccbd48c770f9a635adb303bf2a6c94684d0353bc7674a34abfc13a",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "004bb4bcee221b1dafa1ce8ee4e048e97f5c2cc1555a62d28dc19d32a78e0c6f",
+   "pbr_stage_read": "33c6d8350fc325a6e140ae5d3196217fd432255cef0f13fdeec444fe87cab7a8"
+  }
+ },
+ {
+  "id": 107,
+  "archive": {
+   "name": "Crystal Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_04"
+   ],
+   "name": "pbr-crystal",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "base_m/bace0",
+     "base_m/bace1",
+     "base_m/bace2",
+     "base_m/bace3",
+     "base_m/bace4"
+    ]
+   }
+  },
+  "expected": "b465455b0e7a9777c2d9592ff21da1be42c25e8034771ae10ae39f4f344ac620",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "f68dec3ae0c6fe1e31d86cc37c4d89c1fe29cb23bb0af1bf5d7f80b57960d2eb",
+   "pbr_stage_read": "83af525eaf6228a01056f6004c4399d697dabfc26c0876e5c1be75bd4c223863"
+  }
+ },
+ {
+  "id": 108,
+  "archive": {
+   "name": "Sunny Park Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_05"
+   ],
+   "name": "pbr-sunny-park",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "gGROUND/"
+    ]
+   }
+  },
+  "expected": "754b2801bc093695532fd1a73a0e14120c03b32006b6a06e6d03439eabc13a6c",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "004bb4bcee221b1dafa1ce8ee4e048e97f5c2cc1555a62d28dc19d32a78e0c6f",
+   "pbr_stage_read": "e89e0c811e133fde6855a08aa7d0be8db4fd343aa4c3566337ad27933aa743de"
+  }
+ },
+ {
+  "id": 109,
+  "archive": {
+   "name": "Magma Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_06"
+   ],
+   "name": "pbr-magma",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "far": {},
+    "floor": [
+     "fild/"
+    ],
+    "opaque": [
+     "group1/magma/"
+    ]
+   }
+  },
+  "expected": "54a1ad190ae797762e4d19d8e04508f127e86fb3168b9481fbeb46379d2f2e88",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "0bcdb5bda870e10e1f704e505c7b1ba0a6e60435e4aa9acd6426a8f2627fd4bc",
+   "pbr_stage_read": "05fe0bc3914fe93eb9cc21e9571bdd633623928cfbd0f26a3a5b6e6ea2a7df16"
+  }
+ },
+ {
+  "id": 110,
+  "archive": {
+   "name": "Courtyard Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_07"
+   ],
+   "name": "pbr-courtyard",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "fire/polySurface375",
+     "obj_bg/yuka03",
+     "obj_bg/yuka04",
+     "obj_bg/yuka05",
+     "obj_bg/polySurface377"
+    ]
+   }
+  },
+  "expected": "1afdcb4d21572bcba33fef53fedffa81434a7702421498ce5a745018fc6f2733",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "72cff98fcfcb5b0f61ff735b3fae407fb9516e8fbae3d3eeebb795c478436db9",
+   "pbr_stage_read": "201f2379e713651af990959f1611130a30a8bc8dff79925795f062269077d96d"
+  }
+ },
+ {
+  "id": 111,
+  "archive": {
+   "name": "Sunset Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_08"
+   ],
+   "name": "pbr-sunset",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "obj_bg/yuka01",
+     "obj_bg/yuka02",
+     "obj_bg/yuka03",
+     "obj_bg/yuka04",
+     "obj_bg/yuka07",
+     "obj_bg/polySurface25",
+     "obj_bg/polySurface30",
+     "obj_bg/polySurface31"
+    ],
+    "order": [
+     "*",
+     "obj_bg/sea",
+     "fire/fire"
+    ]
+   }
+  },
+  "expected": "43ffe92bf8517b1971e3da040eab6109115d7cfb13d0029551a7b2563ba1115d",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "4a2c8c904e16b17e7e0cf9bec7087b746ade851bddba6a1038bec1f02575990a",
+   "pbr_stage_read": "b6f21c14ef5c325811d45e99bacc4fd5a46dbef9682045c6d7e52e6be0109736"
+  }
+ },
+ {
+  "id": 112,
+  "archive": {
+   "name": "Stargazer Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_09"
+   ],
+   "name": "pbr-stargazer",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "stage_grp/"
+    ]
+   }
+  },
+  "expected": "7c85ec0aa6f029fda09cf65328ab2e02e7421948ca24a1ff76df9006a7673cc7",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "c609337e3d6b12979a05c79a4ad74989b26a7003acc947a1d439e2341043f846",
+   "pbr_stage_read": "78928e074196739e1f8162e5d7cd73dcc2708fb180d17409acd797f8fcc9e7bc"
+  }
+ },
+ {
+  "id": 113,
+  "archive": {
+   "name": "Lagoon Colosseum",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "pbr",
+    "bf_10"
+   ],
+   "name": "pbr-lagoon",
+   "fit": {
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "turn": 90,
+    "format": "AUTO",
+    "cutout_cmpr": true,
+    "near": 0.3,
+    "floor": [
+     "cen_wood/platform",
+     "cen_wood/center000",
+     "cen_wood/center003"
+    ]
+   }
+  },
+  "expected": "a79781605dc98337c6c58bee88f47379c8600b9771955e89a5aee0ee1608889f",
+  "scripts": {
+   "stage_read": "ded035e3c123cc6aa161a2837353411d04e520b90e381ac6d2e53ab7e277a895",
+   "stage_rdat": "aacea65043cbb172f394e85ec2b9ed58abf33dc4acd96cfc5d71a597799eca04",
+   "pbr_stage_read": "201f2379e713651af990959f1611130a30a8bc8dff79925795f062269077d96d"
+  }
+ },
+ {
+  "id": 114,
+  "archive": {
+   "name": "Grass Battle Ground",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za",
+    {
+     "folder": "field/model/t1/t1_battle/t1_battle1/",
+     "models": [
+      "t1_battle1"
+     ],
+     "layer_mix": "smooth"
+    }
+   ],
+   "name": "za-battle-ground-1",
+   "fit": {
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top": [
+      0.1,
+      0.16,
+      0.3
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true
+   }
+  },
+  "expected": "1130dcf9cf88c01758dc3f0393800207e3cc8802df550afa459ec8c8729445e4",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "b160eecd45440c995b602823e05fc47efe1098f1f2a3ad9150c5437623fd7214"
+  }
+ },
+ {
+  "id": 115,
+  "archive": {
+   "name": "Dirt Battle Ground",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za",
+    {
+     "folder": "field/model/t1/t1_battle/t1_battle2/",
+     "models": [
+      "t1_battle2"
+     ],
+     "layer_mix": "smooth"
+    }
+   ],
+   "name": "za-battle-ground-2",
+   "fit": {
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top": [
+      0.1,
+      0.16,
+      0.3
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true
+   }
+  },
+  "expected": "7e08f6f5fa7795070d5c509d0825651abeca939cddfca4cb54c2a0db77a2af3f",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "b160eecd45440c995b602823e05fc47efe1098f1f2a3ad9150c5437623fd7214"
+  }
+ },
+ {
+  "id": 116,
+  "archive": {
+   "name": "Rooftop Battle Ground",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za",
+    {
+     "folder": "field/model/t1/t1_battle/t1_battle3/",
+     "models": [
+      "t1_battle3"
+     ],
+     "layer_mix": "smooth"
+    }
+   ],
+   "name": "za-battle-ground-3",
+   "fit": {
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top": [
+      0.1,
+      0.16,
+      0.3
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true,
+    "mips": true,
+    "mip_bias": -1.0
+   }
+  },
+  "expected": "60d19440208d49cdf5b7a61c49a91c071198b1c619d6451e9dcf3cc6de962fa8",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "b160eecd45440c995b602823e05fc47efe1098f1f2a3ad9150c5437623fd7214"
+  }
+ },
+ {
+  "id": 117,
+  "archive": {
+   "name": "Plaza Battle Ground",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za",
+    {
+     "folder": "field/model/t1/t1_battle/t1_battle4/",
+     "models": [
+      "t1_battle4"
+     ],
+     "layer_mix": "smooth"
+    }
+   ],
+   "name": "za-battle-ground-4",
+   "fit": {
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top": [
+      0.1,
+      0.16,
+      0.3
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true
+   }
+  },
+  "expected": "bab5a03b267f69869ef0aacf780ddfca68e312fcd059c7a8527b4b8610849b5c",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "b160eecd45440c995b602823e05fc47efe1098f1f2a3ad9150c5437623fd7214"
+  }
+ },
+ {
+  "id": 118,
+  "archive": {
+   "name": "Green Stone Battle Ground",
+   "template_row": 24,
+   "terrain": null,
+   "template_rdat_id": "0x0c8a0200",
+   "shadow_light": 4,
+   "receive": [
+    0
+   ]
+  },
+  "scene": {
+   "source": [
+    "za",
+    {
+     "folder": "field/model/t1/t1_battle/t1_battle5/",
+     "models": [
+      "t1_battle5"
+     ],
+     "layer_mix": "smooth"
+    }
+   ],
+   "name": "za-battle-ground-5",
+   "fit": {
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turn": 0,
+    "scale": 1.0,
+    "format": "AUTO",
+    "max_texture": 1024,
+    "bake": {
+     "sun": [
+      0.35,
+      0.82,
+      0.45
+     ],
+     "sun_colour": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.7
+     ],
+     "ground": [
+      0.42,
+      0.44,
+      0.42
+     ]
+    },
+    "sky": {
+     "horizon": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top": [
+      0.1,
+      0.16,
+      0.3
+     ],
+     "radius": 3000.0
+    },
+    "near": 0.3,
+    "cutout_cmpr": true
+   }
+  },
+  "expected": "ccaf8b46eccda05f6557c39def4f1f1f80bae8f75f334acd428f4f1fdceb49d6",
+  "scripts": {
+   "stage_read": "393377e8c0ae41af79db2018b1117ba0259f436bbc757ea41837333b9179d616",
+   "stage_rdat": "b160eecd45440c995b602823e05fc47efe1098f1f2a3ad9150c5437623fd7214"
+  }
+ }
+]

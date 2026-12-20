@@ -1,0 +1,217 @@
+# port: a battle Pokemon's look drawn at its scale from one table (data/runs/sizes, host/xd/pokemonscale.c, COLO_POKEMON_SCALE):
+# its joint's scale (modelUpdateTransform), the size its moves are filmed and drawn at (ModelSequence::GetModelScale),
+# the battle's idle camera (box, distances and their limits), GSboundGetMinMax with the model's scale (view, a move's
+# camera centre); the battle loaders name each battle model's model id, GSmodelFree forgets it. Unset: as before.
+# COLO_POKEMON_SCALE_MEASURE=1 (tests): the drawn size measured each few frames in modelUpdateTransform.
+diff --git a/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp b/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp
+index 65a91ff..de52f64 100644
+--- a/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp
++++ b/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp
+@@ -576,6 +576,9 @@ void GSboundSetAnimFrame(GSbound* b, f32 frame)
+     }
+ }
+
++#ifdef COLO_XD
++extern "C" f32 colo_scale_factor(void* model);
++#endif
+ void GSboundGetMinMax(GSbound* b, Vec* min, Vec* max, bool scale, bool rot, bool trans, bool ignoreRoot)
+ {
+     Mtx m;
+@@ -620,6 +623,15 @@ void GSboundGetMinMax(GSbound* b, Vec* min, Vec* max, bool scale, bool rot, bool
+         }
+         if (scale) {
+             GSmodelGetScale(b->data, &v);
++#ifdef COLO_XD
++            /* port: a battle Pokemon drawn bigger or smaller by its look's scale (host/xd/pokemonscale.c) */
++            {
++                f32 k = colo_scale_factor(b->data);
++                v.x *= k;
++                v.y *= k;
++                v.z *= k;
++            }
++#endif
+             PSMTXScaleApply(m, m, v.x, v.y, v.z);
+         }
+         if (rot) {
+diff --git a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+index d9a5be7..6b7108c 100644
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -1076,6 +1076,7 @@ void GSmodelAttachToGSpart(_GSmodel* model, GSpart* part, s32 mode, u8 inherit,
+
+ #ifdef COLO_XD
+ extern "C" void colo_model_size_forget(void* model);
++extern "C" void colo_scale_forget(void* model);
+ #endif
+ void GSmodelFree(_GSmodel* model) {
+     GSmaterial* material;
+@@ -1083,6 +1084,7 @@ void GSmodelFree(_GSmodel* model) {
+
+ #ifdef COLO_XD
+     colo_model_size_forget(model);   /* port: host/pokemonsize.c */
++    colo_scale_forget(model);        /* port: host/xd/pokemonscale.c */
+ #endif
+
+     GSgfxRenderWaitForDrawComplete();
+diff --git a/src/game/pxdvs/GSAPI/GSmodel/animation.cpp b/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
+index ab8a65e..6ed0161 100644
+--- a/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
+@@ -1339,6 +1339,8 @@ static inline void modelClampScale(f32* s) {
+
+ #ifdef COLO_XD
+ extern "C" f32 colo_model_size(void* model);
++extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
++extern "C" void colo_scale_measure(void* model);
+ #endif
+ void modelUpdateTransform(_GSmodel* model) {
+     HSD_JObj* jobj;
+@@ -1351,13 +1353,16 @@ void modelUpdateTransform(_GSmodel* model) {
+     if (model->flags & 0x200) {
+         return;
+     }
++#ifdef COLO_XD
++    colo_scale_measure(model);   /* port: (tests) its size as last drawn (host/xd/pokemonscale.c) */
++#endif
+     modelUpdateCenterNull(model);
+     jobj = modelGetRenderJObj(model);
+     modelClampScale(&model->scale.x);
+     modelClampScale(&model->scale.y);
+     modelClampScale(&model->scale.z);
+ #ifdef COLO_XD
+-    size = colo_model_size(model);
++    size = colo_model_size(model) * colo_scale_factor(model);   /* port: and its look's scale (host/xd/pokemonscale.c) */
+     sized.x = model->scale.x * size;
+     sized.y = model->scale.y * size;
+     sized.z = model->scale.z * size;
+diff --git a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+--- a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+@@ -902,6 +902,7 @@
+ }
+
+ extern "C" f32 colo_dynamax_camera_scale(void* model);   /* port: host/gen8_dynamax.inc (its size, or in its entrance the size it grows to) */
++extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
+ void _wazaSequenceCameraCalculateParams(ModelSequence* modelSequence, int flags,
+                                         wazaSequenceCameraParams* params) {
+     Vec extent;
+@@ -1021,6 +1022,15 @@
+     params->distanceMin *= distanceScale;
+     params->distanceMax *= distanceScale;
+     GSboundGetMinMax(bound, &minimum, &maximum, 0, 0, 0, 0);
++    /* port: a Pokemon drawn bigger or smaller by its look's scale (host/xd/pokemonscale.c) is filmed as one that size:
++     * its box, its distances and their limits by the same factor */
++    f32 lookScale = colo_scale_factor(model);
++    PSVECScale(&minimum, &minimum, lookScale);
++    PSVECScale(&maximum, &maximum, lookScale);
++    params->distanceMin *= lookScale;
++    params->distanceMax *= lookScale;
++    lower *= lookScale;
++    upper *= lookScale;
+     PSVECSubtract(&maximum, &minimum, &diff);
+     extent = diff;
+     if (extent.x < 0.0f) {
+@@ -1055,18 +1065,18 @@
+     }
+     params->size *= sizeScale;
+     params->height *= sizeScale;
+-    if (params->distanceMin < 20.0f) {
+-        params->distanceMin = 20.0f;
+-    }
+-    if (params->distanceMax < 40.0f) {
+-        params->distanceMax = 40.0f;
++    if (params->distanceMin < 20.0f * lookScale) {
++        params->distanceMin = 20.0f * lookScale;
+     }
+-    if (params->distanceMin > 48.0f) {
+-        params->distanceMin = 48.0f;
++    if (params->distanceMax < 40.0f * lookScale) {
++        params->distanceMax = 40.0f * lookScale;
+     }
+-    if (params->distanceMax > 60.0f) {
+-        params->distanceMax = 60.0f;
++    if (params->distanceMin > 48.0f * lookScale) {
++        params->distanceMin = 48.0f * lookScale;
+     }
++    if (params->distanceMax > 60.0f * lookScale) {
++        params->distanceMax = 60.0f * lookScale;
++    }
+     {   /* port: a Dynamaxed Pokemon (host/gen8_dynamax.inc) is drawn that many times larger than its model's bounds:
+          * the shots of it are sized to the giant, from as far as it needs (as the Mega effect's shot of a big form) */
+         f32 k = colo_dynamax_camera_scale(model);
+diff --git a/src/game/pxdvs/app/fight/fightGSfloor.cpp b/src/game/pxdvs/app/fight/fightGSfloor.cpp
+index 8e8c1ac..9b07fe3 100644
+--- a/src/game/pxdvs/app/fight/fightGSfloor.cpp
++++ b/src/game/pxdvs/app/fight/fightGSfloor.cpp
+@@ -96,6 +96,7 @@ void Sequence_SetFlags(GCuptr seq, u8 flags);
+ void Sequence_SetVisibility(GCuptr seq, u32 visible);
+ #ifdef COLO_XD
+ void colo_pokemon_size_model(void* model, void* pokemon);
++void colo_scale_model(void* model, u32 pkx);   /* port: host/xd/pokemonscale.c */
+ void* fightOutPokemonGetPokemonPtr(void* fop);
+ #endif
+ u8 Sequence_GetFlags(GCuptr seq);
+@@ -240,6 +241,7 @@ void fightGSfloorPopData(GSfloorPush* in) {
+ #ifdef COLO_XD
+         /* port: its size (host/pokemonsize.c), as pokemonCreateSequence gives it */
+         colo_pokemon_size_model(model, fightOutPokemonGetPokemonPtr(PC_PTR(void*, p->target)));
++        colo_scale_model(model, p->id);   /* port: its look's scale */
+ #endif
+         GSmodelPopState(model, &p->state);
+         GSmodelGetPosition(model, &v);
+diff --git a/src/game/pxdvs/app/fight/fightPokemon.cpp b/src/game/pxdvs/app/fight/fightPokemon.cpp
+index fa3882d..be1f89f 100644
+--- a/src/game/pxdvs/app/fight/fightPokemon.cpp
++++ b/src/game/pxdvs/app/fight/fightPokemon.cpp
+@@ -1338,6 +1338,7 @@ void fightOutPokemonRegWzxFree(FightOutPokemon* fop) {
+ }
+
+ extern "C" void colo_pokemon_size_model(void* model, void* pokemon);   /* port: host/pokemonsize.c */
++extern "C" void colo_scale_model(void* model, u32 pkx);                 /* port: host/xd/pokemonscale.c */
+ Sequence* fightOutPokemonCreateSequence(FightOutPokemon* fop, u16 tenki, s8 rare) {
+     Pokemon pokemon;
+     u32 rnd;
+@@ -1389,6 +1390,7 @@ Sequence* fightOutPokemonCreateSequence(FightOutPokemon* fop, u16 tenki, s8 rare
+     }
+     Sequence* seq = Sequence_LoadPokemon(pkx, form, rare != 0);
+     if (seq) colo_pokemon_size_model(Sequence_GetGSmodel(seq), &pokemon);   /* port: its size again, from the personality it is drawn with */
++    if (seq) colo_scale_model(Sequence_GetGSmodel(seq), pkx);               /* port: its new look's scale */
+     pokemonSetSequenceStatus(&pokemon, seq);
+     fightOutPokemonRegWzxLoad(fop);
+     return seq;
+diff --git a/src/game/pxdvs/app/pokemon/pokemon.cpp b/src/game/pxdvs/app/pokemon/pokemon.cpp
+index 28de1e9..9bb9005 100644
+--- a/src/game/pxdvs/app/pokemon/pokemon.cpp
++++ b/src/game/pxdvs/app/pokemon/pokemon.cpp
+@@ -3207,6 +3207,7 @@ void pokemonSetSequenceStatus(Pokemon* pokemon, u32 sequence)
+ #ifdef COLO_XD
+ extern "C" u32 colo_gen6_pokemon_model(void* pokemon, u32 species, u32 model);
+ extern "C" void colo_pokemon_size_model(void* model, void* pokemon);
++extern "C" void colo_scale_model(void* model, u32 pkx);   /* port: host/xd/pokemonscale.c */
+ extern "C" void* Sequence_GetGSmodel(void* seq);
+ #endif
+ u32 pokemonCreateSequence(FightPokemon* fightPokemon)
+@@ -3246,6 +3247,7 @@ u32 pokemonCreateSequence(FightPokemon* fightPokemon)
+     /* port: its model drawn at its size, whatever scale a move or animation gives it (host/pokemonsize.c) */
+     if (sequence != 0) {
+         colo_pokemon_size_model(Sequence_GetGSmodel(PC_PTR(void*, sequence)), pokemon);
++        colo_scale_model(Sequence_GetGSmodel(PC_PTR(void*, sequence)), pkx);   /* port: its look's scale */
+     }
+ #endif
+     pokemonSetSequenceStatus(pokemon, sequence);
+diff --git a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+index ac73cf2..4a0f2c9 100644
+--- a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+@@ -1808,8 +1808,10 @@ static inline f32 SizeScale(const ModelSequence* seq) {
+     return 1.0f;
+ }
+
++extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
+ f32 ModelSequence::GetModelScale(bool raw) const {
+-    f32 scale = SizeScale(this);
++    /* port: a battle Pokemon drawn bigger or smaller by its look's scale has its moves filmed and drawn as big */
++    f32 scale = SizeScale(this) * colo_scale_factor(m_model);
+     if (raw) {
+         return scale;
+     }

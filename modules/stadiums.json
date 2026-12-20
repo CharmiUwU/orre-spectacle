@@ -1,0 +1,8 @@
+{
+  "id": "stadiums",
+  "name": "Stadiums and arena choices",
+  "version": "11g",
+  "settings": {
+    "XD_STAGES": "@/stadiums-6.bin"
+  }
+}

@@ -1,0 +1,394 @@
+[
+ {
+  "national": 1024,
+  "form": 1,
+  "kind": "mega",
+  "folder": "terastal",
+  "name": "Terapagos-Terastal"
+ },
+ {
+  "national": 1024,
+  "form": 2,
+  "kind": "mega",
+  "folder": "stellar",
+  "name": "Terapagos-Stellar"
+ },
+ {
+  "national": 121,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-starmie",
+  "name": "Mega Starmie"
+ },
+ {
+  "national": 149,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-dragonite",
+  "name": "Mega Dragonite"
+ },
+ {
+  "national": 154,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-meganium",
+  "name": "Mega Meganium"
+ },
+ {
+  "national": 160,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-feraligatr",
+  "name": "Mega Feraligatr"
+ },
+ {
+  "national": 227,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-skarmory",
+  "name": "Mega Skarmory"
+ },
+ {
+  "national": 26,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-raichu-x",
+  "name": "Mega Raichu X"
+ },
+ {
+  "national": 26,
+  "form": 3,
+  "kind": "mega",
+  "folder": "mega-raichu-y",
+  "name": "Mega Raichu Y"
+ },
+ {
+  "national": 358,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-chimecho",
+  "name": "Mega Chimecho"
+ },
+ {
+  "national": 359,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-absol-z",
+  "name": "Mega Absol Z"
+ },
+ {
+  "national": 36,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-clefable",
+  "name": "Mega Clefable"
+ },
+ {
+  "national": 398,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-staraptor",
+  "name": "Mega Staraptor"
+ },
+ {
+  "national": 445,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-garchomp-z",
+  "name": "Mega Garchomp Z"
+ },
+ {
+  "national": 448,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-lucario-z",
+  "name": "Mega Lucario Z"
+ },
+ {
+  "national": 478,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-froslass",
+  "name": "Mega Froslass"
+ },
+ {
+  "national": 485,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-heatran",
+  "name": "Mega Heatran"
+ },
+ {
+  "national": 491,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-darkrai",
+  "name": "Mega Darkrai"
+ },
+ {
+  "national": 500,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-emboar",
+  "name": "Mega Emboar"
+ },
+ {
+  "national": 530,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-excadrill",
+  "name": "Mega Excadrill"
+ },
+ {
+  "national": 545,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-scolipede",
+  "name": "Mega Scolipede"
+ },
+ {
+  "national": 560,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-scrafty",
+  "name": "Mega Scrafty"
+ },
+ {
+  "national": 604,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-eelektross",
+  "name": "Mega Eelektross"
+ },
+ {
+  "national": 609,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-chandelure",
+  "name": "Mega Chandelure"
+ },
+ {
+  "national": 623,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-golurk",
+  "name": "Mega Golurk"
+ },
+ {
+  "national": 652,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-chesnaught",
+  "name": "Mega Chesnaught"
+ },
+ {
+  "national": 655,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-delphox",
+  "name": "Mega Delphox"
+ },
+ {
+  "national": 658,
+  "form": 3,
+  "kind": "mega",
+  "folder": "mega-greninja",
+  "name": "Mega Greninja"
+ },
+ {
+  "national": 668,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-pyroar",
+  "name": "Mega Pyroar"
+ },
+ {
+  "national": 670,
+  "form": 6,
+  "kind": "mega",
+  "folder": "mega-floette",
+  "name": "Mega Floette"
+ },
+ {
+  "national": 678,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-meowstic-f",
+  "name": "Mega Meowstic"
+ },
+ {
+  "national": 678,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-meowstic-m",
+  "name": "Mega Meowstic"
+ },
+ {
+  "national": 687,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-malamar",
+  "name": "Mega Malamar"
+ },
+ {
+  "national": 689,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-barbaracle",
+  "name": "Mega Barbaracle"
+ },
+ {
+  "national": 691,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-dragalge",
+  "name": "Mega Dragalge"
+ },
+ {
+  "national": 701,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-hawlucha",
+  "name": "Mega Hawlucha"
+ },
+ {
+  "national": 71,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-victreebel",
+  "name": "Mega Victreebel"
+ },
+ {
+  "national": 718,
+  "form": 5,
+  "kind": "mega",
+  "folder": "mega-zygarde",
+  "name": "Mega Zygarde"
+ },
+ {
+  "national": 740,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-crabominable",
+  "name": "Mega Crabominable"
+ },
+ {
+  "national": 768,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-golisopod",
+  "name": "Mega Golisopod"
+ },
+ {
+  "national": 780,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-drampa",
+  "name": "Mega Drampa"
+ },
+ {
+  "national": 801,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-magearna",
+  "name": "Mega Magearna"
+ },
+ {
+  "national": 801,
+  "form": 3,
+  "kind": "mega",
+  "folder": "mega-magearna-original",
+  "name": "Mega Magearna"
+ },
+ {
+  "national": 807,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-zeraora",
+  "name": "Mega Zeraora"
+ },
+ {
+  "national": 845,
+  "form": 1,
+  "kind": "battle",
+  "folder": "gulping",
+  "name": "Gulping Form"
+ },
+ {
+  "national": 845,
+  "form": 2,
+  "kind": "battle",
+  "folder": "gorging",
+  "name": "Gorging Form"
+ },
+ {
+  "national": 870,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-falinks",
+  "name": "Mega Falinks"
+ },
+ {
+  "national": 875,
+  "form": 1,
+  "kind": "battle",
+  "folder": "noice",
+  "name": "Noice Face"
+ },
+ {
+  "national": 877,
+  "form": 1,
+  "kind": "battle",
+  "folder": "hangry",
+  "name": "Hangry Mode"
+ },
+ {
+  "national": 952,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-scovillain",
+  "name": "Mega Scovillain"
+ },
+ {
+  "national": 964,
+  "form": 1,
+  "kind": "battle",
+  "folder": "hero",
+  "name": "Hero Form"
+ },
+ {
+  "national": 970,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-glimmora",
+  "name": "Mega Glimmora"
+ },
+ {
+  "national": 978,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-tatsugiri-curly",
+  "name": "Mega Tatsugiri"
+ },
+ {
+  "national": 978,
+  "form": 2,
+  "kind": "mega",
+  "folder": "mega-tatsugiri-droopy",
+  "name": "Mega Tatsugiri"
+ },
+ {
+  "national": 978,
+  "form": 3,
+  "kind": "mega",
+  "folder": "mega-tatsugiri-stretchy",
+  "name": "Mega Tatsugiri"
+ },
+ {
+  "national": 998,
+  "form": 1,
+  "kind": "mega",
+  "folder": "mega-baxcalibur",
+  "name": "Mega Baxcalibur"
+ }
+]
