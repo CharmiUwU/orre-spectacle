@@ -57,6 +57,7 @@ function create(src, options) {
     console.log(game+' passed • '+report.edited+' trainers • '+report.bosses.length+
       ' stone holders • '+compiled.changes+' compiled edits • 0 skipped');
     files.set('Shadow-Stones.'+game+'-edits.json',json);
+    files.set('Snag-guide-'+game+'.html',require('./guide.cjs').fieldGuide(report));
     files.set('Spoilers-'+game+'.txt',describe(report));
   }
   return files;

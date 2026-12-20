@@ -6,6 +6,8 @@ builders/stock-later/create.cjs
 campaign/Build Shadow Stones.command
 campaign/README.md
 campaign/build.cjs
+campaign/chapters.cjs
+campaign/guide.cjs
 campaign/roster.cjs
 campaign/shadow-stones.svg
 campaign/story.cjs
@@ -34,6 +36,10 @@ docs/screenshots/Orre-Roster.jpg
 docs/screenshots/Orre-Setup.jpg
 docs/screenshots/Orre-Textures.jpg
 docs/screenshots/Picker.png
+docs/screenshots/Story-Audino.jpg
+docs/screenshots/Story-Mega-Audino.jpg
+docs/screenshots/Story-Mienshao.jpg
+docs/screenshots/Story-Starly.jpg
 release/game_archive.py
 release/game_files.txt
 release/preview.py
