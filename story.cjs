@@ -3,6 +3,7 @@
 const { strict: assert } = require('node:assert');
 const path = require('node:path');
 const { bosses, aceMoves, shadowMoves, exceptional, signature, protectedTeams } = require('./roster.cjs');
+const {rematches,partnersFor} = require('./chapters.cjs');
 const total = r => Array.from({length:6}, (_,k) => r.readUInt16BE(0x84+2*k)).reduce((a,b) => a+b);
 const roll = text => {
   let seed = 13;
@@ -94,13 +95,20 @@ function attacks(s, level, moves) {
 
 function makeVersion(db) {
   const {data,game,dex,rows,story,pool,evo,moves,forms,stones,itemId,nationalMove} = db;
-  const version={name:'Orre • Shadow Stones',trainers:{},shadows:{},shops:{},prices:{}};
+  const version={name:'Orre • Shadow Stones 2',trainers:{},shadows:{},shops:{},prices:{}};
   const report={game,teams:0,edited:0,slots:0,laterSpecies:[],protected:[],bosses:[],groups:{}};
   // A species-specific held item is a reason to keep its original owner.
   const keepItem = new Set(data.items.filter(it=>[
     'Light Ball','Metal Powder','Thick Club','Deepseatooth','Deepseascale','Soul Dew','Lucky Punch','Stick'
   ].includes(it.name)).map(it=>it.id));
   const planned=new Map(bosses[game].map(b=>[b[0],b]));
+  const links=rematches(data);
+  const byKey=new Map(data.trainers.map(t=>[t.key,t]));
+  const repeatLevel=new Map();
+  for (const [key,{from,slots}] of links) for(const [i,j] of slots) {
+    repeatLevel.set(from+'/'+i, byKey.get(key).team[j].level);
+  }
+  report.pairs=links.size;
   const use=new Map(), cached=new Map(), shared=new Map();
   function laterAt(level) {
     if (!cached.has(level)) {
@@ -158,23 +166,41 @@ function makeVersion(db) {
     }
     const ids = new Set(t.team.filter(Boolean).map(m=>rows.get(m.species).national));
     if (boss) ids.add(boss[4]);
+    const partner=partnersFor(game,t), link=links.get(t.key)?.slots.length ? links.get(t.key) : null;
+    // Carry non-Shadow partners across both variants of the same encounter.
+    // Keep the alternate's own levels, items and IVs. An extra Shadow never
+    // grants a second stone when the game picks the already-snagged version.
+    const fixed=new Map(partner||[]);
+    if (link) {
+      const original=byKey.get(link.from), before=version.trainers[link.from];
+      assert(original && before, 'Missing first battle for '+t.key);
+      for(const [i,j] of link.slots) {
+        const who=before[i];
+        if(who.addShadow || who.species===original.team[i].species) fixed.set(j,0);
+        else fixed.set(j,rows.get(who.species).national);
+      }
+    }
     const candidates=[];
     for (const [i,m] of t.team.entries()) {
       if (!m || m.shadow || i===locked || keepItem.has(m.item)) continue;
       const s=rows.get(m.species);
       if (exceptional(s.national) || signature(t,s.national,i)) continue;
+      if ((partner && !fixed.has(i)) || fixed.get(i)===0) continue;
       candidates.push({i,m,s});
     }
-    const priority=x=>x.m.item===65535 ? -1 : roll(t.key+'-'+x.i);
+    const priority=x=>fixed.has(x.i) ? -2 : x.m.item===65535 ? -1 : roll(t.key+'-'+x.i);
     candidates.sort((a,b)=>priority(a)-priority(b));
     let changed=0;
-    const limit=Math.ceil(candidates.length/2);
+    const requested=[...fixed.values()].filter(Boolean);
+    const limit=partner||link ? Math.max(1,requested.length) : Math.ceil(candidates.length/2);
     for (const {i,m,s:old} of candidates) {
       if (changed>=limit) break;
       let choice, score=Infinity;
       for (const c of laterAt(m.level)) {
         const s=c.s;
-        if (ids.has(s.national)) continue;
+        if (ids.has(s.national) || (fixed.has(i) && s.national!==fixed.get(i))) continue;
+        const next=repeatLevel.get(t.key+'/'+i);
+        if (next && next!==m.level && !laterAt(next).some(p=>p.s.id===s.id)) continue;
         const distance=s.bst-old.bst;
         const value=Math.abs(distance) + Math.max(0,distance-20)*2 +
           (s.types.some(type=>old.types.includes(type))?0:55) +
@@ -192,6 +218,7 @@ function makeVersion(db) {
       changed++;
       report.slots++;
     }
+    for(const [at,n] of fixed) if(n) assert.equal(rows.get(team[at].species).national,n,'Partner at '+t.key);
     if (changed || boss) {
       update(t,team);
       if (game==='colosseum') shared.set(t.first,team);

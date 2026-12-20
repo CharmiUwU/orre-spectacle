@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {chapters,partnersFor,rematches}=require('./chapters.cjs');
 const { bosses, protectedTeams, exceptional, signature, aceMoves, shadowMoves } = require('./roster.cjs');
 
 // Test the same JSON the player imports, including the rows the game actually reads.
@@ -98,6 +99,28 @@ function verify(db, text) {
       changed++;
     }
     assert(changed,t.key+' unchanged');
+  }
+  // Verify the roster seen by both routes through each story event. Compare
+  // species, not slots: the game can close up a gap after a successful snag.
+  const byKey=new Map(data.trainers.map(t=>[t.key,t]));
+  const actual=(key,i)=>(version.trainers[key]||byKey.get(key).team)[i];
+  const links=rematches(data);
+  assert.equal(links.size,xd?15:96);
+  for (const [to,{from,slots}] of links) for(const [i,j] of slots){
+    const a=actual(from,i),b=actual(to,j);
+    assert.equal(b.species,a.species,from+' → '+to+' partner changed after snag');
+    assert(!b.addShadow && !b.shadow,to+' repeated Shadow');
+    if (a.addShadow) assert(!stones.some(s=>s.id===b.item),to+' duplicated stone');
+  }
+  for(const key of Object.keys(chapters[game])){
+    const t=byKey.get(key);
+    for(const [i,national] of partnersFor(game,t)){
+      const mon=actual(key,i);
+      assert.equal(rows.get(mon.species).national,national,key+' wrong partner');
+      assert(mon.level>=(db.evo.get(national)||1),key+' evolves too soon');
+      assert(mon.moves.filter(Boolean).every(m=>rows.get(mon.species).learnset
+        .some(([level,id])=>level<=mon.level && m===id)),key+' move above partner level');
+    }
   }
   assert.equal(binary.size,expectedRows.size);
   assert.equal(added.size,xd ? 9 : 10);
