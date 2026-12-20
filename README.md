@@ -8,6 +8,19 @@
 |:---:|:---:|
 | ![Starly joins Willie at the Outskirt Stand](docs/screenshots/Story-Starly.jpg) | ![Mega Audino in the Cipher Lab](docs/screenshots/Story-Mega-Audino.jpg) |
 
+<details>
+<summary>What happens if you snag a Mega? See the XD party screen</summary>
+
+The **SNAG** icon tracks your catch until you win. In the Cipher Lab fight, we snagged Lovrina’s Mega Audino and her original Shadow Delcatty. Both joined the party. The level 20 Audino reverted to base form and kept **Audinite** in its item slot.
+
+| Two Shadows after the win | Audino’s held item |
+|:--|:--|
+| ![Shadow Audino and Delcatty in separate party slots](docs/screenshots/Story-Snags.jpg) | ![Audino’s summary lists Audinite as its held item](docs/screenshots/Story-Audinite.jpg) |
+
+These screenshots come from a test with Master Balls and a high-level party. We loaded Lovrina’s encounter directly from the HQ Lab, so the trainer memo lists that room. In a normal playthrough, meet her at the Cipher Lab.
+
+</details>
+
 ## Spectacle 11g for XD
 
 Watch Tapu Koko unleash **Guardian of Alola** in the Battle Royal Dome, take a Gigantamax battle to Wyndon Stadium, or hear your own theme kick in as Greninja transforms. The full build includes **59 offline exhibitions**, **97 venues** and a separate save for the XD campaign.
