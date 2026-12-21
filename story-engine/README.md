@@ -1,8 +1,8 @@
 # Shadow Stones • Spectacle Edition
 
-**Preview 2** brings the 11g stadiums, trainer dances and move animations to Colosseum. Play both stories in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game with each private card on a first install.
+**Preview 3** brings the Z dances and Dynamax throws to every battle trainer in both stories. Play both stories in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game with each private card on a first install.
 
-[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.2/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
+[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.3/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
 
 ## What you’ll encounter
 
@@ -26,18 +26,22 @@ Both games check for the v5 Mega Evolution animation. The engine includes 49 add
 | Feature | Colosseum and XD |
 |---|---|
 | Transformations | v5 Mega Evolution, Battle Bond and optional music, Dynamax and Gigantamax |
-| Trainer sequences | 34 Z-Power dances, signature poses and the Dynamax throw on compatible trainer models |
+| Trainer sequences | 34 Z-Power dances, signature poses and the Dynamax throw on every battle trainer |
 | Special moves | 52 Z-Move variants and 52 Max and G-Max move keys, including Max Guard |
 | Ordinary moves | 514 animations for 494 moves, including charge, follow-up and alternate forms |
 | Stadiums | 53 additional battlefields in the Mt. Battle rotation and selected trainer battles |
 
 In Colosseum, try the first Mt. Battle trainer for **Battle Royal Dome**, reach battle 50 for **Hulbury Stadium**, or challenge Evice for **Wyndon Stadium**. The generated `colosseum-guide.txt` lists each stadium assignment. The game keeps each encounter’s teams, dialogue, rewards and music.
 
-Wes performs the new dances and throw. Trainers with a different skeleton keep their own poses during special effects. Moves outside the 11g library use the original animation system. The two games have different camera positions, characters and encounter orders.
+The new animations play whenever a trainer uses the corresponding battle mechanic. This includes opponents, alternate heroes and costumes. The story keeps its existing teams and trigger rules, so a trainer without a Z-Crystal or a Dynamax opportunity still fights normally.
 
-### Upgrading Preview 1
+The builder reads each trainer’s joint layout from your disc. Wes and Michael keep their original motion tracks. Other trainers use their own models, with wrist positions matched to the ball and partner animations. Independent props such as canes disappear while the hands are occupied. The pilot performs his own gestures in front of the parked machine.
 
-Keep your verified full 11g Preview 2 kit. Close the game, back up both private cards, and build the new campaign ZIP into an unused directory such as `../Shadow-Stones-2`. In Orre, change **Game repository** to the new path for the selected game, keep `shadow-stones` as the ref and select **Update game**. The card locations are unchanged. Keep your original build until the new one is working.
+Moves outside the 11g library use the original animation system. The two games have different camera positions, characters and encounter orders.
+
+### Upgrading from Preview 1 or 2
+
+Keep your verified full 11g Preview 2 kit. Close the game, back up both private cards, and build the new campaign ZIP into an unused directory such as `../Shadow-Stones-3`. In Orre, change **Game repository** to the new path for the selected game, keep `shadow-stones` as the ref and select **Update game**. The card locations are unchanged. Keep your original build until the new one is working.
 
 ## 1. Prepare your games
 
@@ -49,7 +53,7 @@ Extract the full **11g Preview 2 gameplay ZIP** and follow [Prepare local files 
 
 ## 2. Build the two campaigns
 
-Extract **Shadow-Stones-Spectacle.zip** next to the `Spectacle` folder. Open Terminal in the extracted folder containing `story-engine`, `campaign` and `SHA256SUMS`. Keep both folders from the ZIP together. Replace the two example ISO paths with your own.
+Extract **Shadow-Stones-Spectacle.zip** next to the `Spectacle` folder. Open Terminal in the extracted folder containing `story-engine`, `campaign` and `SHA256SUMS`. Keep all four folders from the ZIP together, including `tools` and `builders`. Replace the two example ISO paths with your own.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -60,7 +64,7 @@ shasum -a 256 -c SHA256SUMS
   --out ../Shadow-Stones
 ```
 
-Choose an unused output folder outside Spectacle. The builder fetches the pinned Orre 0.7.1 story tools, reads your discs, checks stadiums, trainer clips, move indices and compiled teams and creates two local Git repositories. It prints both absolute paths. Keep **both** the full Spectacle and Shadow-Stones folders where they are. Moving them changes the paths the game needs.
+Choose an unused output folder outside Spectacle. The builder fetches the pinned Orre 0.7.1 story tools, reads your discs, generates trainer profiles, checks stadiums, trainer clips, move indices and compiled teams and creates two local Git repositories. It prints both absolute paths. Keep **both** the full Spectacle and Shadow-Stones folders where they are. Moving them changes the paths the game needs.
 
 ## 3. Play in Orre
 
@@ -84,5 +88,7 @@ The stock Story editor version uses the stock renderer. Check that the repositor
 Close the game. Restore the previous source and overrides in each game, or choose **Use this release's** and then **Update game**. Keep your separate campaign cards backed up. The extended species and item numbers are specific to this edition. Use the stock builds for multiplayer, trading and save editing.
 
 ### Preview testing
+
+The animation checks cover 74 models on the Colosseum disc and 140 on the XD disc. These counts overlap because XD also carries earlier models. Each model was checked with all 51 Z clip records, including signature cutaways, and all 450 trainer frames of the Dynamax throw. The checks verify wrist contact, finite joint transforms and restoration of the live pose and visibility. Separate renderer tests cycled through the models in both games.
 
 Both game sources were resolved through Orre 0.7.1, built with its macOS build script and checked in isolated, directly selected encounters. The test parties and captures use controlled inputs. Colosseum checks included the 53 stadiums, Wes’s Z dance, Gigantamax entrances and attacks, and sample ordinary moves from every animation source in the pack. These checks cover sample fights, compiled data and switching the source back. Neither campaign has had a complete start-to-credits playthrough.

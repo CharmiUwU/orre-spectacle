@@ -4,21 +4,27 @@
 
 ## Shadow Stones • Spectacle Edition
 
-**Colosseum now has the 11g stadiums, trainer dances and move effects.** Start your Mt. Battle climb at Battle Royal Dome. Take on Gigantamax Cinderace in Hulbury Stadium, then face Evice’s Mega Salamence under the lights of Wyndon Stadium.
+**Every battle trainer in Colosseum and XD can now perform Z dances and Dynamax throws.** Preview 3 fits the motions to each trainer, from alternate player characters to rival teams. Start your Mt. Battle climb at Battle Royal Dome. Take on Gigantamax Cinderace in Hulbury Stadium, then face Evice’s Mega Salamence under the lights of Wyndon Stadium.
 
-[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.2/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.2)
+[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.3/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.3)
 
-| Wes winds up for Dynamax | G-Max Fireball in Hulbury Stadium |
+| Colosseum · May channels Z-Power | XD · Red starts Catastropika |
 |:---:|:---:|
+| ![May crosses her wrists in Colosseum](docs/screenshots/Colosseum-May.jpg) | ![Red catches Pikachu during Catastropika in XD](docs/screenshots/XD-Red.jpg) |
+| **Colosseum · Vesey’s Z dance** | **XD · Lesk’s Z dance** |
+| ![Vesey launches Decidueye’s Z-Move](docs/screenshots/Colosseum-Vesey.jpg) | ![Lesk calls for an Electric-type Z-Move](docs/screenshots/XD-Lesk.jpg) |
+| **Colosseum · Mt. Battle** | **XD · Dynamax charge** |
+| ![An opposing Colosseum trainer charges a Dynamax Ball](docs/screenshots/Colosseum-Trainer-Throw.jpg) | ![An XD opponent raises a Dynamax Ball](docs/screenshots/XD-Trainer-Throw.jpg) |
+| **Wes winds up for Dynamax** | **G-Max Fireball in Hulbury Stadium** |
 | ![Wes charges the Dynamax Ball in Colosseum](docs/screenshots/Colosseum-Dynamax.jpg) | ![Cinderace kicks a blazing ball across the pitch](docs/screenshots/Colosseum-Fireball.jpg) |
 | **Wes channels Z-Power** | **Pikachu prepares Catastropika** |
 | ![Wes crosses his arms to start the Z dance](docs/screenshots/Colosseum-Dance.jpg) | ![Wes and Pikachu surrounded by golden sparks](docs/screenshots/Colosseum-Catastropika.jpg) |
 | **Umbreon uses Moonblast** | **Gigantamax Cinderace at Wyndon Stadium** |
 | ![A ring of light surrounds Umbreon](docs/screenshots/Colosseum-Moonblast.jpg) | ![Cinderace beneath a Dynamax storm in Wyndon](docs/screenshots/Colosseum-Wyndon.jpg) |
 
-*Colosseum gameplay captured in controlled battles. The test teams demonstrate the animations. [Browse the stadiums and test results](docs/COLOSSEUM.md).*
+*Gameplay captured in controlled Colosseum and XD battles. The test teams demonstrate the animations. [Browse the stadiums and test results](docs/COLOSSEUM.md).*
 
-**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full 11g kit once, run the campaign builder, then use **Game source** with the `shadow-stones` branch. Each story opens directly on its own private card. The download contains scripts and instructions. All conversions stay on your Mac.
+**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Upgrading from Preview 1 or 2? Keep your full 11g kit, rebuild both campaigns in a new folder and select **Update game** in Orre. For a first installation, build the full 11g kit once, run the campaign builder, then use **Game source** with the `shadow-stones` branch. Each story opens directly on its own private card. The download contains scripts and instructions. All conversions stay on your Mac.
 
 **Upgrading from Spectacle Edition Preview 1?** Reuse your verified full 11g kit. Build the new campaign ZIP into a different folder, point Orre at its new game repository and choose **Update game**. Keep your private cards backed up. [Upgrade instructions](story-engine/README.md#upgrading-preview-1)
 

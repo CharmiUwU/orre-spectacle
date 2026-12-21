@@ -2,7 +2,7 @@
 
 The first 53 opponents on the story climb visit every added battlefield once. Battles 54–100 continue the rotation. Look for the full assignment list in the local `colosseum-guide.txt`, including the story bosses and competition teams.
 
-[Install Shadow Stones • Spectacle Edition](../story-engine/README.md) · [Download Preview 2](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.2)
+[Install Shadow Stones • Spectacle Edition](../story-engine/README.md) · [Download Preview 3](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.3)
 
 Each strip follows the battle numbers from left to right. These are in-game captures from the Colosseum build. The arenas change while the original exploration areas remain in place.
 
@@ -76,9 +76,19 @@ Each strip follows the battle numbers from left to right. These are in-game capt
 | 52 | Laton | Plaza Battle Ground |
 | 53 | Besol | Green Stone Battle Ground |
 
+## Trainer animations in Preview 3
+
+| Colosseum · Vesey | XD · Lesk |
+|:---:|:---:|
+| ![Vesey performs Decidueye’s Z dance](screenshots/Colosseum-Vesey.jpg) | ![Lesk performs the Electric-type Z dance](screenshots/XD-Lesk.jpg) |
+
+These captures show the opponents choosing their own moves in controlled battles. Liqui and Vesey completed signature Z-Moves in Colosseum. Lesk completed an Electric-type Z-Move in XD. Zentin and Cail both threw the Dynamax Ball. May and Red each completed Catastropika with Pikachu, including the catch and release.
+
+The renderer checks cycled through 74 trainer models from Colosseum and 140 from XD. XD includes earlier models, so these counts overlap. The largest hierarchy has 142 joints. The separate [pose regression test](../story-engine/tests/trainers.c) checked all 51 Z clip records and all 450 frames of the Dynamax throw against every model in each game. Across both builds it checked 2,627,920 poses and 22,256 draw calls for restoration of joint matrices and visibility.
+
 ## What we tested
 
-The Preview 2 ZIP was unpacked into a new directory and verified against its manifest. The original Orre Launcher 0.7.1 source resolver accepted the generated repositories, selected the expected decomp revisions and resolved the stock configuration on rollback. Both games built with the launcher’s macOS build script using cached dependencies. The encounters ran headlessly on Apple silicon with private test profiles and controlled inputs.
+The Preview 3 ZIP was unpacked into a new directory and verified against its manifest. The original Orre Launcher 0.7.1 source resolver accepted the generated repositories, selected the expected decomp revisions and resolved the stock configuration on rollback. Both games built with the launcher’s macOS build script using cached dependencies. The encounters ran headlessly on Apple silicon with private test profiles and controlled inputs. The table includes the stadium and move checks from Preview 2. Preview 3 repeated the builds and campaign checks and focused on trainer animations.
 
 | Check | Observed result |
 |---|---|
@@ -88,6 +98,7 @@ The Preview 2 ZIP was unpacked into a new directory and verified against its man
 | Dynamax | Wes charged and threw the ball. Max Guard, Max Starfall, G-Max Fireball and Max Knuckle ran in battle. Cinderace returned to normal after three turns. |
 | Ordinary attacks | Close Combat, Moonblast, Chatter, Bouncy Bubble, Dire Claw, Ivy Cudgel and Nihil Light sampled all five source groups. Shadow Force used separate charge and strike clips. Twin Beam played its second hit. |
 | Other features | Evice’s Salamence Mega Evolved. Battle Bond started the custom theme after a knockout and stopped it when Greninja fainted. XD loaded Hulbury Stadium and played Max Knuckle. |
-| Library integrity | Checks covered all 514 ordinary animation rows, 52 Max keys, 52 Z attack variants, 34 dances, 114 Z and shared effects records, both trainer rigs, 51 trainer clips and the 53 stadium archives. Damaged test copies of four tables were rejected. |
+| Preview 3 trainers | The Colosseum build now supports all 74 trainer models. May performed Catastropika and an opposing Mt. Battle trainer threw the Dynamax Ball. XD checks included Red’s dance and an opposing trainer’s throw. |
+| Library integrity | Checks covered all 514 ordinary animation rows, 52 Max keys, 52 Z attack variants, 34 dances, 114 Z and shared effects records, both source rigs, 51 trainer clips and the 53 stadium archives. Damaged test copies of four tables were rejected. |
 
-The captures use handpicked test teams. The checks cover the entire animation index and a sample of in-game move combinations. Trainer models with different skeletons use their native poses. Full playthroughs, every Pokémon and move pairing, and hardware outside the supported Mac configuration remain untested.
+The captures use handpicked test teams. The checks cover the entire animation index and a sample of in-game move combinations. Full playthroughs, every Pokémon and move pairing, and hardware outside the supported Mac configuration remain untested.

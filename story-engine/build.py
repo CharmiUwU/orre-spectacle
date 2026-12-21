@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import port
 import verify
+import trainers
 
 LAUNCHER = '7cae8a12066973bf1945e0bd88761e4ed4e29b03'
 COLO = 'c2684d5dfc059603c7cb4c0063a9c383b5de8111'
@@ -127,6 +128,7 @@ def create(kit, colo, xd, dest):
                 subprocess.run(['node',HERE/'teams.cjs',src,repo/'host',kit,out,colo,xd],check=True)
             definition(repo,game,kit,out)
             port.adapt(repo,game)
+            trainers.install(repo, game, colo if game == "colosseum" else xd)
             shutil.copyfile(out/(game+'.h'),repo/'host/story_trainers.h')
             if game=='xd':
                 shutil.copyfile(out/'venues.h',repo/'host/story_venues.h')
