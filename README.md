@@ -2,7 +2,25 @@
 
 # Orre Spectacle
 
-**Story update · [Shadow Stones for Colosseum and XD](campaign/README.md)** brings later-generation teams and 21 Shadow Pokémon holding Mega Stones to the original Orre Launcher. Recurring trainers now raise their partners through the story, and an offline guide reveals one snag at a time. [Download the two-campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) and import its files with **Story editor**. Use the stock game source and a fresh save for these campaigns. The 11g gameplay build below runs separately.
+## Shadow Stones • Spectacle Edition
+
+**The new Mega Evolution sequence is now in both adventures.** Watch Evice’s Salamence break through the shell at Realgam Tower. In XD, track down Lovrina’s Shadow Audino at the Cipher Lab. Snag it, win the fight and take home Audino with Audinite still in its item slot.
+
+[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.1/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.1)
+
+| Colosseum · Evice’s Mega Salamence | XD · Lovrina’s Mega Audino |
+|:---:|:---:|
+| ![Mega Salamence spreads its wings under the glowing emblem](docs/screenshots/Campaign-Salamence.jpg) | ![Mega Audino emerges from the light in Lovrina’s battle](docs/screenshots/Campaign-Audino.jpg) |
+| **Colosseum · Catastropika** | **XD · Hulbury Stadium** |
+| ![Pikachu charges up its signature Z-Move](docs/screenshots/Campaign-Catastropika.jpg) | ![Gigantamax Cinderace towers over the stadium](docs/screenshots/Campaign-Cinderace.jpg) |
+
+**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full 11g kit once, run the campaign builder, then use **Game source** with the `shadow-stones` branch. Each story opens directly on its own private card. The download contains scripts and instructions. All conversions stay on your Mac.
+
+Both stories feature Battle Bond, Z-Moves, Dynamax and Gigantamax. Across the two games, **92 Shadow Pokémon carry Mega Stones**. XD also gets the 11g stadiums, trainer dances and move effects. Colosseum uses its own arenas and ordinary and Max Move visuals. [Compare the two games](story-engine/README.md#what-youll-encounter).
+
+## Shadow Stones • Stock Story editor edition
+
+This smaller version uses the original game’s Mega Evolution animation. **[Shadow Stones for Colosseum and XD](campaign/README.md)** brings later-generation teams and 21 Shadow Pokémon holding Mega Stones to the original Orre Launcher. Recurring trainers now raise their partners through the story, and an offline guide reveals one snag at a time. [Download the two-campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) and import its files with **Story editor**. Use the stock game source and a fresh save for these campaigns. The 11g gameplay build below runs separately.
 
 | Colosseum · Willie's new partner | XD · Lovrina's Mega Audino |
 |:---:|:---:|
@@ -39,6 +57,7 @@ Watch Tapu Koko unleash **Guardian of Alola** in the Battle Royal Dome, take a G
 
 | What you want | Get this ZIP | Where it goes |
 |---|---|---|
+| Play both stories with the new Mega animation, Z-Moves, Dynamax and Battle Bond | [Spectacle Edition and prerequisites](story-engine/README.md) | Game source for each game → `shadow-stones` |
 | Play both campaigns with new opponents and catchable Shadow stone holders | [Shadow Stones](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) | [Stock Story editor](campaign/README.md) |
 | Watch staged battles with transformations, new moves and stadiums | [Complete gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) or [individual features](#gameplay) | [XD → Game source](docs/INSTALL.md#gameplay) |
 | Choose Pokémon that **start** in a special form under the usual battle rules | [All 514 entries](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-full-preview.zip) or [smaller sets](#pokédex) | [Pokédex → Open Pokémon packs folder](docs/INSTALL.md#pokédex-packs) |
@@ -132,13 +151,19 @@ The full set uses Z-A models for Sceptile, Swampert and Rayquaza. The four-set b
 
 ## Saves and removal
 
+- **Shadow Stones • Spectacle Edition** saves in `~/.orre-shadow-stones-colosseum` and `~/.orre-shadow-stones-xd`. Back up these cards separately. [Restore the stock source for each game](story-engine/README.md#return-to-the-stock-game).
+
 - **Gameplay** uses a separate campaign card in `~/.orre-spectacle-11g`. Exhibitions never save. Return to the standard game before using Orre’s normal card editor, trades or online features.
 - **Switch back** by closing XD, [restoring your previous source](docs/INSTALL.md#return-to-stock-xd) and rebuilding. Confirm your usual saves are available before removing anything.
 - **Stock packs** can be removed by moving the folders you added out of their destinations and reloading. Keep a compatible backup from before installing them.
 
 ## What’s been tested
 
-We installed the [official Mac release of Orre 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1) in clean profiles on Apple silicon. The complete gameplay ZIP built from an empty cache. Orre built and launched XD from the generated repository. The four battle screenshots above come from replays of that build. We then restored the standard release through Orre and confirmed it reached the XD title screen.
+**Shadow Stones • Spectacle Edition.** Orre 0.7.1’s source resolver selected both locally generated repositories and restored the stock choices in isolation. Its build script compiled both games. The four campaign screenshots above come from controlled, directly selected encounters in those builds. We checked Mega Evolution in both, Catastropika, Battle Bond and G-Max Fireball in Colosseum, and a Gigantamax battle in Hulbury Stadium in XD. Complete playthroughs are still pending.
+
+**11g exhibition edition and stock packs**
+
+We installed the [official Mac release of Orre 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1) in clean profiles on Apple silicon. The complete gameplay ZIP built from an empty cache. Orre built and launched XD from the generated repository. The exhibition screenshots come from replays of that build. We then restored the standard release through Orre and confirmed it reached the XD title screen.
 
 | Check | Result |
 |---|---|
