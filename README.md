@@ -4,9 +4,9 @@
 
 ## Shadow Stones • Spectacle Edition
 
-**Every battle trainer in Colosseum and XD can now perform Z dances and Dynamax throws.** Preview 3 fits the motions to each trainer, from alternate player characters to rival teams. Start your Mt. Battle climb at Battle Royal Dome. Take on Gigantamax Cinderace in Hulbury Stadium, then face Evice’s Mega Salamence under the lights of Wyndon Stadium.
+**Watch Mega Salamence climb and spread its wings as the light breaks.** In Preview 4, all 97 Mega forms in both stories play their own reveal motion, including shiny Pokémon. See Evice’s Salamence in Colosseum or bring Audino and its stone to battle in XD.
 
-[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.3/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.3)
+[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.4/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.4)
 
 | Colosseum · May channels Z-Power | XD · Red starts Catastropika |
 |:---:|:---:|
@@ -24,11 +24,11 @@
 
 *Gameplay captured in controlled Colosseum and XD battles. The test teams demonstrate the animations. [Browse the stadiums and test results](docs/COLOSSEUM.md).*
 
-**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Upgrading from Preview 1 or 2? Keep your full 11g kit, rebuild both campaigns in a new folder and select **Update game** in Orre. For a first installation, build the full 11g kit once, run the campaign builder, then use **Game source** with the `shadow-stones` branch. Each story opens directly on its own private card. The download contains scripts and instructions. All conversions stay on your Mac.
+**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full 11g kit once, run the campaign builder with the same input file, then select **Game source** and the `shadow-stones` branch. Each story uses its own private card.
 
-**Upgrading from Spectacle Edition Preview 1?** Reuse your verified full 11g kit. Build the new campaign ZIP into a different folder, point Orre at its new game repository and choose **Update game**. Keep your private cards backed up. [Upgrade instructions](story-engine/README.md#upgrading-preview-1)
+**[Upgrading from a previous preview](story-engine/README.md#upgrading-from-an-earlier-preview)** · Reuse your full 11g Preview 2 kit and your original game files. Build the new campaign ZIP in a separate folder. Point Orre at the new game repository and choose **Update game**. Back up both cards first.
 
-Both adventures include **53 stadiums**, **514 animations for 494 ordinary moves**, 52 Z-Move variants, 34 dances, 52 Max and G-Max move keys, Battle Bond and the v5 Mega Evolution sequence. Across both games, **92 Shadow Pokémon carry Mega Stones**. Snag one and win the battle to take home the base form with its stone. [Campaign details](story-engine/README.md#what-youll-encounter)
+Both adventures include **53 stadiums**, **514 animations for 494 ordinary moves**, 52 Z-Move variants, 34 dances, 52 Max and G-Max move keys, Battle Bond and the v5 Mega Evolution sequence. Every battle trainer can perform Z dances and Dynamax throws. Across both games, **92 Shadow Pokémon carry Mega Stones**. Snag one and win the battle to take home the base form with its stone. [Campaign details](story-engine/README.md#what-youll-encounter)
 
 | Colosseum · Evice’s Mega Salamence | XD · Lovrina’s Mega Audino |
 |:---:|:---:|

@@ -2,7 +2,7 @@
 
 The first 53 opponents on the story climb visit every added battlefield once. Battles 54–100 continue the rotation. Look for the full assignment list in the local `colosseum-guide.txt`, including the story bosses and competition teams.
 
-[Install Shadow Stones • Spectacle Edition](../story-engine/README.md) · [Download Preview 3](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.3)
+[Install Shadow Stones • Spectacle Edition](../story-engine/README.md) · [Download Preview 4](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.4)
 
 Each strip follows the battle numbers from left to right. These are in-game captures from the Colosseum build. The arenas change while the original exploration areas remain in place.
 
@@ -99,6 +99,7 @@ The Preview 3 ZIP was unpacked into a new directory and verified against its man
 | Ordinary attacks | Close Combat, Moonblast, Chatter, Bouncy Bubble, Dire Claw, Ivy Cudgel and Nihil Light sampled all five source groups. Shadow Force used separate charge and strike clips. Twin Beam played its second hit. |
 | Other features | Evice’s Salamence Mega Evolved. Battle Bond started the custom theme after a knockout and stopped it when Greninja fainted. XD loaded Hulbury Stadium and played Max Knuckle. |
 | Preview 3 trainers | The Colosseum build now supports all 74 trainer models. May performed Catastropika and an opposing Mt. Battle trainer threw the Dynamax Ball. XD checks included Red’s dance and an opposing trainer’s throw. |
+| Preview 4 Mega reveals | Checked the new animation in all 194 normal and shiny Mega models. In battle, Salamence, Lucario Z and Raichu X each played their own motion once, then returned to idle. |
 | Library integrity | Checks covered all 514 ordinary animation rows, 52 Max keys, 52 Z attack variants, 34 dances, 114 Z and shared effects records, both source rigs, 51 trainer clips and the 53 stadium archives. Damaged test copies of four tables were rejected. |
 
 The captures use handpicked test teams. The checks cover the entire animation index and a sample of in-game move combinations. Full playthroughs, every Pokémon and move pairing, and hardware outside the supported Mac configuration remain untested.

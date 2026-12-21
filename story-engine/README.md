@@ -1,8 +1,8 @@
 # Shadow Stones • Spectacle Edition
 
-**Preview 3** brings the Z dances and Dynamax throws to every battle trainer in both stories. Play both stories in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game with each private card on a first install.
+**Preview 4** gives every Mega form its own motion as the shell breaks open. The camera follows the new form through the reveal, the cry plays, and the Pokémon settles into its battle stance. Play both stories in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game with each private card on a first install.
 
-[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.3/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
+[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.4/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
 
 ## What you’ll encounter
 
@@ -20,6 +20,10 @@ Evice sends out Salamence at Realgam Tower. Lovrina has an Audino with Audinite 
 Counts overlap. The two Greninja are part of the added Shadows. Two of XD’s original Shadows carry stones. Trainers can use an item or lose a turn before they can transform. The game still decides which action they take.
 
 Both games check for the v5 Mega Evolution animation. The engine includes 49 additional Mega forms. The campaign leaves protected encounters and legendary partners in place. Shops carry 128 items across the stone and crystal lists. The two local guides list the shops and special opponents, including **spoilers**.
+
+### Mega Evolution in Preview 4
+
+All 97 forms have a reveal for both normal and shiny models. The builder reads 45 motions from your Ultra Sun data and 52 matching motions from your Legends Z-A files. Three of the older Megas use their Z-A models. Alternate forms such as Charizard X and Y use separate entries. Primal Reversion and Battle Bond keep their own sequences.
 
 ### What plays in both games
 
@@ -39,9 +43,9 @@ The builder reads each trainer’s joint layout from your disc. Wes and Michael 
 
 Moves outside the 11g library use the original animation system. The two games have different camera positions, characters and encounter orders.
 
-### Upgrading from Preview 1 or 2
+### Upgrading from an earlier preview
 
-Keep your verified full 11g Preview 2 kit. Close the game, back up both private cards, and build the new campaign ZIP into an unused directory such as `../Shadow-Stones-3`. In Orre, change **Game repository** to the new path for the selected game, keep `shadow-stones` as the ref and select **Update game**. The card locations are unchanged. Keep your original build until the new one is working.
+Keep your verified full 11g Preview 2 kit. Close the game, back up both private cards, and build the new campaign ZIP into an unused directory such as `../Shadow-Stones-4`. In Orre, change **Game repository** to the new path for the selected game, keep `shadow-stones` as the ref and select **Update game**. The card locations are unchanged. Keep your original build until the new one is working.
 
 ## 1. Prepare your games
 
@@ -53,18 +57,22 @@ Extract the full **11g Preview 2 gameplay ZIP** and follow [Prepare local files 
 
 ## 2. Build the two campaigns
 
-Extract **Shadow-Stones-Spectacle.zip** next to the `Spectacle` folder. Open Terminal in the extracted folder containing `story-engine`, `campaign` and `SHA256SUMS`. Keep all four folders from the ZIP together, including `tools` and `builders`. Replace the two example ISO paths with your own.
+Extract **Shadow-Stones-Spectacle.zip** next to the `Spectacle` folder. Open Terminal in the extracted folder containing `story-engine`, `campaign` and `SHA256SUMS`. Keep all four folders from the ZIP together, including `tools` and `builders`. Replace the two example ISO paths with your own. Reuse the `my-games.json` and `orre-cache` from the full 11g build. The campaign step needs the `usum`, `za-base` and `za` entries. Relative paths are read from the folder containing the JSON file. Use a new empty cache folder if you no longer have the first one. Allow about 3 GB of extra space for the local roster and temporary models, plus space for Orre’s compiler and cache.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 ../orre-python/bin/python -I -B story-engine/build.py \
   --kit ../Spectacle \
+  --inputs ../my-games.json \
+  --work ../orre-cache \
   --colo "/Volumes/Games/Colosseum-USA.iso" \
   --xd "/Volumes/Games/XD-USA.iso" \
   --out ../Shadow-Stones
 ```
 
 Choose an unused output folder outside Spectacle. The builder fetches the pinned Orre 0.7.1 story tools, reads your discs, generates trainer profiles, checks stadiums, trainer clips, move indices and compiled teams and creates two local Git repositories. It prints both absolute paths. Keep **both** the full Spectacle and Shadow-Stones folders where they are. Moving them changes the paths the game needs.
+
+Keep `mega-roster.bin` beside the two generated repositories. Both games verify it before compiling. Open `mega-reveals.json` to see the source, form, motion name and frame count for each import. The original 11g roster stays in place.
 
 ## 3. Play in Orre
 
@@ -88,6 +96,8 @@ The stock Story editor version uses the stock renderer. Check that the repositor
 Close the game. Restore the previous source and overrides in each game, or choose **Use this release's** and then **Update game**. Keep your separate campaign cards backed up. The extended species and item numbers are specific to this edition. Use the stock builds for multiplayer, trading and save editing.
 
 ### Preview testing
+
+The new roster was checked against the full 11g kit. All 194 normal and shiny models changed only the reveal slot in their action tables. All 560 other form models and the 15 other roster sections matched byte for byte. In-game checks sampled transformations in both campaigns, including a player-controlled Mega, an opponent’s Mega, Z-A models, and Sableye’s 110-frame motion.
 
 The animation checks cover 74 models on the Colosseum disc and 140 on the XD disc. These counts overlap because XD also carries earlier models. Each model was checked with all 51 Z clip records, including signature cutaways, and all 450 trainer frames of the Dynamax throw. The checks verify wrist contact, finite joint transforms and restoration of the live pose and visibility. Separate renderer tests cycled through the models in both games.
 

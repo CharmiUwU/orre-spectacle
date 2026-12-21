@@ -1,5 +1,6 @@
 """Apply the campaign adapters to a clean local Spectacle checkout."""
 from pathlib import Path
+import battle
 
 HERE = Path(__file__).resolve().parent
 
@@ -156,6 +157,7 @@ def adapt(src, game):
         zpower(src)
     else:
         venues(src)
+    mega_reveals(src)
     p=src/'host/main.c'
     t=change(p.read_text(), '    extern int orre11_menu(void);\n    if (!orre11_menu()) return 0;', '')
     p.write_text(t)
@@ -278,7 +280,6 @@ void colo_megafx_update(u32 steps)""")
     t=change(t,'return mfx_any();','return mfx_any() || zfx_run.on || colo_dmxfx_playing();')
     t=change(t,'if (link == 0) mfx_draw(HSD_CObjGetCurrent(), NULL);','if (link == 0) { mfx_draw(HSD_CObjGetCurrent(), NULL); zfx_draw(HSD_CObjGetCurrent(), NULL); if (colo_dmxfx_playing()) colo_dmxfx_draw(HSD_CObjGetCurrent(), NULL); }')
     p.write_text(t)
-    import battle
     battle.install(src)
 
 
@@ -288,3 +289,64 @@ def venues(src):
     p=src/'tools/link.py'
     a="WRAP += ',--wrap=fightMenuYesNo,--wrap=fightMenuWazaWasure'"
     p.write_text(change(p.read_text(),a,a+"\nWRAP += ',--wrap=fightEncountDataBiosGetFightFloorDataId'"))
+
+
+def mega_reveals(src):
+    p = src/'port_src/megafx_core.inc'
+    t = change(p.read_text(), 'if (r->set >= 1 && r->set <= 3) {', 'if (r->set <= 3) {')
+    t = change(t, 'if (r->frame >= 260 && r->frame % 20 == 0)',
+               'if (r->set == 0 ? r->frame > 216 : (r->frame >= 260 && r->frame % 20 == 0))')
+    # Follow the middle of the moving skeleton through the close-up. A wing,
+    # antenna or off-body effect joint should not drive the camera by itself.
+    t = change(t, 'mfx_mx[MFX_MEDIAN_MAX], mfx_mz[MFX_MEDIAN_MAX];',
+               'mfx_mx[MFX_MEDIAN_MAX], mfx_my[MFX_MEDIAN_MAX], mfx_mz[MFX_MEDIAN_MAX];')
+    t = change(t, 'mfx_mx[*n] = m[3];', 'mfx_mx[*n] = m[3]; mfx_my[*n] = m[7];')
+    t = change(t, 'f32 intro_y, reveal_y, reveal_distance;',
+               'f32 intro_y, reveal_y, reveal_distance, reveal_rest, reveal_follow;')
+    t = change(t, 'r->reveal_y = 30.0f;', 'r->reveal_y = 30.0f; r->reveal_follow = r->reveal_rest = 0.0f;')
+    t = change(t, 'r->reveal_distance = height * 2.75f;', """r->reveal_distance = height * 3.05f;
+        n = 0;
+        mfx_collect(mfx_model_jobj(r->model), &n);
+        r->reveal_rest = mfx_median(mfx_my, n);
+        /* On a flying form the root is on the floor. Frame the body instead
+         * of the empty space under its wings, with room for the upswing. */
+        const f32 centre = (r->reveal_rest - r->feet[1]) / cm;
+        if (centre > r->reveal_y + height * 0.12f) {
+            r->reveal_y = centre;
+            r->reveal_distance += 0.8f * height;
+        }""")
+    t = change(t, 'const f32 lift = (r->reveal_y - 30.0f) * t;', """if (f >= 216 && r->model) {
+                u32 count = 0;
+                mfx_model_matrices(r->model);
+                mfx_collect(mfx_model_jobj(r->model), &count);
+                if (count) {
+                    const f32 rise = (mfx_median(mfx_my, count) - r->reveal_rest) / (MFX_CM * mfx_k(r));
+                    r->reveal_follow += (rise - r->reveal_follow) * 0.42f;
+                }
+            }
+            const f32 lift = (r->reveal_y + r->reveal_follow * 0.90f - 30.0f) * t;""")
+    anchor = 'r->mark_base += (r->mark_base_goal - r->mark_base) * (1.0f - k);'
+    t = change(t, anchor, anchor + """
+                    } else if (r->set == 0 && r->mark_base > 1.0f) {
+                        /* Follow a landing without zooming in on folded wings.
+                         * The projected scale depends on mark_cam - mark_base. */
+                        const f32 drop = (r->mark_base_goal - r->mark_base) * (1.0f - k);
+                        if (drop < 0.0f) {
+                            r->mark_base += drop;
+                            r->mark_cam += drop;
+                        }""")
+    p.write_text(t)
+    p = src/'host/gen6_mega.inc'
+    marker = 'void colo_megafx_note(u32 what, u32 a, u32 b, u32 c)\n{'
+    t = change(p.read_text(), marker, (HERE/'reveal.inc').read_text() + '\n' + marker + '''
+    if (a == 0 && ((what == 26 && c == 7) || what == 27 || what == 4)) {
+        story_mega_motion(what, b);
+        if (what != 4) return;
+    }''')
+    t = change(t, '        g6m_fx_out = out;', '''        story_mega_sequence = 0;
+        story_mega_playing = 0;
+        g6m_fx_out = out;''')
+    marker = '    if (logging()) colo_log("gen6: mega: %08x\'s model made again'
+    t = change(t, marker, '''    if (out == g6m_fx_out && !g7ash_file) story_mega_sequence = made;
+''' + marker)
+    p.write_text(t)

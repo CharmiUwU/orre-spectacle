@@ -15,6 +15,8 @@ sys.path.insert(0, str(HERE))
 import port
 import verify
 import trainers
+import reveals
+from tools.common import sha
 
 LAUNCHER = '7cae8a12066973bf1945e0bd88761e4ed4e29b03'
 COLO = 'c2684d5dfc059603c7cb4c0063a9c383b5de8111'
@@ -56,6 +58,7 @@ def definition(src, game, kit, out):
         record['settings']['COLO_DYNAMAX_HEIGHT']='44'
     record['kit']=str(kit)
     record['decomp']=GAMES[game][1]
+    record['reveals']=sha(out/'mega-roster.bin')
     record['story']=hashlib.sha256((out/(game+'.in')).read_bytes()).hexdigest()
     settings.write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n')
     script = src/'tools/orre11.py'
@@ -68,6 +71,10 @@ def definition(src, game, kit, out):
     require(story.resolve()==story and story.is_file() and digest(story)==record['story'],
             'Restore the matching {game}.in next to the Game repository.')
     record['settings']['COLO_STORY_EDITS']=str(story)
+    roster=root/'mega-roster.bin'
+    require(roster.resolve()==roster and roster.is_file() and digest(roster)==record['reveals'],
+            'Restore mega-roster.bin next to the Game repository.')
+    record['settings']['COLO_POKEMON_PACKS']=str(roster)
     root=Path(record['kit'])
     deps=game/'deps/pkmn-{game}'""")
     script.write_text(t)
@@ -99,7 +106,7 @@ def guide(out, game, stadiums):
     return '\n'.join(lines)+'\n'
 
 
-def create(kit, colo, xd, dest):
+def create(kit, colo, xd, dest, inputs, work):
     check(not dest.exists() and not dest.is_symlink(),'Choose an unused output folder.')
     check(kit not in dest.parents, 'Put the new folder next to Spectacle, outside its contents.')
     for folder in [kit,dest]:
@@ -126,6 +133,7 @@ def create(kit, colo, xd, dest):
             git(tmp,'clone','-q','--no-hardlinks','-b','spectacle-11g',base,repo)
             if game=='colosseum':
                 subprocess.run(['node',HERE/'teams.cjs',src,repo/'host',kit,out,colo,xd],check=True)
+                reveals.prepare(repo/'host', kit, out, inputs, work)
             definition(repo,game,kit,out)
             port.adapt(repo,game)
             trainers.install(repo, game, colo if game == "colosseum" else xd)
@@ -152,10 +160,10 @@ def create(kit, colo, xd, dest):
 
 if __name__=='__main__':
     args=argparse.ArgumentParser(description=__doc__)
-    for name in ('kit','colo','xd','out'):
+    for name in ('kit','colo','xd','out','inputs','work'):
         args.add_argument('--'+name,required=True,type=Path)
     a=args.parse_args()
     try:
-        create(*(x.expanduser().resolve() for x in (a.kit,a.colo,a.xd,a.out)))
+        create(*(x.expanduser().resolve() for x in (a.kit,a.colo,a.xd,a.out,a.inputs,a.work)))
     except (ValueError,OSError,subprocess.CalledProcessError) as ex:
         raise SystemExit('Shadow Stones could not build. '+str(ex))
