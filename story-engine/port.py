@@ -145,8 +145,6 @@ def colosseum(src):
     p = src/'host/xd/ash_music.c'
     a=change(p.read_text(),'    colo_harness_ash_music(on,reason);','')
     (src/'host/ash_theme.c').write_text(a)
-    p=src/'port_src/megafx.c'
-    p.write_text(change(p.read_text(),'mfx_update(steps);','extern void colo_dynamax_update(u32); mfx_update(steps); colo_dynamax_update(steps);'))
 
 
 def adapt(src, game):
@@ -272,45 +270,16 @@ def zpower(src):
     player=(src/'port_src/xd/zfx.inc').read_text()
     player=player.replace('if (mfx_held) cameraMoveStop();','').replace('if (mfx_held) mfx_camera','if (scene.on) mfx_camera')
     t=change(t,'void colo_megafx_update(u32 steps)',player+"""
-f32 story_span(void* model,u32 field)
-{
-    f32 lo[3],hi[3];
-    u32 n=0;
-    if (!model) return 0;
-    mfx_model_matrices(model);
-    mfx_joints(mfx_model_jobj(model),lo,hi,&n);
-    if (!n) return 0;
-    if (field==2) return (hi[0]-lo[0]+hi[2]-lo[2])*.25f;
-    return field ? hi[1] : lo[1];
-}
+extern void colo_dmxfx_draw(void*,void*);
+extern s32 colo_dmxfx_playing(void);
 extern void colo_zfx_clock(u32);
 void colo_megafx_update(u32 steps)""")
     t=change(t,'mfx_update(steps);','mfx_update(steps); colo_zfx_clock(steps);')
-    t=change(t,'return mfx_any();','return mfx_any() || zfx_run.on;')
-    t=change(t,'if (link == 0) mfx_draw(HSD_CObjGetCurrent(), NULL);','if (link == 0) { mfx_draw(HSD_CObjGetCurrent(), NULL); zfx_draw(HSD_CObjGetCurrent(), NULL); }')
+    t=change(t,'return mfx_any();','return mfx_any() || zfx_run.on || colo_dmxfx_playing();')
+    t=change(t,'if (link == 0) mfx_draw(HSD_CObjGetCurrent(), NULL);','if (link == 0) { mfx_draw(HSD_CObjGetCurrent(), NULL); zfx_draw(HSD_CObjGetCurrent(), NULL); if (colo_dmxfx_playing()) colo_dmxfx_draw(HSD_CObjGetCurrent(), NULL); }')
     p.write_text(t)
-    t=(src/'host/xd_zfx.inc').read_text()
-    t=t.replace('extern void Sequence_GetRotation(gptr seq, gptr rot);','').replace('extern void Sequence_SetRotation(gptr seq, gptr rot);','')
-    common=(src/'host/gen8_dmxfx.inc').read_text()
-    t='\n'.join(l for l in common.splitlines() if l.startswith(('static u32 dxh_be32(', 'static u16 dxh_be16(', 'static f32 dxh_bef(')))+'\n'+(HERE/'fx.inc').read_text()+t
-    t=t.replace('#if __has_include("xd_zdance.inc")','#if 0')
-    t=t.replace('fightOutPokemon_GetSequencePtr(', 'story_owner(').replace('Sequence_SetVisibility(', 'wazaSequenceOwnerSetVisibility(')
-    t=t.replace('!!rd8(seq+6)','!!wazaSequenceOwnerIsVisible(seq)').replace('!!rd8(zfx.seq[i]+6)','!!wazaSequenceOwnerIsVisible(zfx.seq[i])')
-    t=t.replace('colo_model_joint_span(','story_span(').replace('colo_model_joint_radius(G(model))','story_span(G(model),2)')
-    t=t.replace('GSthreadSwitch();','_threadSwitch();').replace('rd32(zfx.seq[0]+0x34)','0')
-    t=t.replace('if (p) pokemonPlayVoice(p);','''if (p) {
-            extern u32 fightOutPokemonGetVoiceSndId(gptr);
-            extern u32 soundStart(u32,u32,u32,u32);
-            soundStart((u16)fightOutPokemonGetVoiceSndId(zfx.out[0]),0,255,0);
-        }''')
-    t=t.replace('dxh_heap_free()','STORY_CLIP_BYTES')
-    t=t.replace('GSmemAllocAlign(row->bytes,32)','story_clip(row->bytes)')
-    t='\n'.join(l for l in t.splitlines() if not any(s in l for s in ('dxh_others(', 'dxh_hud', 'gmm_keep_drawn(', 'GSmemGetLargestFree()', 'GSmemFree(zfx.block)', 'dxh_trainer_seq(', 'mv.r==MVFX_USUM','Sequence_DoAnimation(')))+'\n'
-    t=change(t,'    if (zfx.on || !(ordinary ?', '    if (dance) return 0;\n    if (zfx.on || !(ordinary ?')
-    t=t.replace("    const u16* room=gmm_room();","")
-    i=t.index("    if (!gmm_clear(room,eye,floor")
-    t=t[:i]+t[t.index("    zfx_view(eye,at,fov);",i):]
-    (src/'host/story_zfx.inc').write_text(t)
+    import battle
+    battle.install(src)
 
 
 def venues(src):

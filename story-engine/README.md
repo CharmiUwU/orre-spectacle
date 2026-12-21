@@ -1,12 +1,12 @@
 # Shadow Stones • Spectacle Edition
 
-Play both stories with the 11g battle engine in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game on each private card.
+**Preview 2** brings the 11g stadiums, trainer dances and move animations to Colosseum. Play both stories in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game with each private card on a first install.
 
-[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.1/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
+[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.2/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
 
 ## What you’ll encounter
 
-Evice sends out Salamence at Realgam Tower. Lovrina has an Audino with Audinite at the Cipher Lab. Get a Snag Ball ready before they Mega Evolve. If you snag a Mega and win, the Pokémon returns to its base form with its stone. The story, maps and cutscenes follow the original adventures.
+Evice sends out Salamence at Realgam Tower. Lovrina has an Audino with Audinite at the Cipher Lab. Get a Snag Ball ready before they Mega Evolve. If you snag a Mega and win, the Pokémon returns to its base form with its stone. The original story, travel maps and cutscenes stay in place. Selected fights move to new stadiums.
 
 | Campaign changes | Colosseum | XD |
 |---|---:|---:|
@@ -21,13 +21,23 @@ Counts overlap. The two Greninja are part of the added Shadows. Two of XD’s or
 
 Both games check for the v5 Mega Evolution animation. The engine includes 49 additional Mega forms. The campaign leaves protected encounters and legendary partners in place. Shops carry 128 items across the stone and crystal lists. The two local guides list the shops and special opponents, including **spoilers**.
 
-| Feature | Colosseum | XD |
-|---|---|---|
-| New Mega Evolution animation, Battle Bond and optional theme | Yes | Yes |
-| Z-Moves | Attack effects, without the XD trainer dance | Attack effects and trainer dances |
-| Dynamax, Gigantamax forms and Max Moves | Battle mechanics with Colosseum presentation | 11g entrances and attacks |
-| Ordinary moves | Colosseum presentation | 11g move library |
-| Battlefields | Original arenas | Additional stadiums in selected battles and a Mt. Battle rotation |
+### What plays in both games
+
+| Feature | Colosseum and XD |
+|---|---|
+| Transformations | v5 Mega Evolution, Battle Bond and optional music, Dynamax and Gigantamax |
+| Trainer sequences | 34 Z-Power dances, signature poses and the Dynamax throw on compatible trainer models |
+| Special moves | 52 Z-Move variants and 52 Max and G-Max move keys, including Max Guard |
+| Ordinary moves | 514 animations for 494 moves, including charge, follow-up and alternate forms |
+| Stadiums | 53 additional battlefields in the Mt. Battle rotation and selected trainer battles |
+
+In Colosseum, try the first Mt. Battle trainer for **Battle Royal Dome**, reach battle 50 for **Hulbury Stadium**, or challenge Evice for **Wyndon Stadium**. The generated `colosseum-guide.txt` lists each stadium assignment. The game keeps each encounter’s teams, dialogue, rewards and music.
+
+Wes performs the new dances and throw. Trainers with a different skeleton keep their own poses during special effects. Moves outside the 11g library use the original animation system. The two games have different camera positions, characters and encounter orders.
+
+### Upgrading Preview 1
+
+Keep your verified full 11g Preview 2 kit. Close the game, back up both private cards, and build the new campaign ZIP into an unused directory such as `../Shadow-Stones-2`. In Orre, change **Game repository** to the new path for the selected game, keep `shadow-stones` as the ref and select **Update game**. The card locations are unchanged. Keep your original build until the new one is working.
 
 ## 1. Prepare your games
 
@@ -50,7 +60,7 @@ shasum -a 256 -c SHA256SUMS
   --out ../Shadow-Stones
 ```
 
-Choose an unused output folder outside Spectacle. The builder fetches the pinned Orre 0.7.1 story tools, reads your discs, verifies the compiled teams and creates two local Git repositories. It prints both absolute paths. Keep **both** the full Spectacle and Shadow-Stones folders where they are. Moving them changes the paths the game needs.
+Choose an unused output folder outside Spectacle. The builder fetches the pinned Orre 0.7.1 story tools, reads your discs, checks stadiums, trainer clips, move indices and compiled teams and creates two local Git repositories. It prints both absolute paths. Keep **both** the full Spectacle and Shadow-Stones folders where they are. Moving them changes the paths the game needs.
 
 ## 3. Play in Orre
 
@@ -75,4 +85,4 @@ Close the game. Restore the previous source and overrides in each game, or choos
 
 ### Preview testing
 
-Both game sources were resolved through Orre 0.7.1, built with its macOS build script and checked in isolated, directly selected encounters. The test parties and captures use controlled inputs. These checks cover sample fights, compiled data and switching the source back. Neither campaign has had a complete start-to-credits playthrough.
+Both game sources were resolved through Orre 0.7.1, built with its macOS build script and checked in isolated, directly selected encounters. The test parties and captures use controlled inputs. Colosseum checks included the 53 stadiums, Wes’s Z dance, Gigantamax entrances and attacks, and sample ordinary moves from every animation source in the pack. These checks cover sample fights, compiled data and switching the source back. Neither campaign has had a complete start-to-credits playthrough.

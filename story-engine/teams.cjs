@@ -233,7 +233,36 @@ function generate(db,host,kit) {
  console.log(game,compiled.changes,'edits, zero skips,',forms.length,'new Mega forms,',shadows.size,'extra Shadows,',newCatches.length,'new catches');
  return {text:compiled.text,plan:{game,report,shopGuide,classic:base.report.bosses,forms,maxUsers},base};
 }
-module.exports={generate};
+// The story climb and the level 50/100 competitions have distinct trainer
+// tables. Discover the actual trainer indices in the same order as Orre.
+function colosseumVenues(data,plan) {
+ const ids=new Map(data.trainers.map(t=>[t.key,t.index]));
+ const stages=new Map();
+ const set=(key,row)=>{
+   assert(ids.has(key) && Number.isInteger(row) && row>=0 && row<53);
+   stages.set(ids.get(key),row);
+ };
+ const tour=range(0,52);
+ // Put the water stadium at battle 50 without losing any other venue.
+ [tour[13],tour[49]]=[tour[49],tour[13]];
+ for(const area of data.places)for(const room of area.rooms){
+   const climb=room.name==="Mt. Battle's 100 trainers";
+   if(!climb && area.name!=='Battle Mode and the rest')continue;
+   const keys=room.cards.flatMap(c=>c.stages.flatMap(s=>s.keys));
+   if(climb)assert.equal(keys.length,100);
+   keys.forEach((k,i)=>set(k,tour[i%tour.length]));
+ }
+ assert.equal(new Set(stages.values()).size,53);
+ assert.equal(range(218,317).filter(i=>stages.has(i)).length,100);
+ const venues=[1,8,10,11,9,12,17,16,14,0,18,19,2,15,13];
+ let i=0;
+ for(const r of plan.report)if(r.kind==='Max' && !stages.has(ids.get(r.key)))set(r.key,venues[i++%venues.length]);
+ // Story bosses, in the same order as the named stone encounters.
+ const bosses={t162:40,t196:2,t211:44,t326:41,t378:25,t403:18,t425:15,t437:4,t439:21,t472:46};
+ for(const {key} of plan.classic)set(key,bosses[key]);
+ return [...stages].sort(([a],[b])=>a-b);
+}
+module.exports={generate,colosseumVenues};
 if(require.main===module){
  const [src,host,kit,out,colo,xd]=process.argv.slice(2);
  for(const iso of [null,xd]){
@@ -248,7 +277,15 @@ if(require.main===module){
    }
    fs.writeFileSync(path.join(out,db.game+'.in'),text);
    const users=plan.maxUsers.map(a=>'    {'+a.join(', ')+'},').join('\n');
-   fs.writeFileSync(path.join(out,db.game+'.h'),'static const unsigned short story_max_users[][3] = {\n'+users+'\n};\n');
+   let header='static const unsigned short story_max_users[][3] = {\n'+users+'\n};\n';
+   if(db.game==='colosseum'){
+     const venues=colosseumVenues(db.data,plan);
+     const trainers=new Map(db.data.trainers.map(t=>[t.index,t]));
+     plan.venues=venues.map(([id,row])=>[trainers.get(id).key,trainers.get(id).name,row]);
+     const rows=venues.map(a=>'    {'+a.join(', ')+'},').join('\n');
+     header+='static const unsigned short story_colosseum_venues[][2] = {\n'+rows+'\n};\n';
+   }
+   fs.writeFileSync(path.join(out,db.game+'.h'),header);
    fs.writeFileSync(path.join(out,db.game+'.plan'),JSON.stringify(plan,null,2)+'\n');
  }
 }

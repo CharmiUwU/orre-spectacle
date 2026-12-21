@@ -42,3 +42,7 @@ static s32 mfx_model_redraw(void* model)
     HSD_CObjSetCurrent(pass);
     return 1;
 }
+void story_shot(u32 on,const f32* eye,const f32* at,f32 fov)
+{
+    mfx_camera(on,eye,at,fov);
+}

@@ -4,19 +4,29 @@
 
 ## Shadow Stones • Spectacle Edition
 
-**The new Mega Evolution sequence is now in both adventures.** Watch Evice’s Salamence break through the shell at Realgam Tower. In XD, track down Lovrina’s Shadow Audino at the Cipher Lab. Snag it, win the fight and take home Audino with Audinite still in its item slot.
+**Colosseum now has the 11g stadiums, trainer dances and move effects.** Start your Mt. Battle climb at Battle Royal Dome. Take on Gigantamax Cinderace in Hulbury Stadium, then face Evice’s Mega Salamence under the lights of Wyndon Stadium.
 
-[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.1/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.1)
+[**Build both campaigns**](story-engine/README.md) · [Campaign ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.2/Shadow-Stones-Spectacle.zip) · [Required full 11g ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [Release notes](https://github.com/CharmiUwU/orre-spectacle/releases/tag/shadow-stones-spectacle-preview.2)
+
+| Wes winds up for Dynamax | G-Max Fireball in Hulbury Stadium |
+|:---:|:---:|
+| ![Wes charges the Dynamax Ball in Colosseum](docs/screenshots/Colosseum-Dynamax.jpg) | ![Cinderace kicks a blazing ball across the pitch](docs/screenshots/Colosseum-Fireball.jpg) |
+| **Wes channels Z-Power** | **Pikachu prepares Catastropika** |
+| ![Wes crosses his arms to start the Z dance](docs/screenshots/Colosseum-Dance.jpg) | ![Wes and Pikachu surrounded by golden sparks](docs/screenshots/Colosseum-Catastropika.jpg) |
+| **Umbreon uses Moonblast** | **Gigantamax Cinderace at Wyndon Stadium** |
+| ![A ring of light surrounds Umbreon](docs/screenshots/Colosseum-Moonblast.jpg) | ![Cinderace beneath a Dynamax storm in Wyndon](docs/screenshots/Colosseum-Wyndon.jpg) |
+
+*Colosseum gameplay captured in controlled battles. The test teams demonstrate the animations. [Browse the stadiums and test results](docs/COLOSSEUM.md).*
+
+**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full 11g kit once, run the campaign builder, then use **Game source** with the `shadow-stones` branch. Each story opens directly on its own private card. The download contains scripts and instructions. All conversions stay on your Mac.
+
+**Upgrading from Spectacle Edition Preview 1?** Reuse your verified full 11g kit. Build the new campaign ZIP into a different folder, point Orre at its new game repository and choose **Update game**. Keep your private cards backed up. [Upgrade instructions](story-engine/README.md#upgrading-preview-1)
+
+Both adventures include **53 stadiums**, **514 animations for 494 ordinary moves**, 52 Z-Move variants, 34 dances, 52 Max and G-Max move keys, Battle Bond and the v5 Mega Evolution sequence. Across both games, **92 Shadow Pokémon carry Mega Stones**. Snag one and win the battle to take home the base form with its stone. [Campaign details](story-engine/README.md#what-youll-encounter)
 
 | Colosseum · Evice’s Mega Salamence | XD · Lovrina’s Mega Audino |
 |:---:|:---:|
 | ![Mega Salamence spreads its wings under the glowing emblem](docs/screenshots/Campaign-Salamence.jpg) | ![Mega Audino emerges from the light in Lovrina’s battle](docs/screenshots/Campaign-Audino.jpg) |
-| **Colosseum · Catastropika** | **XD · Hulbury Stadium** |
-| ![Pikachu charges up its signature Z-Move](docs/screenshots/Campaign-Catastropika.jpg) | ![Gigantamax Cinderace towers over the stadium](docs/screenshots/Campaign-Cinderace.jpg) |
-
-**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full 11g kit once, run the campaign builder, then use **Game source** with the `shadow-stones` branch. Each story opens directly on its own private card. The download contains scripts and instructions. All conversions stay on your Mac.
-
-Both stories feature Battle Bond, Z-Moves, Dynamax and Gigantamax. Across the two games, **92 Shadow Pokémon carry Mega Stones**. XD also gets the 11g stadiums, trainer dances and move effects. Colosseum uses its own arenas and ordinary and Max Move visuals. [Compare the two games](story-engine/README.md#what-youll-encounter).
 
 ## Shadow Stones • Stock Story editor edition
 
@@ -159,7 +169,7 @@ The full set uses Z-A models for Sceptile, Swampert and Rayquaza. The four-set b
 
 ## What’s been tested
 
-**Shadow Stones • Spectacle Edition.** Orre 0.7.1’s source resolver selected both locally generated repositories and restored the stock choices in isolation. Its build script compiled both games. The four campaign screenshots above come from controlled, directly selected encounters in those builds. We checked Mega Evolution in both, Catastropika, Battle Bond and G-Max Fireball in Colosseum, and a Gigantamax battle in Hulbury Stadium in XD. Complete playthroughs are still pending.
+**Shadow Stones • Spectacle Edition** was tested with Orre 0.7.1’s game source resolver and macOS build script. Both game sources compiled and resolved back to stock. Colosseum checks covered all 53 stadiums and representative battles with special and ordinary moves. XD ran a Gigantamax encounter in Hulbury Stadium. [See the test coverage and limitations](docs/COLOSSEUM.md#what-we-tested). Complete playthroughs are still pending.
 
 **11g exhibition edition and stock packs**
 

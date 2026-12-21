@@ -13,6 +13,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import port
+import verify
 
 LAUNCHER = '7cae8a12066973bf1945e0bd88761e4ed4e29b03'
 COLO = 'c2684d5dfc059603c7cb4c0063a9c383b5de8111'
@@ -71,7 +72,7 @@ def definition(src, game, kit, out):
     script.write_text(t)
 
 
-def guide(out, game):
+def guide(out, game, stadiums):
     plan = json.loads((out/(game+'.plan')).read_text())
     lines = ['Shadow Stones • Spectacle',game.upper(), '',
              'Game repository   '+str(out/('Shadow-Stones-'+game+'.git')),
@@ -90,6 +91,10 @@ def guide(out, game):
     for b in sorted(plan['report'],key=lambda b:(b['level'],b['key'])):
         star='★' if b['shadow'] else ' '
         lines.append(f"{star} {b['kind']:5} Lv. {b['level']:2}  {b['name']}  {b['item']}   ·   {b['area']}   [{b['key']}]")
+    if game=='colosseum':
+        lines.extend(['','STADIUMS', 'Mt. Battle visits all 53 stadiums by the end of area 6.'])
+        for key, name, row in plan['venues']:
+            lines.append(f"{key:7} {name}   ·   {stadiums[row]}")
     return '\n'.join(lines)+'\n'
 
 
@@ -107,6 +112,7 @@ def create(kit, colo, xd, dest):
     with (kit/'mods/mega/mega-evolution-4.bin').open('rb') as f:
         check(f.read(8)==b'MGFX\0\0\0\5','The full v5 Mega effect is required.')
     check(int(subprocess.check_output(['node','-p','process.versions.node.split(".")[0]']))>=22,'Use Node.js 22 or later.')
+    stadiums=verify.library(kit)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent,prefix='.story-') as tmp:
         tmp=Path(tmp)
@@ -126,7 +132,7 @@ def create(kit, colo, xd, dest):
                 shutil.copyfile(out/'venues.h',repo/'host/story_venues.h')
                 (out/'venues.h').unlink()
             (out/(game+'.h')).unlink()
-            (out/(game+'-guide.txt')).write_text(guide(out,game).replace(str(out),str(dest)))
+            (out/(game+'-guide.txt')).write_text(guide(out,game,stadiums).replace(str(out),str(dest)))
             git(repo,'add','-f','host','tools','port_src')
             git(repo,'switch','-q','-c','shadow-stones')
             git(repo,'commit','-qm','Enable the local '+game+' story campaign')
