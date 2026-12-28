@@ -1,9 +1,9 @@
 /* The abilities past generation 7 that the port plays (host/gen9_abilities.h: their numbers, 235 on, and text), as
  * Showdown's generation 9 has them, by the same hooks generations 6 and 7's use (host/gen6_abilities.inc,
  * host/gen7_abilities.inc). Included at the end of host/gen4.c. A Pokemon has one by its species' SPAW entry
- * (host/species.c), the launcher's for its Pokemon (src/launcher/src/generations/gen9-abilities.json); and Legends:
- * Z-A's Mega Evolutions their own (host/gen9_megas.h). What each does, and what differs from Showdown, is in
- * gen9-abilities.json's "how".
+ * (host/species.c), the launcher's for its
+ * Pokemon; and Legends: Z-A's Mega Evolutions their own
+ * (host/gen9_megas.h).
  *
  * Not here: Eelevate is Levitate to the game's checks (colo_gen4_ability), with Beast Boost's raise from its own
  * number; Libero is Protean's (g6a_move_starts); Dragonize Aerilate's (g6_ate_type); Gorilla Tactics' lock is a
@@ -109,8 +109,8 @@ static void g9_paradox_check(gptr out)
     if (!field && g9i_booster(out)) { g9.slot[i].boosted = 1; booster = 1; field = 1; }
     if (!field) return;
     g9.slot[i].paradox = (u8)g9_best_stat(out);
-    /* (one line: the Booster Energy's own when it did it, else the sun's or the terrain's; it used to say the item's
-     * and then "The harsh sunlight activated..." with no sun) */
+    /* (one line: the Booster Energy's own when it did it, else the sun's or the terrain's; it used to say the
+     * item's and then the sun's with no sun) */
     g9a_say(out, booster ? M9A_BOOSTER : ab == AB9_PROTOSYNTHESIS ? M9A_PROTOSYNTHESIS : M9A_QUARK_DRIVE);
     if (logging()) colo_log("gen9: %08x's %s raises stat %u\n", out, ab == AB9_PROTOSYNTHESIS ? "Protosynthesis" : "Quark Drive", g9.slot[i].paradox);
 }

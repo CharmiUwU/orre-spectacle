@@ -1,7 +1,7 @@
 {
   "id": "bond",
   "name": "Battle Bond and theme",
-  "version": "11g",
+  "version": "11n",
   "settings": {
     "COLO_ASH_EFFECT": "@/ash-bond-1.bin",
     "XD_ASH_THEME": "@/ash-theme.bin"

@@ -1,0 +1,97 @@
+# port: the stage while a move plays, as the move's own script has it (Sword c333: the finished stage darkened or coloured, trainers with it,
+# before the Pokemon and the effects; c191: the stage taken away and brought back). One quad at the end of the arena's layer; an arena that
+# is away is not drawn. What it is, is worked out in port_src/xd/backdrop.inc from the scripts that run: with none of them nothing changes.
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -529,6 +529,46 @@
+         modelShadowRenderDebug();
+     }
+     modelDistortionRender();
++}
++
++/* Port: the stage while a move plays, darkened, coloured or taken away by the move's script (port_src/xd/backdrop.inc). In battle the
++ * arena is layer 0 and finished before the Pokemon (layer 2): what the script does to the stage is one quad at that layer's end. In a
++ * move the trainers belong to the stage: while it has a colour they are drawn there too, just before the quad. */
++extern "C" {
++s32 colo_backdrop_state(void);              /* 0: nothing; 1: coloured, 2: away, 4: its trainers with it */
++void colo_backdrop_draw(f32 near);
++s32 colo_backdrop_trainer(void* model);     /* (host/xd/backdrop.inc) */
++f32 HSD_CObjGetNear(HSD_CObj* cobj);
++}
++static s32 _modelStage;                     /* what the picture's stage is, read at the start of each layer's pass */
++static u8 _modelStageTrainer;               /* a trainer is drawn on the arena's layer: not clipped with its walls */
++
++static void _modelRenderStage(GSgfxLayer* layer) {
++    GScamera* camera = GScameraGetActiveCamera();
++    _GSmodel* model;
++
++    if ((_modelStage & 6) == 4) {
++        _modelStageTrainer = 1;
++        for (model = _modelTopPtr; model != 0; model = model->next) {
++            if ((model->flags & 0x4000000) && colo_backdrop_trainer(model)) {
++                _modelRenderModelSub(layer, GS_GFX_LAYER_PASS_OPA, model);
++                _modelRenderModelSub(layer, GS_GFX_LAYER_PASS_XLU, model);
++            }
++        }
++        _modelStageTrainer = 0;
++    }
++    if (camera != 0 && camera->cobj != 0) {
++        GScameraLoadProjection(camera, layer);
++        layer->hw.clipMode = 0;
++        layer->dirty[0].raster |= 0x4;
++        layer->dirty[0].groups |= 0x2;
++        layer->dirty[1].raster |= 0x4;
++        layer->dirty[1].groups |= 0x2;
++        layer->FlushState();
++        HSD_StateInvalidate(-1);
++        colo_backdrop_draw(HSD_CObjGetNear(camera->cobj));
++        layer->InvalidateState();
++    }
+ }
+ 
+ static void _modelRender(GSgfxLayer* layer, GSgfxLayerPass pass) {
+@@ -577,11 +617,15 @@
+         layer->FlushState();
+     } else {
+         drawn = 0;
++        _modelStage = colo_backdrop_state();
+         perf = GSgfxPerfbarCPUEntry(0xFF);
+         _initColorSwapTables(layer);
+         zCompare = layer->hw.fogEnable != 0;
+         for (model = _modelTopPtr; model != 0; model = model->next) {
+             GSgfxTokenIfClearedReset(&model->token);
++            if (_modelStage != 0 && (model->layers[0] == 0 ? _modelStage & 2 : (_modelStage & 4) && colo_backdrop_trainer(model))) {
++                continue;   /* Port: an arena that is away; a trainer, who goes with the stage (_modelRenderStage) */
++            }
+             if (model->flags & 0x4000000) {
+                 for (int i = 0; i < 8; i++) {
+                     if (model->layers[i] == layerID) {
+@@ -591,6 +635,10 @@
+                     }
+                 }
+             }
++        }
++        if (_modelStage != 0 && layerID == 0 && layer->type == 0 && pass == GS_GFX_LAYER_PASS_XLU) {
++            _modelRenderStage(layer);
++            drawn = 1;
+         }
+         if (drawn) {
+             HSD_ResetColorSwapTables();
+@@ -630,7 +678,7 @@
+ static f32 _modelArenaClip(GScamera* camera, GSgfxLayer* layer) {
+     f32 fov, aspect, near, far, clip;
+ 
+-    if (layer->id != 0 && layer->id != 4) {
++    if ((layer->id != 0 && layer->id != 4) || _modelStageTrainer) {
+         return 1.0f;
+     }
+     GScameraGetPerspective(camera, &fov, &aspect, &near, &far);
+@@ -723,7 +771,7 @@
+         model->token = layer->tokenMark();
+     }
+     if (pass == GS_GFX_LAYER_PASS_XLU) {
+-        if (model->flags & 0x8000000) {
++        if ((model->flags & 0x8000000) && !(_modelStage & 2)) {   /* (Port: no round shadow on a floor that is away) */
+             modelShadowRenderMarukage(model, layer);
+         }
+         if (model->flags & 0x200000) {

@@ -16,6 +16,7 @@ static struct {
     int ready,frame,active,draws,submitted;
     gptr root,nodes[128],bound,trainer_bound;
     f32 org[3],axes[3][3],cm,full;
+    f32 ball[3],follow[3];     /* how far from its file's place the thrown ball is drawn: in the thrower's own palm (trainer space, cm); how much of that the close shot of it goes along with */
 } xdm;
 /* The camera and keys stay on their original VI ticks. This switch allows
    paired captures of the old and new presentation with the same binary. */
@@ -108,6 +109,8 @@ static void xdmax_fade_tick(int reset) {
 static void xdmax_release(void) {
     if(xdfade.held)xdfade.until=g8d_now()+5;
 }
+#include "xd_masters.inc"
+static int xdm_converted;      /* the thrower is a converted trainer (md), posed from Wes's rig */
 static int xdmax_bind(gptr model,int f,f32 height) {
     if(!model || f<0 || f>=1036)return 0;
     if(!xdmax_load()){
@@ -122,6 +125,8 @@ static int xdmax_bind(gptr model,int f,f32 height) {
         s32 parents[128];
         int n=xdmax_tree(root,parents,-1,0);
         for(int i=0;i<2;i++)if(n==(int)xdm.rigs[i].n && !memcmp(parents,xdm.rigs[i].parent,n*4))xdm.rig=&xdm.rigs[i];
+        xdm_converted=0; memset(xdm.follow,0,sizeof xdm.follow);
+        if(!xdm.rig && md_start(root))for(int i=0;i<2;i++)if(xdm.rigs[i].n==63){xdm.rig=&xdm.rigs[i];xdm_converted=1;}
         colo_log("[XD Max] Live trainer %08x, root %08x, %d joints, match %d, height %.1f\n",model,root,n,xdm.rig!=NULL,height);
         if(!xdm.rig)colo_log("[XD Max] FALLBACK: trainer %08x has %d joints, neither Michael's 85 nor Wes's 63 hierarchy: the previous entrance plays\n",model,n);   /* (merge: said loudly) */
     }
@@ -184,6 +189,18 @@ static int xdmax_track(gptr model,gptr giant,int f,const f32* ot,const f32* feet
                 at[k]+=xdm.cm*offset*(1.f-20.f/focus);
             }
             *fov*=1.f+.036f*grip+.04f*lift;
+        }
+        if(xdm_converted && mh.on) {
+            /* The close shot of the ball is made for Wes's hand. It goes along with that of a trainer whose hand is elsewhere
+               (a child's is half a metre lower: only empty air would be in the picture), but never lower than it was made. */
+            const float along=xdm.cm*xdmax_ramp(f,30,44)*(1.f-xdmax_ramp(f,398,430));
+            for(int k=0;k<3;k++) {
+                float go=0.f;
+                for(int j=0;j<3;j++)go+=xdm.axes[k][j]*xdm.follow[j];
+                eye[k]+=along*go; at[k]+=along*go;
+            }
+            const float low=xdm.org[1]+16.f*xdm.cm-eye[1];
+            if(low>0.f){eye[1]+=low; at[1]+=low*(1.f-20.f/(85.f*xdm.cm));}
         }
     } else if(f<471){
         // The release cuts from a 14 cm prop into a 28 cm falling prop.
@@ -279,16 +296,59 @@ static void xdmax_grip(const float *w,const float *v,float a,float *dst) {
         for(int i=0;i<3;i++)dst[i*4+k]=v[i*4+k]+(c*x-s*y)*w[i*4]*inv[0]+(s*x+c*y)*w[i*4+1]*inv[1];
     }
 }
+/* The great ball in Wes's hand. The throw's file has it in Michael's palm, 15 cm out of the hand (its radius is 13.65 cm), but on Wes's skeleton with its middle 4 cm from his
+   wrist, so that his hand is inside it and his other hand misses it; thrown, it then flies beside its line. It is drawn in his palm and on that line. COLO_MAX_BALL_PALM=0: as the file has it. */
+static void xdmax_palm(const float *keys,int wes) {
+    static int on=-1;
+    if(on<0){const char *e=getenv("COLO_MAX_BALL_PALM");on=!(e && *e=='0');}
+    const int t=xdm.frame;
+    xdm.ball[0]=xdm.ball[1]=xdm.ball[2]=0.f;
+    if(!on || !wes || t<262)return;
+    if(t<=MH_HELD) {
+        const float u=fminf(1.f,(t-262)/83.f),grown=fminf(1.f,(t-261)/9.f);
+        const float x=8.1f-(6.8f-.4f*u),y=-(5.55f+9.85f*grown)+(4.5f-.72f*u);
+        const float *m=keys+12*42;
+        for(int k=0;k<3;k++)xdm.ball[k]=m[4*k]*x*grown+m[4*k+1]*y;
+    } else {
+        static const float line[3]={-11.3f,14.7f,-.3f};
+        memcpy(xdm.ball,line,sizeof line);
+    }
+}
 extern void __real_HSD_JObjDispAll(void*,void*,u32,u32);
 #include "xd_wideuse.inc"
 static int mvfx_pose_draw(void*,void*,u32,u32);
+#include "motion_blend.inc"
+#include "xd_gmaxloop.inc"
+#include "sleep_eyes.inc"
+#include "xd_blink.inc"
+static void xd_pose_draw(void*,void*,u32,u32);
+static int mxp_tone_begin(gptr root,u32 mode);
+static void mvtone_end(void);
 void __wrap_HSD_JObjDispAll(void* jobj,void* view,u32 flags,u32 mode){
+    /* between two motions a battler is drawn part way from one to the other, whatever else poses it below */
+    static MblSave save;
+    const int between=mbl_begin((gptr)(uintptr_t)jobj,&save);
+    static GlpSave clip;                                             /* (the clip that always runs on a giant: host/xd_gmaxloop.inc) */
+    const int runs=glp_begin((gptr)(uintptr_t)jobj,&clip);
+    static SlpSave lids;                                             /* (a sleeper's eyes are shut: host/sleep_eyes.inc) */
+    const int sleeps=slp_begin((gptr)(uintptr_t)jobj,&lids);
+    static BlkSave eyes;                                             /* (a converted trainer blinks: host/xd_blink.inc) */
+    const int looks=blk_begin((gptr)(uintptr_t)jobj,&eyes);
+    const int bright=mxp_tone_begin((gptr)(uintptr_t)jobj,mode);     /* (a return's blaze: host/max_points.inc) */
+    xd_pose_draw(jobj,view,flags,mode);
+    if(bright)mvtone_end();
+    if(looks)blk_end(&eyes);
+    if(sleeps)slp_end(&lids);
+    if(runs)glp_end(&clip);
+    if(between)mbl_restore(&save);
+}
+static void xd_pose_draw(void* jobj,void* view,u32 flags,u32 mode){
     if(xdwide_draw(jobj,view,flags,mode))return;
     if(zdance_draw_pass && zdance_draw_pass(jobj,view,flags,mode))return;
     if(max_pose_center(jobj,view,flags,mode))return;
     if(mvfx_pose_draw(jobj,view,flags,mode))return;
     if(!xdm.active || !xdm.rig || (u32)(uintptr_t)jobj!=xdm.root){
-        __real_HSD_JObjDispAll(jobj,view,flags,mode);return;
+        mth_draw(jobj,view,flags,mode);return;
     }
     /* The landing is a solo shot. Keep the trainer's update and game object
        live behind it, then let XD own its visibility at camera release. */
@@ -299,8 +359,33 @@ void __wrap_HSD_JObjDispAll(void* jobj,void* view,u32 flags,u32 mode){
     const float* keys=clip->keys+12*clip->n*xdm.frame;
     const int wes=clip->socket==1 && clip->n==63;
     const u32 wrist=wes?42:62;
+    xdmax_palm(keys,wes);
     const float grip=xdmax_polish() && (wes || clip->n==85) ?
         (wes ? -.185f : .10f)*xdmax_ramp(xdm.frame,54,95)*(1.f-xdmax_ramp(xdm.frame,224,263)) : 0.f;
+    if(xdm_converted){
+        /* Wes's pose, his hand closed round the ball as below, then every joint of the converted trainer from it */
+        static f32 posed[MD_RIG*12]; static u8 kept[MD_MAX+4][48]; static u32 flag[MD_MAX+4];
+        for(u32 i=0;i<clip->n && i<MD_RIG;i++){
+            if(grip && !mh.on && i>=wrist && i<=45u)xdmax_grip(keys+12*wrist,keys+12*i,grip,posed+12*i);      /* (hands of its own close round the ball themselves) */
+            else memcpy(posed+12*i,keys+12*i,48);
+        }
+        md_pose(posed,MH_THROW,xdm.frame,1,keys+12*clip->n,12*(int)clip->n,(int)clip->frames-1-xdm.frame);
+        if(mh.on)for(int k=0;k<3;k++){const f32 own=mh.shift[k]/xdm.cm; if(xdm.frame<=MH_HELD)xdm.follow[k]=own-xdm.ball[k]; xdm.ball[k]=own;}
+        const int joints=md.n+md.extra;
+        for(int i=0;i<joints;i++){
+            const gptr j=md.jobj[i]; flag[i]=rd32(j+0x14); memcpy(kept[i],G(j+0x44),48); wr32(j+0x14,flag[i]&~0x40u);
+            for(int k=0;k<3;k++){
+                const float* a=xdm.axes[k];
+                for(int c=0;c<3;c++)wrf32(j+0x44+16*k+4*c,a[0]*md.rot[i][3*c]+a[1]*md.rot[i][3*c+1]+a[2]*md.rot[i][3*c+2]);
+                wrf32(j+0x44+16*k+12,a[0]*md.at[i][0]+a[1]*md.at[i][1]+a[2]*md.at[i][2]+xdm.org[k]);
+            }
+        }
+        const int lit=xdmax_relight(1);
+        mth_draw(jobj,view,flags,mode);
+        if(lit)xdmax_relight(0);
+        for(int i=0;i<joints;i++){const gptr j=md.jobj[i];memcpy(G(j+0x44),kept[i],48);wr32(j+0x14,flag[i]);}
+        return;
+    }
     for(u32 i=0;i<clip->n;i++) {
         const float* v=keys+12*i;
         float adjusted[12];
@@ -328,7 +413,8 @@ void __wrap_HSD_JObjDispAll(void* jobj,void* view,u32 flags,u32 mode){
     }
 }
 /* Called once from XD's native battle particle pass with the live HSD view. */
-extern int xd_max_draw_impl(const f32*,f32,int,int,const f32*,const f32*,const f32*);
+extern int xd_max_draw_impl(const f32*,f32,int,int,const f32*,const f32*,const f32*,const f32*,int);
+extern void xd_max_ahead_impl(void);
 // An XD layer goes into the game's FIFO first. Keep snapshots at GX NOPs
 // in that layer so the pose, camera and props reach the same framebuffer.
 extern void *GXPC_FifoRecordPtr(void);
@@ -336,19 +422,21 @@ extern void GXPC_Write8(u8);
 extern u32 GXPC_FifoRun(const void *,u32);
 typedef struct {
     gptr address;
-    f32 view[3][4],lens[4],unit;
-    int tick,side;
+    f32 view[3][4],lens[5],unit,ball[3];
+    int tick,side,part;
     const XdCam* camera;
 } XdMaxPass;
 enum { XD_MAX_QUEUE = 8 };
 static XdMaxPass xdq[XD_MAX_QUEUE];
 static unsigned xdqueued;
 static int xdmax_submit(const XdMaxPass* p){
-    return xd_max_draw_impl(&p->view[0][0],p->unit,p->tick,p->side,p->camera->back,p->camera->fade,p->lens);
+    return xd_max_draw_impl(&p->view[0][0],p->unit,p->tick,p->side,p->camera->back,p->camera->fade,p->lens,p->ball,p->part);
 }
 u32 xd_max_run_fifo(const u8* bytes,gptr start,u32 first,gptr base,u32 second) {
     const u32 total=first+second;
     u32 cursor=0;
+    static int ahead;
+    if(!ahead && GXPC_FrameCount()>=4){ahead=1;xd_max_ahead_impl();}
     while(xdqueued){
         u32 next=total;
         XdMaxPass *pass=NULL;
@@ -374,8 +462,11 @@ u32 xd_max_run_fifo(const u8* bytes,gptr start,u32 first,gptr base,u32 second) {
 int colo_xd_max_new_pass(void) {
     return xdm.active && xdm.rig && xdm.frame<450 && xdm.draws!=xdm.submitted;
 }
-int colo_xd_max_draw(const void *raw,f32 fov,f32 aspect,f32 near_z,f32 far_z) {
-    const f32 lens[]={fov,aspect,near_z,far_z};
+static int xdmax_pass(const void *raw,f32 fov,f32 aspect,f32 near_z,f32 far_z,int part) {
+    // The last: how high the lowest thing under the arena's ceiling is over the
+    // scene's floor, in its centimetres, 0 for none (gen8_dmxroof.inc).
+    const f32 roof=g8d_roof(1);
+    const f32 lens[]={fov,aspect,near_z,far_z,roof>0.f && xdm.cm>0.f?(roof-xdm.org[1])/xdm.cm:0.f};
     if(!raw || !xdm.active || !xdm.rig || xdm.frame<0 || xdm.frame>=1036)return 0;
     const XdCam *camera=&xdm.cameras[0][xdm.frame];
     f32 view[3][4];
@@ -386,10 +477,12 @@ int colo_xd_max_draw(const void *raw,f32 fov,f32 aspect,f32 near_z,f32 far_z) {
         for(int j=0;j<3;j++)view[i][j]=row[0]*xdm.axes[0][j]+row[1]*xdm.axes[1][j]+row[2]*xdm.axes[2][j];
         view[i][3]=(row[0]*xdm.org[0]+row[1]*xdm.org[1]+row[2]*xdm.org[2]+row[3])/xdm.cm;
     }
-    xdm.submitted=xdm.draws;
+    if(part!=1)xdm.submitted=xdm.draws;
     XdMaxPass pass={0};
+    pass.part=part;
     memcpy(pass.view,view,sizeof view);
     memcpy(pass.lens,lens,sizeof lens);
+    if(xdm.frame<450)memcpy(pass.ball,xdm.ball,sizeof pass.ball);
     pass.unit=xdm.cm;pass.side=xdm.rig->socket;pass.tick=xdm.frame;pass.camera=camera;
     void* at=GXPC_FifoRecordPtr();
     if(!at)return xdmax_submit(&pass);
@@ -402,4 +495,22 @@ int colo_xd_max_draw(const void *raw,f32 fov,f32 aspect,f32 near_z,f32 far_z) {
     }
     colo_log("[XD Max] missed FIFO marker at tick %d\n",xdm.frame);
     return 0;
+}
+/* The whirl over the giant is a sky. It is drawn with the other effects, after
+   the Pokemon, as a wall just behind them; a ceiling that comes down before that
+   wall cuts it in a straight line. Where the arena has a ceiling it is laid over
+   the finished arena instead, before the first Pokemon (port_src/xd/backdrop.inc,
+   the end of the arena's layer): under the ceiling and all that hangs from it,
+   and the giant stands before it. The pass after the Pokemon then leaves it out. */
+static int xdmax_sky_at;
+s32 colo_xd_max_sky_here(void) {
+    return xdm.active && xdm.rig && xdm.frame>=450 && xdm.frame<1036 && g8d_roof(1)>0.f;
+}
+void colo_xd_max_sky(const void *raw,f32 fov,f32 aspect,f32 near_z,f32 far_z) {
+    if(colo_xd_max_sky_here() && xdmax_pass(raw,fov,aspect,near_z,far_z,1))xdmax_sky_at=xdm.frame;
+}
+int colo_xd_max_draw(const void *raw,f32 fov,f32 aspect,f32 near_z,f32 far_z) {
+    const int laid=xdmax_sky_at && xdmax_sky_at==xdm.frame;
+    xdmax_sky_at=0;
+    return xdmax_pass(raw,fov,aspect,near_z,far_z,laid?2:0);
 }

@@ -1,0 +1,198 @@
+# The change of a Pokemon's form and the faint, for models of every size and motion (host/xd/form_scene.c, host/xd/faint_fit.inc).
+# (1) fightSeqFightEffect's effect 0, the game's Castform change: colo_form_scene plays its two sequences at once, as big as the larger
+# of the two models (ModelSequence::GetModelScale times colo_form_scene_scale), and shows one of the two models at every moment itself, so
+# the sequences' own fades and hide/show entries leave them alone meanwhile (colo_form_scene_holds). It returns 0 for the game's own way.
+# Its particles' pictures grow with it (ParticleEntry::Start: the two files leave theirs at one size).
+# (2) ModelSequence::DoAnimation: a faint whose motion takes long to fall plays faster, by the pace the pack's loader left at the faint
+# section's +0x48 (0 in XD's own files: as it was).
+# (3) wazaSequenceSysUpdate: Gulp Missile's prey moves on once a picture (host/xd/spit_scene.c).
+# (4) WS_KIZETSU: a Pokemon in disguise that the hit which beat it showed for what it is changes back before it falls
+# (colo_gen6_before_faint). WS_HENSHIN: a transformed Pokemon takes over the look of the one it copied (colo_gen6_transformed).
+# (5) generateParticle: while a form changes, the first trail of its whirling lights begins where they are (colo_form_scene_runs).
+# (After 917, whose lines are in the context of two hunks.)
+diff --git a/src/game/maximum/GSAPI/particle/generator.cpp b/src/game/maximum/GSAPI/particle/generator.cpp
+--- a/src/game/maximum/GSAPI/particle/generator.cpp
++++ b/src/game/maximum/GSAPI/particle/generator.cpp
+@@ -314,6 +314,11 @@
+     return value;
+ }
+ 
++#ifdef __cplusplus
++extern "C"
++#endif
++u32 colo_form_scene_runs(void);   /* port: host/xd/form_scene.c */
++
+ static f32 generateParticle(HSD_Generator* gp)
+ {
+     Vec3 vel_copy;
+@@ -690,6 +695,15 @@
+                 cur_angle = (f32) (2.0 * (M_PI * HSD_Randf()));
+             }
+             gp->aux.line.x2 = elevation;
++            /* port: a whirling light has no place before the end of its first step, so what it sheds in that one stands in the middle of the
++             * field: out of the picture in XD's change of a Castform, in full view when the change is a giant's */
++            if (colo_form_scene_runs()) {
++                psGenerateParticle(gp->linkNo, gp->bank, 0, gp->kind | 4,
++                                   gp->texGroup, gp->cmdList, gp->life, 0,
++                                   gp->pos.x, gp->pos.y, gp->pos.z, cur_angle, dist, 0.0f,
++                                   gp->size, angle1, angle3, gp);
++                break;
++            }
+             psGenerateParticle(gp->linkNo, gp->bank, 0, gp->kind | 4,
+                                gp->texGroup, gp->cmdList, gp->life, 0,
+                                0.0f, 0.0f, 0.0f, cur_angle, dist, 0.0f,
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -1109,6 +1109,7 @@
+ void Sequence_Free(void*);
+ }
+ extern "C" void colo_gen6_form_model_swapped(void* out);   /* port: host/gen9_battleforms.inc */
++extern "C" u32 colo_form_scene(void* out, void* oldSeq, void* newSeq, u32 reveal);   /* port: host/xd/form_scene.c */
+ extern "C" int colo_moves_fx_effect(u32 effect, GCuptr who, GCuptr attacker, GCuptr defender);   /* port: host/moves_classic.inc */
+ void fightSeqFightEffect(u8 side, u32 effect, u16 arg) {
+     Sequence* oldSeq;
+@@ -1330,11 +1331,17 @@
+         default:
+             id = 0x83;
+             break;
++        }
++        if (newSeq == 0) {   /* port: (no model for it: it stays as it is) */
++            return;
+         }
+         Sequence_LoadWaza(oldSeq, 0x81, 4, 0);
+         Sequence_LoadWaza(newSeq, id, 4, 0);
+         fightMenuFightOutPokemonOpenStatusMenu(p, type, 1);
+         fightMenuFightOutPokemonCloseStatusMenuAnotherMine(0, p, type, 0, 1);
++        if (colo_form_scene(p, oldSeq, newSeq, id) != 0) {   /* port: both sequences at once, as big as the Pokemon */
++            return;
++        }
+         fightSeqFightOutPokemonEffect(0x81, p, 1, 0);
+         battleGridReplacePokemon(oldSeq, newSeq);
+         battleGridUpdate();
+@@ -2364,6 +2371,7 @@
+     fightSeq_NextWazaSeq(2);
+ }
+ 
++extern "C" void colo_gen6_before_faint(void* out);   /* port: host/gen6_abilities.inc */
+ void WS_KIZETSU(void) {
+     FightOutPokemon* pokemon;
+     u8 type = fightFloor_GetFightType(0);
+@@ -2378,6 +2386,7 @@
+         }
+     }
+     colo_moves_fx_back((GCuptr)pokemon, 0);   /* port: out of sight since its Fly or Bounce: it faints in sight (host/moves_classic.inc) */
++    colo_gen6_before_faint(pokemon);   /* port: one in disguise that the hit showed falls as itself */
+     fightOutPokemonFreeAllSequenceWaza(pokemon);
+     fightOutPokemonKizetuEffect(pokemon, 0);
+     fightOutPokemonKizetuEffect(pokemon, 1);
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
+@@ -2856,6 +2856,7 @@
+ }
+ 
+ extern "C" {
++void colo_gen6_transformed(void* out, void* from);   /* port: host/gen6_abilities.inc */
+ void WS_HENSHIN(void) {
+     FightOutPokemon* atk;
+     void* fw;
+@@ -2897,6 +2898,7 @@
+     fightMsgctrlSetValue(0xD, (GCuptr)fightOutPokemonGetNamePtr(def));
+     ServerWork[5] = 0;
+     fightOutPokemonCopyHensinStatus(def, atk);
++    colo_gen6_transformed(atk, def);   /* port: what the one it copied looks like (its form, gender, Mega form) */
+     cur = (s32*)fightOutPokemon_GetWazaMenuCurPtr(atk);
+     if (cur != 0) {
+         *cur = 0;
+diff --git a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+--- a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+@@ -1555,7 +1555,15 @@
+     GSmodelSetAnimEndedCallback(m_model, sequenceAnimEndCallback, this);
+     GSmodelSetAnimIndex(m_model, index);
+     GSmodelSetAnimType(m_model, animType);
+-    GSmodelSetAnimRate(m_model, 0.5f);
++    f32 rate = 0.5f;
++    if (m_section == 10) {
++        /* port: a pack model's fall that takes long plays faster (host/xd/faint_fit.inc; 0 in XD's own files) */
++        const f32 pace = ((gc_bef32*)((u8*)&m_sections[10] + 0x48))[0];
++        if (pace > 1.0f && pace <= 2.0f) {
++            rate *= pace;
++        }
++    }
++    GSmodelSetAnimRate(m_model, rate);
+     GSmodelSetAnimFrame(m_model, frame);
+     GSmodelStartAnimation(m_model);
+ }
+@@ -1813,9 +1821,10 @@
+ }
+ 
+ extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
++extern "C" f32 colo_form_scene_scale(void* model);   /* port: host/xd/form_scene.c (1 outside a change of form) */
+ f32 ModelSequence::GetModelScale(bool raw) const {
+     /* port: a battle Pokemon drawn bigger or smaller by its look's scale has its moves filmed and drawn as big */
+-    f32 scale = SizeScale(this) * colo_scale_factor(m_model);
++    f32 scale = SizeScale(this) * colo_scale_factor(m_model) * colo_form_scene_scale(m_model);
+     if (raw) {
+         return scale;
+     }
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+@@ -1859,6 +1859,8 @@
+ }
+ 
+ extern "C++" {
++extern "C" u32 colo_form_scene_holds(void* model);   /* port: host/xd/form_scene.c: a form change shows, hides and sizes this model's own way */
++
+ s32 ParticleEntry::Start() {
+     ModelSequence *var_r29;
+     ModelSequence *var_r3;
+@@ -1963,6 +1965,9 @@
+     temp_r3_3 = THIS_F(GSparticleGenerator * *, 0x3C, generator);
+     if (temp_r3_3 == NULL) {
+         return 0;
++    }
++    if (var_r29 != NULL && colo_form_scene_holds(((ModelSequenceLayout*)var_r29)->m_model)) {
++        THIS_F(u32 *, 0x34, unk34) |= 0x10A0;   /* port: (the light itself as big as the Pokemon, as most effects have it, not only its spread) */
+     }
+     if (THIS_F(u32 *, 0x34, unk34) & 4) {
+         GSparticleSetOffsetRotationInLocal(temp_r3_3, 1, (THIS_F(u32 *, 0x34, unk34) >> 4) & 1);
+@@ -2259,6 +2264,11 @@
+     switch (m_type) {
+     case 0: {
+         filterEffect* e = (filterEffect*)m_effect;
++        if (e->m_modulate == 2 && colo_form_scene_holds(val)) {   /* port: (no fade: the two models change places) */
++            m_state = 2;
++            m_nextTime = m_start;
++            return 1;
++        }
+         if (e->m_modulate == 2) {
+             e->m_target = val;
+         }
+@@ -2658,9 +2668,11 @@
+         }
+         break;
+     case 2:
++        if (model != NULL && colo_form_scene_holds(((ModelSequenceLayout*)model)->m_model)) break;   /* port: as above */
+         target->SetVisibility(false);
+         break;
+     case 3:
++        if (model != NULL && colo_form_scene_holds(((ModelSequenceLayout*)model)->m_model)) break;
+         target->SetVisibility(true);
+         break;
+     case 4:
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
+@@ -1394,7 +1394,9 @@
+     return ++_resource_id_count;
+ }
+ 
++extern "C" void colo_spit_step(void);   /* port: host/xd/spit_scene.c: Cramorant's prey on its way, once a picture */
+ void wazaSequenceSysUpdate() {
++    colo_spit_step();
+     f32 dt = GSgfxVideoGetLastRenderTime() / (f32)GSgfxVideoGetVsyncRate();
+     NullSequence* seq;
+     void* camera;

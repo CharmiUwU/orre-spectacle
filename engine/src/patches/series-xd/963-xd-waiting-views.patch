@@ -1,0 +1,123 @@
+# port: the views while the players choose. They follow each other every three or four seconds for as long as a choice takes, here up to a minute, so they are what
+# is seen most, and XD's ask nothing about who is out: views past a Pokemon with nobody near and a dot far off, the back of a trainer in the middle of the picture
+# with its own two out of it, a bare arena while both have to send out the next one. host/xd/battlewait.inc looks at each before it begins: a wide one is framed on
+# those who are out and comes round the field until no trainer stands before its own; one past a Pokemon has to show both; if a view is not right, or nobody is out, or
+# nobody on one side, it is one of the two that show one alone (10 and 11): a Pokemon with its trainer behind it, or the trainers from the front, by turns.
+# COLO_WAIT_VIEWS=0: as before.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -551,6 +551,15 @@
+     }
+ }
+ 
++/* Port: whom to send out is asked in the middle of a turn (U-turn, an Eject Button) and the answer takes its time (host/xd/harness.inc): the
++ * waiting views begin, as they do where a Pokemon has fainted. The last shot, of the one that went back, stood still until then */
++int colo_wait_views(void);   /* (host/xd/battlewait.inc) */
++void colo_xd_wait_view(void) {
++    if (colo_wait_views() && g_mode != 1 && g_mode != 3 && !colo_mega_camera_scripted) {
++        battleCameraStartRandom(0);
++    }
++}
++
+ void battleCameraStop(void) {
+     ClearCameraState();
+     switch (g_mode) {
+@@ -614,6 +623,12 @@
+ /* port: host/gen8_dmxcam.inc, for the shots while a giant is out: 0 a view of the field, 1 round a Pokemon, 2 a move's,
+  * 3 a move's recorded one in its subject's space, 4 in the field's, 5 a trainer's; and the model it is about */
+ extern "C" void colo_giant_shot(int kind, void* model);
++/* Port: the views while the players choose (host/xd/battlewait.inc). A wide one from a to b, at t, is framed on those who are out, and comes round the field
++ * until no trainer stands before its own Pokemon (0: it is none, another pattern is taken); whom a view is to be about alone (0: any pattern goes):
++ * where nobody is out, or nobody on one side, or a view past a Pokemon was not right */
++extern "C" int colo_wait_field(GSvec* t, GSvec* a, GSvec* b, f32* fov);
++extern "C" ModelSequence* colo_wait_one(ModelSequence* seq, int refused);
++static u8 colo_view_refused;
+ static inline void DoPreset(GSvec* t, GSvec* a, GSvec* b, f32 time, f32 fov) {
+     f32 s = battleGridGetUnscaledDistance(true);
+     s = battleGridGetDistance(true) / s;
+@@ -627,6 +642,13 @@
+             t->y += 0.4f * giant;
+         }
+     }
++    if (!colo_wait_field(t, a, b, &fov)) {   /* port */
++        if (!colo_wide) {
++            colo_view_refused++;
++            return;
++        }
++        colo_field_shot(false);   /* (a text about the whole field: the game's own then, which shows everybody) */
++    }
+     if (HSD_Randf() < 0.5f) {
+         cameraSetType(2);
+         cameraSetPosition(a);
+@@ -647,7 +669,6 @@
+ /* Port: a view past a Pokemon from a to b, at t: host/xd/battleview.inc keeps it, or a stretch of it, clear of the trainers and of the
+  * bodies before the lens. 0: there is no such view here, and another pattern is taken */
+ extern "C" int colo_battle_track(GSvec* t, GSvec* a, GSvec* b, f32 fov);
+-static u8 colo_view_refused;
+ static inline void DoTracked(GSvec* t, GSvec* a, GSvec* b, f32 fov) {
+     f32 r;
+     if (!colo_battle_track(t, a, b, fov)) {
+@@ -700,6 +721,7 @@
+     f32 lowA, highA, lowB, highB;
+     static u8 old_pos_pattern[2] = {12, 12};
+     ModelSequence* won = colo_closing_view(1);
++    ModelSequence* one = 0;
+ 
+     isTrainer = (u8)fightFloor_GetTrainer(0) != 0;
+     nonTrainerActive = fightPokemonGetNonTrainerPokemonIsActiveFlag();
+@@ -709,6 +731,11 @@
+     }
+     if (won != 0) {
+         seq = won;   /* port: the last view of a battle */
++    } else if (colo_mega_pattern < 0 && !colo_wide) {
++        one = colo_wait_one(seq, colo_view_refused);
++        if (one != 0) {
++            seq = one;
++        }
+     }
+     if (!wazaSequenceSysIsValidSequence(seq) || seq->m_visible == 0) {
+         seq = 0;
+@@ -728,7 +755,7 @@
+     if (colo_mega_pattern >= 0) {
+         pattern = (u8)colo_mega_pattern;
+         again = false;
+-    } else if (won != 0 && seq != 0 && seq->hasParent != 0) {
++    } else if (one != 0 ? seq != 0 : won != 0 && seq != 0 && seq->hasParent != 0) {
+         pattern = (u8)(10 + ((u16)HSD_Rand() & 1));
+         again = false;
+     }
+@@ -756,7 +783,7 @@
+     colo_battle_shot(0, -1.0f, 0);
+     if (pattern < 5) {
+         colo_field_shot(false);
+-    } else if (pattern >= 10 && seq != 0 && seq->hasParent != 0) {
++    } else if (pattern >= 10 && seq != 0 && (seq->hasParent != 0 || one != 0)) {
+         colo_battle_shot(seq->model, 0.0f, 0);
+         if (won != 0) {
+             colo_battle_shot_won();
+@@ -769,6 +796,11 @@
+             break;
+         case 2:
+             flags = 1;
++            break;
++        case 0:
++            if (one != 0) {
++                flags = 1;   /* port: nobody before him: from the front */
++            }
+             break;
+         }
+     }
+@@ -946,6 +978,13 @@
+         hsq *= height;
+         _wazaSequenceCameraGetFOVRange(&params, &lowA, &highA, WazaSqrtf(GC_FUSED(dist1, dist1) + hsq));
+         _wazaSequenceCameraGetFOVRange(&params, &lowB, &highB, WazaSqrtf(GC_FUSED(dist2, dist2) + hsq));
++        /* Port: one alone while the players choose is a third to two thirds of the picture's height, not a quarter */
++        if (won == 0 && colo_mega_pattern < 0 && colo_wait_views()) {
++            lowA = Lerp(lowA, highA, 0.12f);
++            lowB = Lerp(lowB, highB, 0.12f);
++            highA = Lerp(lowA, highA, 0.35f);
++            highB = Lerp(lowB, highB, 0.35f);
++        }
+     }
+     switch ((u8)((u16)HSD_Rand() % 3)) {
+     case 1:

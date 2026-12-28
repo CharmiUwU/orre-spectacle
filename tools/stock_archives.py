@@ -9,9 +9,9 @@ from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tools.common import ROOT,require,seal,verify
-from spectacle import HD,STOCK,LATER
+from spectacle import HD,STOCK,LATER,VERSION
 
-FILES=('Create Packs.command','stock.py','spectacle.py','tools/common.py','tools/textures.py',
+FILES=('Create Packs.command','stock.py','spectacle.py','tools/common.py','tools/stages.py','tools/textures.py',
        'tools/stock/ORRE-LICENSE','builders/stock/build.py','builders/stock/numbers.json',
        'builders/stock/pokemon.cjs','tests/check_pokemon.cjs')
 LABELS={'stock':'all 148 fixed forms','stock-ash':'Ash-Greninja','stock-mega':'50 Mega and Primal forms',
@@ -70,7 +70,7 @@ def package(dest):
                         'Review '+name+' for sensitive material')
             body['SHA256SUMS']=''.join(hashlib.sha256(blob).hexdigest()+'  '+key+'\n'
                                       for key,blob in sorted(body.items())).encode()
-            base='Orre-11g-'+spec+'-preview'
+            base=f'Orre-{VERSION}-{spec}-preview'
             path=folder/(base+'.zip')
             with ZipFile(path,'x') as archive:
                 for key,blob in sorted(body.items()):

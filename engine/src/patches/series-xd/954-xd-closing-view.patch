@@ -1,0 +1,66 @@
+# port: the last view of a battle. The game ends on one of its waiting views, whichever comes: of 65 battles a third ended on the loser, or on a back, a leg
+# or a dot in the middle of the field. Once the battle is decided it is one of the two that show one alone (10 and 11): a Pokemon of the winner's that still
+# stands, with the winner beside it (host/xd/battleview.inc: colo_closing_view, colo_battle_shot_won). In the story, and where he has nobody left on
+# the field, it stays the game's own. COLO_CAMERA_17=0: as before.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -421,6 +421,10 @@
+ /* Port: a shot that begins while a script has the camera (the message of the next move over the end of this one) was lost but
+  * for its lens, a wrong one on the script's last view. It begins again when the script gives the camera back */
+ extern "C" void battleCameraStartWaza(WazaSequence* waza);
++/* Port: once a battle is decided: one of the winner's Pokemon that still stand, 0 if none does (host/xd/battleview.inc). begins: its last view begins now; else 0
++ * too once it has. And that the winner himself is to be in that view */
++extern "C" ModelSequence* colo_closing_view(int begins);
++extern "C" void colo_battle_shot_won(void);
+ static WazaSequence* colo_late_shot;
+ static bool colo_late_check;
+ /* Port: a shot that waited for a script has begun (host/battlespeed.c): the picture of this tick still has the eye of the one before */
+@@ -465,6 +469,10 @@
+         }
+         break;
+     case 1:
++        if (colo_closing_view(0) != 0) {   /* port: decided while a waiting view is on */
++            _battleCameraStartRandom(0);
++            break;
++        }
+         if (!(u8)cameraMoveEndCheckSpecial(0)) {
+             ClearCameraState();
+             switch (g_mode) {
+@@ -677,6 +685,7 @@
+     f32 lo;
+     f32 lowA, highA, lowB, highB;
+     static u8 old_pos_pattern[2] = {12, 12};
++    ModelSequence* won = colo_closing_view(1);
+ 
+     isTrainer = (u8)fightFloor_GetTrainer(0) != 0;
+     nonTrainerActive = fightPokemonGetNonTrainerPokemonIsActiveFlag();
+@@ -684,6 +693,9 @@
+     if (!g_enable_battle_camera) {
+         return;
+     }
++    if (won != 0) {
++        seq = won;   /* port: the last view of a battle */
++    }
+     if (!wazaSequenceSysIsValidSequence(seq) || seq->m_visible == 0) {
+         seq = 0;
+     }
+@@ -702,6 +714,9 @@
+     if (colo_mega_pattern >= 0) {
+         pattern = (u8)colo_mega_pattern;
+         again = false;
++    } else if (won != 0 && seq != 0 && seq->hasParent != 0) {
++        pattern = (u8)(10 + ((u16)HSD_Rand() & 1));
++        again = false;
+     }
+     while (again) {
+         bool noParent = (seq == 0 || seq->hasParent == 0);
+@@ -729,6 +744,9 @@
+         colo_field_shot(false);
+     } else if (pattern >= 10 && seq != 0 && seq->hasParent != 0) {
+         colo_battle_shot(seq->model, 0.0f, 0);
++        if (won != 0) {
++            colo_battle_shot_won();
++        }
+     }
+     if (seq != 0 && seq->hasParent == 0) {
+         switch (battleGridGetNumPokemonsForTrainer(seq)) {

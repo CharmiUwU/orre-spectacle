@@ -1,6 +1,54 @@
-![Orre Spectacle 11g · Pokémon XD mods for Orre Launcher](docs/orre-spectacle.svg)
+![Orre Spectacle 11n · Pokémon XD mods for Orre Launcher](docs/orre-spectacle.svg)
 
 # Orre Spectacle
+
+## Spectacle 11n for XD
+
+**Every Pokémon now has the model, the motions and the pictures of its newest game.** Legends Z-A comes first, then Scarlet, Legends Arceus, Sword and Ultra Sun. Attacks play from the source games' own scripts, with their cameras, lights, sounds and timing. Everything is converted on your Mac from your own games.
+
+| | In 11n |
+|---|---|
+| **Models** | 1,025 species and 497 forms, females and Mega Evolutions, each also in shiny colours |
+| **Motions** | Each model's own: waiting, two physical and two special attacks, the rush of Legends Z-A, being hit, fainting, roaring, blinking, sleeping with closed eyes |
+| **Aim** | Attacker and target turn to each other, also across the field in a double battle. A body strikes with the motion that goes straight at its target |
+| **Moves 1 to 354** | 301 play as in Sword, 44 as in Ultra Sun and 2 as in Scarlet. Five keep XD's own animation. They used to be the animations of 2005 |
+| **Later moves, Max and G-Max Moves, Z-Moves** | Drawn with the source games' own materials, places and order. Shots leave the mouth, hand or horn of each model, and their trails stay with them |
+| **Double battles** | The scripts' own versions for four Pokémon. Every target gets its own view and recoils while its bar falls |
+| **Status, stats, weather, items** | Sword's effects for 62 events in place of the old ones |
+| **Substitute** | Scarlet's doll and scenes. The Pokémon comes out from behind it for its own attacks |
+| **Battle views** | The camera no longer bobs with a flying Pokémon and circles slowly while the players choose. Trainers stand behind their Pokémon. A giant fits in the picture and no longer hides the attacks beside it |
+| **Trainers** | Optional: Red, Blue, Cynthia, N and the other trainers of Pokémon Masters EX in 1,009 looks, from your own models. Their fingers, eyes and mouths move. [How to add them](docs/INSTALL.md#trainers-of-pokémon-masters-ex) |
+| **Pictures** | Portraits drawn from the new models, four times sharper |
+
+[**What changed since 11g**](docs/WHATS-NEW.md) · The full build includes **59 offline exhibitions**, **97 venues** and a separate save for the XD campaign.
+
+**Requires the [original Orre Launcher](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), an Apple silicon Mac with Metal and your own games.** Extract a ZIP and build locally, then launch XD from Orre. No extra launcher or battle server is required.
+
+[**Download full gameplay**](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-game-source-preview.zip)　·　[**Installation with screenshots**](docs/INSTALL.md)　·　[All 26 installers](#downloads)　·　[Checksums](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/SHA256SUMS)
+
+| G-Max Gengar · Hammerlocke Stadium | Surf · Lumiose City |
+|:---:|:---:|
+| ![Gigantamax Gengar opens its mouth under the red Dynamax clouds of Hammerlocke Stadium](docs/screenshots/Battle-Gengar.jpg) | ![Greninja rides a tall wave between the houses of Lumiose City](docs/screenshots/Battle-Surf.jpg) |
+
+| Mega Golurk · Fenced Battle Court | Thunderbolt · Fenced Battle Court |
+|:---:|:---:|
+| ![Mega Golurk stands on the Fenced Battle Court right after its Mega Evolution](docs/screenshots/Battle-Golurk.jpg) | ![Raichu gathers a bright yellow charge as lightning shoots out in all directions](docs/screenshots/Battle-Thunderbolt.jpg) |
+
+| Searing Sunraze Smash · Solgaleo | G-Max Centiferno · Hulbury Stadium |
+|:---:|:---:|
+| ![Solgaleo stands in flames under a blue sky before its Z-Move](docs/screenshots/Battle-Sunraze.jpg) | ![A column of burning rock and fire rises from the court of Hulbury Stadium](docs/screenshots/Battle-Centiferno.jpg) |
+
+With the optional trainers of Pokémon Masters EX:
+
+| Red · Catastropika | Gloria · Dynamax |
+|:---:|:---:|
+| ![Red lifts Pikachu among golden sparks before Catastropika](docs/screenshots/Trainers-Red.jpg) | ![Gloria calls out and raises the grown Dynamax Ball under a blue sky](docs/screenshots/Trainers-Gloria.jpg) |
+
+| Blue · Extreme Evoboost | Leon · Dynamax |
+|:---:|:---:|
+| ![Blue crosses his arms in front of a yellow blaze of Z-Power](docs/screenshots/Trainers-Blue.jpg) | ![Leon shouts and holds the grown Dynamax Ball in his hand](docs/screenshots/Trainers-Leon.jpg) |
+
+Coming from 11g? [Build 11n beside it](docs/INSTALL.md#coming-from-11g). It has its own folder, branch and card. The Pokédex and texture kits only have a new name.
 
 ## Shadow Stones • Spectacle Edition
 
@@ -24,7 +72,7 @@
 
 *Gameplay captured in controlled Colosseum and XD battles. The test teams demonstrate the animations. [Browse the stadiums and test results](docs/COLOSSEUM.md).*
 
-**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full 11g kit once, run the campaign builder with the same input file, then select **Game source** and the `shadow-stones` branch. Each story uses its own private card.
+**Requires [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), Apple silicon macOS with Metal and [your own games](docs/GAME.md#prepare-local-files).** Build the full **11g Preview 2** kit once (the campaigns are not made for 11n yet), run the campaign builder with the same input file, then select **Game source** and the `shadow-stones` branch. Each story uses its own private card.
 
 **[Upgrading from a previous preview](story-engine/README.md#upgrading-from-an-earlier-preview)** · Reuse your full 11g Preview 2 kit and your original game files. Build the new campaign ZIP in a separate folder. Point Orre at the new game repository and choose **Update game**. Back up both cards first.
 
@@ -36,7 +84,7 @@ Both adventures include **53 stadiums**, **514 animations for 494 ordinary moves
 
 ## Shadow Stones • Stock Story editor edition
 
-This smaller version uses the original game’s Mega Evolution animation. **[Shadow Stones for Colosseum and XD](campaign/README.md)** brings later-generation teams and 21 Shadow Pokémon holding Mega Stones to the original Orre Launcher. Recurring trainers now raise their partners through the story, and an offline guide reveals one snag at a time. [Download the two-campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) and import its files with **Story editor**. Use the stock game source and a fresh save for these campaigns. The 11g gameplay build below runs separately.
+This smaller version uses the original game’s Mega Evolution animation. **[Shadow Stones for Colosseum and XD](campaign/README.md)** brings later-generation teams and 21 Shadow Pokémon holding Mega Stones to the original Orre Launcher. Recurring trainers now raise their partners through the story, and an offline guide reveals one snag at a time. [Download the two-campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) and import its files with **Story editor**. Use the stock game source and a fresh save for these campaigns. The 11n gameplay build runs separately.
 
 | Colosseum · Willie's new partner | XD · Lovrina's Mega Audino |
 |:---:|:---:|
@@ -55,45 +103,31 @@ These screenshots come from a test with Master Balls and a high-level party. We 
 
 </details>
 
-## Spectacle 11g for XD
-
-Watch Tapu Koko unleash **Guardian of Alola** in the Battle Royal Dome, take a Gigantamax battle to Wyndon Stadium, or hear your own theme kick in as Greninja transforms. The full build includes **59 offline exhibitions**, **97 venues** and a separate save for the XD campaign.
-
-**Requires the [original Orre Launcher](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1), an Apple silicon Mac with Metal and your own games.** Extract a ZIP and build locally, then launch XD from Orre. No extra launcher or battle server is required.
-
-[**Download full gameplay**](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip)　·　[**Installation with screenshots**](docs/INSTALL.md)　·　[All 25 installers](#downloads)　·　[Checksums](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/SHA256SUMS)
-
-| Guardian of Alola | Battle Bond |
-|:---:|:---:|
-| ![Light bursts from Tapu Koko as it takes control of its golden guardian](docs/screenshots/Battle-Guardian.jpg) | ![Ash-Greninja lands in Hulbury Stadium just after transforming](docs/screenshots/Battle-Bond.jpg) |
-
-**Preview 2** fixes installation of the Scarlet and Battle Revolution stadiums. If the first release stopped at `Venues failed checks`, [pick up from the corrected ZIP](docs/INSTALL.md). The Pokédex and texture kits are unchanged.
-
 ## Pick your install
 
 | What you want | Get this ZIP | Where it goes |
 |---|---|---|
 | Play both stories with the new Mega animation, Z-Moves, Dynamax and Battle Bond | [Spectacle Edition and prerequisites](story-engine/README.md) | Game source for each game → `shadow-stones` |
 | Play both campaigns with new opponents and catchable Shadow stone holders | [Shadow Stones](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) | [Stock Story editor](campaign/README.md) |
-| Watch staged battles with transformations, new moves and stadiums | [Complete gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) or [individual features](#gameplay) | [XD → Game source](docs/INSTALL.md#gameplay) |
-| Choose Pokémon that **start** in a special form under the usual battle rules | [All 514 entries](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-full-preview.zip) or [smaller sets](#pokédex) | [Pokédex → Open Pokémon packs folder](docs/INSTALL.md#pokédex-packs) |
-| Load your existing 4× textures | [All three sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-hd-preview.zip) or [a single set](#textures) | [Graphics → Custom textures](docs/INSTALL.md#texture-packs) |
+| Watch staged battles with transformations, new moves and stadiums | [Complete gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-game-source-preview.zip) or [individual features](#gameplay) | [XD → Game source](docs/INSTALL.md#gameplay) |
+| Choose Pokémon that **start** in a special form under the usual battle rules | [All 514 entries](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-full-preview.zip) or [smaller sets](#pokédex) | [Pokédex → Open Pokémon packs folder](docs/INSTALL.md#pokédex-packs) |
+| Load your existing 4× textures | [All three sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-hd-preview.zip) or [a single set](#textures) | [Graphics → Custom textures](docs/INSTALL.md#texture-packs) |
 
-**For the full 11g exhibition set, choose the gameplay ZIP alone.** It includes its own roster. If you only want to try a stock pack, [Ash-Greninja](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-ash-preview.zip) needs just US Colosseum and a decrypted Ultra Sun image to build. Set up XD as well to use it there.
+**For the full 11n exhibition set, choose the gameplay ZIP alone.** It includes its own roster. If you only want to try a stock pack, [Ash-Greninja](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-ash-preview.zip) needs just US Colosseum and a decrypted Ultra Sun image to build. Set up XD as well to use it there.
 
 ## From download to first battle
 
 1. **Check your files first.** Every gameplay preset needs US XD and Colosseum discs, Ultra Sun, PAL Battle Revolution, Legends Arceus, and separate base and updated game folders for Sword, Scarlet and Legends Z-A. Full gameplay and stadiums also use 11 Battle Revolution stage archives. [See the exact input list](docs/INSTALL.md#input-checklist).
 2. **Set up XD** in [Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). The Mac download is named **Colosseum Launcher**. Back up your saves, check that XD runs and close the game.
-3. **Build locally.** Verify and extract the [gameplay ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip). Follow the [Terminal commands](docs/INSTALL.md#3-prepare-your-tools-and-game-paths) to install the tools, enter your paths and run `plan`, `build` and `verify`. The first build needs internet access. Ours took a little over two hours and used about 13 GiB for the output and cache alone.
-4. **Connect Orre.** In XD settings, search for **Game source**. Save your old settings, then enter the generated local path ending in `Spectacle/Orre-11g.git` and the branch `spectacle-11g`. Leave both Decomp fields empty. Select **Use this source**, then search for **Update game** in Settings and click it.
+3. **Build locally.** Verify and extract the [gameplay ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-game-source-preview.zip). Follow the [Terminal commands](docs/INSTALL.md#3-prepare-your-tools-and-game-paths) to install the tools, enter your paths and run `plan`, `build` and `verify`. The first build needs internet access. Ours took about five hours on a very busy Mac and used about 42 GB for the output and cache alone. [You can stop it and go on later](docs/INSTALL.md#4-build-and-verify).
+4. **Connect Orre.** In XD settings, search for **Game source**. Save your old settings, then enter the generated local path ending in `Spectacle/Orre-11n.git` and the branch `spectacle-11n`. Leave both Decomp fields empty. Select **Use this source**, then search for **Update game** in Settings and click it.
 5. **Play.** Select an opening battle and a venue. Click **Watch battle** for a continuous exhibition or **Play XD** for the campaign. Restart XD to change the opening choice.
 
 | Orre Launcher · Game source | Spectacle · Opening battle |
 |---|---|
-| ![Orre Game source with an example local repository and the spectacle-11g branch](docs/screenshots/Orre-Game-source.jpg) | ![Picker for the opening battle and stadium, including the venue preview](docs/screenshots/Picker.png) |
+| ![Orre Game source with the path of a local repository and a branch, filled in for the edition before this one](docs/screenshots/Orre-Game-source.jpg) | ![Picker for the opening battle and stadium, including the venue preview](docs/screenshots/Picker.png) |
 
-Replace the sample Game source path with **your own generated path**. Keep the entire output folder together. The GitHub repository contains the installer scripts. The local repository points Orre to your converted data.
+Type **your own generated path** and the branch `spectacle-11n` there. Keep the entire output folder together. The GitHub repository contains the installer scripts. The local repository points Orre to your converted data.
 
 ## Three battles to try
 
@@ -113,7 +147,7 @@ These shows play automatically. Choose **Play XD** for the regular campaign. The
 
 ## Downloads
 
-All 25 installers are on the [11g Preview 2 release](https://github.com/CharmiUwU/orre-spectacle/releases/tag/11g-preview.2). Choose a named ZIP to get its preset. Compare the ZIP with [SHA256SUMS](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/SHA256SUMS) before running it. Keep your ROMs, converted files and music on your Mac.
+All 26 installers are on the [11n Preview 1 release](https://github.com/CharmiUwU/orre-spectacle/releases/tag/11n-preview.1). Choose a named ZIP to get its preset. Compare the ZIP with [SHA256SUMS](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/SHA256SUMS) before running it. Keep your ROMs, converted files and music on your Mac.
 
 ### Gameplay
 
@@ -121,19 +155,20 @@ Choose one preset. To mix features, use a single build with `--packs 03,04` on b
 
 | Download | What it adds |
 |---|---|
-| [All gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) | All ten components in one build |
-| [00 · Game source](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-00-engine-preview.zip) | Exhibition picker, searchable catalog and separate save directory |
-| [01 · Roster](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-01-roster-preview.zip) | Expanded species, forms and size settings |
-| [02 · Shared effects](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-02-effects-preview.zip) | Cameras, models, particles and sound library |
-| [03 · Stadiums](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-03-stadiums-preview.zip) | 53 new arenas alongside 44 XD venues, with previews and rotation |
-| [04 · Z-Moves](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-04-z-moves-preview.zip) | Z-Power, 52 attack variants and 34 trainer dances |
-| [05 · Dynamax and Gigantamax](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-05-dynamax-preview.zip) | Transformations, entrances and 52 Max move keys |
-| [06 · Regular moves](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-06-moves-preview.zip) | 514 animations for 494 moves |
-| [07 · Mega and Primal](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-07-mega-preview.zip) | Mega Evolution and Primal Reversion |
-| [08 · Battle Bond](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-08-battle-bond-preview.zip) | Ash-Greninja and optional music until switch, faint or battle end |
-| [09 · Item icons](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-09-items-preview.zip) | 737 item pictures |
+| [All gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-game-source-preview.zip) | All components in one build |
+| [00 · Game source](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-00-engine-preview.zip) | Exhibition picker, searchable catalog and separate save directory |
+| [01 · Roster](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-01-roster-preview.zip) | Expanded species, forms and size settings |
+| [02 · Shared effects](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-02-effects-preview.zip) | Cameras, models, particles and sound library |
+| [03 · Stadiums](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-03-stadiums-preview.zip) | 53 new arenas alongside 44 XD venues, with previews and rotation |
+| [04 · Z-Moves](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-04-z-moves-preview.zip) | Z-Power, 52 attack variants and 34 trainer dances |
+| [05 · Dynamax and Gigantamax](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-05-dynamax-preview.zip) | Transformations, entrances and 52 Max move keys |
+| [06 · Regular moves](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-06-moves-preview.zip) | 907 animations for 849 moves |
+| [07 · Mega and Primal](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-07-mega-preview.zip) | Mega Evolution and Primal Reversion |
+| [08 · Battle Bond](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-08-battle-bond-preview.zip) | Ash-Greninja and optional music until switch, faint or battle end |
+| [09 · Item icons](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-09-items-preview.zip) | 737 item pictures |
+| [10 · Trainers](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-10-trainers-preview.zip) | Trainers of Pokémon Masters EX for the exhibitions, from [your own models](docs/INSTALL.md#trainers-of-pokémon-masters-ex) |
 
-The builder always pairs 00 and 01 and adds 02 automatically for 04, 05 and 06. Selecting Z-Moves without Dynamax or regular moves uses a smaller effects library. The shared library alone leaves these battle features off.
+The builder always pairs 00 and 01 and adds 02 automatically for 04, 05 and 06. The shared library alone leaves these battle features off. Every preset converts the whole library once, so a small one takes about as long as the complete kit.
 
 ### Pokédex
 
@@ -141,16 +176,16 @@ The builder always pairs 00 and 01 and adds 02 automatically for 04, 05 and 06. 
 
 | Download | Entries | Additional input |
 |---|---:|---|
-| [All eight Pokédex sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-full-preview.zip) | 514 | All game inputs in the Pokédex rows below |
-| [All four Ultra Sun sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-preview.zip) | 148 | Decrypted Ultra Sun |
-| [Ash-Greninja](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-ash-preview.zip) | 1 | Decrypted Ultra Sun |
-| [Special forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-special-preview.zip) | 6 | Decrypted Ultra Sun |
-| [Regional forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-regional-preview.zip) | 91 | Decrypted Ultra Sun |
-| [Mega and Primal](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-mega-preview.zip) | 50 | Decrypted Ultra Sun |
-| [Generations 8 and 9](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-later-preview.zip) | 218 | Base Sword, base and updated Scarlet |
-| [Later alternate forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-variants-preview.zip) | 66 | Base Sword, base and updated Scarlet |
-| [G-Max forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-max-preview.zip) | 33 | Updated Sword |
-| [Z-A Mega forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-stock-za-preview.zip) | 49 | Base and updated Legends Z-A |
+| [All eight Pokédex sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-full-preview.zip) | 514 | All game inputs in the Pokédex rows below |
+| [All four Ultra Sun sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-preview.zip) | 148 | Decrypted Ultra Sun |
+| [Ash-Greninja](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-ash-preview.zip) | 1 | Decrypted Ultra Sun |
+| [Special forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-special-preview.zip) | 6 | Decrypted Ultra Sun |
+| [Regional forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-regional-preview.zip) | 91 | Decrypted Ultra Sun |
+| [Mega and Primal](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-mega-preview.zip) | 50 | Decrypted Ultra Sun |
+| [Generations 8 and 9](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-later-preview.zip) | 218 | Base Sword, base and updated Scarlet |
+| [Later alternate forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-variants-preview.zip) | 66 | Base Sword, base and updated Scarlet |
+| [G-Max forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-max-preview.zip) | 33 | Updated Sword |
+| [Z-A Mega forms](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-za-preview.zip) | 49 | Base and updated Legends Z-A |
 
 The full set uses Z-A models for Sceptile, Swampert and Rayquaza. The four-set bundle uses Ultra Sun models. Mega Malamar uses a smaller model to fit Orre’s 8 MiB limit. For extra cries, the full set accepts `--with-cries` with Legends Arceus and `vgmstream-cli`.
 
@@ -160,22 +195,36 @@ The full set uses Z-A models for Sceptile, Swampert and Rayquaza. The four-set b
 
 | Download | PNGs | Input folder |
 |---|---:|---|
-| [All three 4× texture sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-hd-preview.zip) | 22,580 | All three folders below |
-| [XD textures](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-hd-xd-preview.zip) | 12,029 | `xd-upscale-4x` |
-| [Battle Revolution textures](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-hd-pbr-preview.zip) | 4,964 | `pbr-upscale-4x` |
-| [Ultra Sun textures](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-hd-usum-preview.zip) | 5,587 | `usum-upscale-4x` |
+| [All three 4× texture sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-hd-preview.zip) | 22,580 | All three folders below |
+| [XD textures](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-hd-xd-preview.zip) | 12,029 | `xd-upscale-4x` |
+| [Battle Revolution textures](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-hd-pbr-preview.zip) | 4,964 | `pbr-upscale-4x` |
+| [Ultra Sun textures](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-hd-usum-preview.zip) | 5,587 | `usum-upscale-4x` |
 
 ## Saves and removal
 
 - **Shadow Stones • Spectacle Edition** saves in `~/.orre-shadow-stones-colosseum` and `~/.orre-shadow-stones-xd`. Back up these cards separately. [Restore the stock source for each game](story-engine/README.md#return-to-the-stock-game).
 
-- **Gameplay** uses a separate campaign card in `~/.orre-spectacle-11g`. Exhibitions never save. Return to the standard game before using Orre’s normal card editor, trades or online features.
+- **Gameplay** uses a separate campaign card in `~/.orre-spectacle-11n`. Exhibitions never save. Return to the standard game before using Orre’s normal card editor, trades or online features.
 - **Switch back** by closing XD, [restoring your previous source](docs/INSTALL.md#return-to-stock-xd) and rebuilding. Confirm your usual saves are available before removing anything.
 - **Stock packs** can be removed by moving the folders you added out of their destinations and reloading. Keep a compatible backup from before installing them.
 
 ## What’s been tested
 
 **Shadow Stones • Spectacle Edition** was tested with Orre 0.7.1’s game source resolver and macOS build script. Both game sources compiled and resolved back to stock. Colosseum checks covered all 53 stadiums and representative battles with special and ordinary moves. XD ran a Gigantamax encounter in Hulbury Stadium. [See the test coverage and limitations](docs/COLOSSEUM.md#what-we-tested). Complete playthroughs are still pending.
+
+**11n exhibition edition**
+
+The complete edition was converted from an empty cache on an Apple M4 Max with macOS 27.3.1 and built from its final ZIP. The converted files were compared with the private build that we play. Orre 0.7.1's own scripts accepted the generated repository and compiled XD from it.
+
+| Check | Result |
+|---|---|
+| Gameplay | 1,464 verified files, 97 venue previews and 5,723 battle and venue combinations checked by the routing test |
+| Exhibitions | All 59 shows played to their end offscreen, each with every effect it is listed for |
+| Trainers | 38 trainers converted. Two different ones came on in each of the 59 exhibition battles and no file was missing or damaged |
+| Battle Bond | The theme started at transformation and stopped on switch, faint and battle end in the recorded mix |
+| Pokédex and HD textures | Converted again with unchanged converters and compared with 11g's packs |
+
+One Mac has tested 11n so far, and we ran the launcher's scripts from Terminal. A whole campaign is still to be played. See the [test methods and limits](docs/SOURCES.md#tests-of-11n).
 
 **11g exhibition edition and stock packs**
 
@@ -188,7 +237,7 @@ We installed the [official Mac release of Orre 0.7.1](https://github.com/chasem-
 | HD textures | 22,580 files, 22,429 replacements indexed by XD |
 | Battle Bond | The theme started at transformation and stopped on switch, faint and battle end in the recorded mix |
 
-Across builds, all 59 shows finished in offscreen tests. We replayed seven shows on this install with an automated selector. We tested the native picker separately. Most regular moves have data checks only. See the [test methods and limits](docs/SOURCES.md#fresh-download-test).
+Across builds, all 59 shows finished in offscreen tests. We replayed seven shows on this install with an automated selector. We tested the native picker separately. Most regular moves had data checks only. See the [test methods and limits](docs/SOURCES.md#tests-of-the-earlier-editions).
 
 [Install help and troubleshooting](docs/INSTALL.md#troubleshooting) · [Verification details and source revisions](docs/SOURCES.md)
 

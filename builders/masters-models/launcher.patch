@@ -1,0 +1,90 @@
+--- a/hero-retarget.js
++++ b/hero-retarget.js
+@@ -317,2 +317,3 @@
+ 
+-module.exports = { matchJoints, retarget, limbs, skeletonOf, eulerOf, jointLocal };
++module.exports = { matchJoints, retarget, limbs, skeletonOf, eulerOf, jointLocal,
++  worlds, restValues, restVertices, rotationOf, mul3, transpose3, apply3, turnBetween };
+--- a/hsd-model.js
++++ b/hsd-model.js
+@@ -410,2 +410,4 @@
+     materials[index] ||= readMaterial(dat, at, textures, cache);
++    const { pe } = materials[index];
++    if (pe && pe.blendType === 1 && pe.srcFactor === 0 && pe.dstFactor === 1) return;   // drawn for its depth alone (model-import.js), nothing of it is seen
+     for (let pobj = dat.pointer(dobj + 0x0c); pobj; pobj = dat.pointer(pobj + 4)) {
+--- a/model-import.js
++++ b/model-import.js
+@@ -14,3 +14,4 @@
+ //     of two, CMPR (the GameCube's compressed format) when opaque, RGB5A3 when it has alpha. A cut-out (MASK) material
+-//     is drawn translucent with depth, as the game draws a translucent texture's clear parts away; a BLEND one without.
++//     is drawn translucent with depth, as the game draws a translucent texture's clear parts away; a BLEND one without,
++//     and then once more with its depth alone.
+ //   - animations: each sampled at 30 frames a second, as the game plays its clips, then keyed as linear keys
+@@ -22,2 +23,3 @@
+ 
++const { createHash } = require('node:crypto');
+ const { eulerOf, limbs, skeletonOf } = require('./hero-retarget');
+@@ -39,2 +41,5 @@
+ const RENDER_OPAQUE = 0x2015, RENDER_XLU = 0x40000000, RENDER_NO_ZUPDATE = 0x20000000;
++// PEDesc of what is drawn for its depth alone: flags (colour, depth test, depth update), alpha limits, target alpha, blending (nothing of the
++// new colour, all of the old one), depth less or equal, alpha above the limits
++const DEPTH_ALONE = [0x31, 8, 8, 0, 1, 0, 1, 15, 3, 4, 0, 4];
+ // TObj flags: UV coordinates on the diffuse light map, the colour modulated; and the alpha too
+@@ -255,3 +260,3 @@
+ 
+-// Each material's texture: { data, width, height, format, wrapS, wrapT, alpha, doubleSided }
++// Each material's texture: { data, width, height, format, wrapS, wrapT, alphaMode, clear, doubleSided }
+ function readMaterials(gltf, used, decodeImage, warnings) {
+@@ -280,3 +285,3 @@
+     const rgba = Uint8Array.from(resize(image, width, height));
+-    for (let i = 0; i < rgba.length; i += 4) for (let k = 0; k < 4; k++) rgba[i + k] = Math.round(rgba[i + k] * factor[k]);
++    for (let i = 0; i < rgba.length; i += 4) for (let k = 0; k < (alphaMode === 'BLEND' ? 3 : 4); k++) rgba[i + k] = Math.round(rgba[i + k] * factor[k]);
+     if (alphaMode === 'MASK') {
+@@ -285,5 +290,9 @@
+     }
++    // How clear a glass is as a whole stands in its material, as a number: a texture has only eight steps for it, and a lens of 0.9 would be solid.
++    // What the texture itself has is rounded to those steps here, for the encoder cuts it off.
++    const clear = alphaMode === 'BLEND' ? factor[3] : 1;
++    if (alphaMode === 'BLEND') for (let i = 3; i < rgba.length; i += 4) { const step = Math.round(rgba[i] / 255 * 7); rgba[i] = step === 7 ? 255 : step << 5; }
+     out.set(m, { data: alpha ? encodeRgb5a3(rgba, width, height) : encodeCmpr(rgba, width, height), width, height,
+       format: alpha ? GX_RGB5A3 : GX_CMPR, wrapS: WRAP[sampler.wrapS] ?? GX_REPEAT, wrapT: WRAP[sampler.wrapT] ?? GX_REPEAT,
+-      alphaMode, doubleSided: Boolean(material.doubleSided), name: material.name || `material ${m}` });
++      alphaMode, clear, doubleSided: Boolean(material.doubleSided), name: material.name || `material ${m}` });
+   }
+@@ -590,3 +599,4 @@
+   for (const [m, texture] of materials) {
+-    const key = `${texture.format}:${texture.width}:${texture.height}:${texture.data.length}:${texture.data.subarray(0, 64).toString('hex')}`;
++    // (by all of its data: a face and a dress that begin with the same colour are two pictures)
++    const key = `${texture.format}:${texture.width}:${texture.height}:${createHash('md5').update(texture.data).digest('hex')}`;
+     if (!images.has(key)) {
+@@ -605,3 +615,3 @@
+     const colors = w.alloc(0x14);
+-    w.u32(colors, 0x808080ff); w.u32(colors + 4, 0xffffffff); w.u32(colors + 8, 0x000000ff); w.f32(colors + 0x0c, 1); w.f32(colors + 0x10, 50);
++    w.u32(colors, 0x808080ff); w.u32(colors + 4, 0xffffffff); w.u32(colors + 8, 0x000000ff); w.f32(colors + 0x0c, texture.clear); w.f32(colors + 0x10, 50);
+     const mobj = w.alloc(0x18);
+@@ -616,3 +626,3 @@
+   let previousDobj = 0, triangleCount = 0, meshCount = 0;
+-  const byMaterial = new Map();
++  const byMaterial = new Map(), seeThrough = [];
+   for (const t of mesh.triangles) { if (!byMaterial.has(t[3])) byMaterial.set(t[3], []); byMaterial.get(t[3]).push(t); }
+@@ -661,3 +671,20 @@
+     previousDobj = dobj;
++    if (materials.get(m).alphaMode === 'BLEND') seeThrough.push([mobjs.get(m), firstPobj]);
+   }
++  // Glass and veils hide nothing while they are drawn, so all their layers are seen. But the game draws its effects after all models, and a light
++  // behind a cape would be drawn over it. So their depth is written afterwards, by the same meshes once more. These stand at the end of the list,
++  // where they change no other display object's number, and behind them one without a mesh, drawn as glass is: what the game draws next finds the
++  // settings it would have found without them.
++  const append = (mobj, pobj, pe) => {
++    const own = w.alloc(0x18), dobj = w.alloc(0x10);
++    w.u32(own + 4, RENDER_OPAQUE | RENDER_XLU | RENDER_NO_ZUPDATE);
++    w.pointer(own + 8, w.data.readUInt32BE(mobj + 8)); w.pointer(own + 0x0c, w.data.readUInt32BE(mobj + 0x0c)); if (pe) w.pointer(own + 0x14, pe);
++    w.pointer(dobj + 8, own); if (pobj) w.pointer(dobj + 0x0c, pobj); w.pointer(previousDobj + 4, dobj);
++    previousDobj = dobj;
++  };
++  if (seeThrough.length) {
++    const pe = w.put(Buffer.from(DEPTH_ALONE), 4);
++    for (const [mobj, pobj] of seeThrough) append(mobj, pobj, pe);
++    append(seeThrough[0][0], 0, 0);
++  }
+ 

@@ -11,10 +11,9 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tools.common import ROOT, require, seal, verify
 from tools.stock_archives import PRIVATE
-from spectacle import resolve, missing_recipes, MODULES
+from spectacle import resolve, missing_recipes, MODULES, VERSION
 
-BASE='Orre-11g-game-source-preview'
-SUFFIXES={'.py','.c','.cc','.cpp','.h','.inc','.m','.cjs','.patch','.html','.json','.md'}
+SUFFIXES={'.py','.c','.cc','.cpp','.h','.inc','.m','.js','.cjs','.patch','.html','.json','.md','.txt'}
 KITS={'all':('game-source','Complete gameplay edition'),
       '00':('00-engine','XD game source and exhibition picker'),
       '01':('01-roster','Expanded roster'),
@@ -25,7 +24,8 @@ KITS={'all':('game-source','Complete gameplay edition'),
       '06':('06-moves','Regular moves'),
       '07':('07-mega','Mega Evolution and Primal Reversion'),
       '08':('08-battle-bond','Battle Bond'),
-      '09':('09-items','Item icons')}
+      '09':('09-items','Item icons'),
+      '10':('10-trainers','Trainers of Pokémon Masters EX')}
 
 
 def check_venue_profiles():
@@ -74,13 +74,13 @@ def source_files():
 
 def write_kit(folder,source,selection):
     slug,title=KITS[selection]
-    name=f'Orre-11g-{slug}-preview'
+    name=f'Orre-{VERSION}-{slug}-preview'
     packs=resolve(selection)
     require(not missing_recipes(packs),'Incomplete converters')
     body=source.copy()
     body['selection.txt']=(selection+'\n').encode()
     numbers=', '.join(f'{MODULES.index(k):02d}' for k in packs)
-    header=f'# Orre Spectacle 11g · {title}\n\nThis download selects **{selection}** and installs **{numbers}**. Run the commands below as written for this selection.\n'
+    header=f'# Orre Spectacle {VERSION} · {title}\n\nThis download selects **{selection}** and installs **{numbers}**. Run the commands below as written for this selection.\n'
     body['README.md']=header.encode()+body['README.md'].split(b'\n',1)[1]
     body['SHA256SUMS']=''.join(hashlib.sha256(blob).hexdigest()+'  '+key+'\n'
                               for key,blob in sorted(body.items())).encode()

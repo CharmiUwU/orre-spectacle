@@ -1,0 +1,14 @@
+# port: with giants out, host/gen8_dmxcam.inc shows a recorded camera's shot anew round everybody who is in it. A recall, and any other sequence that is
+# not a move's (kind 4), is about its own Pokemon alone: a giant partner who is only behind it is none of its business. So such a shot has a
+# number of its own, 6.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -1004,7 +1004,7 @@
+                 }
+                 if (waza->resource != 0 && GSresGetResource(20000, waza->resource) != 0) {
+                     u8 flags = 0;
+-                    colo_giant_shot(ms->hasParent == 0 ? 5 : waza->flags & 4 ? 4 : 3, model);
++                    colo_giant_shot(ms->hasParent == 0 ? (waza->flags & 4 ? 7 : 5) : waza->flags & 4 ? 4 : waza->kind == 4 ? 6 : 3, model);   /* (6: not a move's: a recall, a condition; 7: the flight over the arena as a battle opens) */
+                     if (reverse) {
+                         flags = 4;
+                     }

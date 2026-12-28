@@ -1,0 +1,32 @@
+# port: "But it failed!" and "X's attack missed!" stand over the one who tried. The game asks for the shot and the HP bar of whom the move was
+# aimed at (the effect 0x57, which shows nothing: its failing script's effect 0x17, and WS_WAZA_EFFECT for a move that does not hit): with a
+# second Max Guard or Stealth Rock that was a Pokemon of the other side, which had done nothing yet, for two seconds. host/common_fx.inc reads the
+# script's next text and says whether it is one of these; the picture and the bar then stay with "X used Y!". COLO_RESULT_CAMERA=0: as before.
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -1410,8 +1410,14 @@
+ }
+ extern "C" {
+ 
++extern int colo_effect_of_user(GCuptr fop);   /* Port: host/common_fx.inc */
++extern void colo_waza_none_started(void);
+ void fightSeqFightOutPokemonEffect(u16 id, FightOutPokemon* fop, u8 wait, u8 openMenu) {
+     WazaSequence* waza;
++    if (id == 0x57 && colo_effect_of_user((GCuptr)fop)) {   /* Port: "But it failed!": the shot and the bar stay with "X used Y!" */
++        colo_waza_none_started();
++        return;
++    }
+     u8 type = fightFloor_GetFightType(0);
+     Sequence* seq = fightOutPokemon_GetSequencePtr(fop);
+     if (seq != 0) {
+@@ -3660,7 +3666,9 @@
+         fightSeq_NextWazaSeq(1);
+         return;
+     }
+-    fightMenuAllFightOutPokemonCloseStatusMenu(0);
++    if (!colo_effect_of_user((GCuptr)defender)) {   /* Port: (its user's bar stays) */
++        fightMenuAllFightOutPokemonCloseStatusMenu(0);
++    }
+     fightSeqFightOutPokemonEffect(0x57, defender, 0, 1);
+     fightSeq_NextWazaSeq(1);
+ }

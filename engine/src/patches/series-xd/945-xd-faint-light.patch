@@ -1,0 +1,59 @@
+# port: the ball's light at a faint. Its *_downin sequence hangs the light on the joint `origin` with place and turn (attach mode 4);
+# on XD's own models that is the root, which never moves, on a pack's the bone Origin, which its faint lays down with the body: the
+# light then stands upright on the floor under the body instead, and the body shrinks into its middle (host/xd/faint_light.c).
+--- a/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
+@@ -1414,6 +1414,7 @@
+ #undef COLO_MODEL_POSITION
+ }
+ 
++extern "C" void colo_faint_light_into(void* model, void* pos, void* scale);   /* port: host/xd/faint_light.c */
+ void modelUpdateAttachments(_GSmodel* model) {
+     Mtx mtx;
+     Mtx tmp;
+@@ -1467,6 +1468,7 @@
+         modelSetScl(model, &scl);
+         break;
+     case 6:
++        colo_faint_light_into(model, &pos, &scl);   /* port: a beaten Pokemon shrinks into the ball's light */
+         modelSetPos(model, &pos);
+         modelSetScl(model, &scl);
+         break;
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+@@ -1461,6 +1461,8 @@
+ }
+ 
+ extern "C" f32 colo_dynamax_effect_scale(void* model, f32 own);   /* port: host/max_points.inc: `own`, or a Dynamax giant's */
++extern "C" u32 colo_faint_light(void* pokemon, u32 waza, void* at, void* turn, void* pos);   /* port: host/xd/faint_light.c */
++extern "C" void colo_faint_light_hangs(void* pokemon, u32 waza);
+ extern "C++" {
+ s32 ModelEntry::Start() {
+     s32 sp8;
+@@ -1577,6 +1579,26 @@
+         }
+     } else {
+         var_r28 = var_r30 != NULL ? M2C_NAMED(((ModelSequenceLayout*)(var_r30)), _GSmodel **, 0x94, m_model) : NULL;
++        if (var_r28 != NULL && var_r31 != 0) {   /* port: the ball's light at a faint stands upright on the floor under the body */
++            if ((u8) THIS_F(u8 *, 0x4A, unk4A) != 0) {
++                colo_faint_light_hangs(var_r28, temp_r3->m_kind == 4 ? temp_r3->m_wazaID : 0);
++            } else if ((var_r31 == 4 || var_r31 == 1) && temp_r3->m_kind == 4 && !(temp_r3_3 & 1) && THIS_F(u8 *, 0x10, unk10) < 16) {
++                ModelSequenceLayout* view = (ModelSequenceLayout*)var_r30;
++                s32 joint = ((gc_bes32*)((u8*)view->m_sections + view->m_section * 0xD0 + 0x4C))[THIS_F(u8 *, 0x10, unk10)];
++                GSpart* part = joint > 0 ? GSmodelGetPart(var_r28, joint) : NULL;   /* (0: the model's own root, on all of XD's) */
++                if (part != NULL) {
++                    GSvec turn;
++                    GSpartGetTransform(part, &tmp, &turn, NULL);
++                    GSpartFree(part);
++                    if (colo_faint_light(var_r28, temp_r3->m_wazaID, &tmp, &turn, &pos)) {
++                        GSmodelSetPosition((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), &pos);
++                        GSmodelSetRotation((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), &rot);
++                        GSmodelSetScale((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), &scl);
++                        var_r31 = 0;
++                    }
++                }
++            }
++        }
+         if (var_r31 != 0) {
+             if ((u8) THIS_F(u8 *, 0x4A, unk4A) != 0) {
+                 temp_r27_3 = GSmodelGetPart((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), THIS_F(s32 *, 0x44, unk44));

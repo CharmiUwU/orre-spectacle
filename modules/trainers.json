@@ -1,0 +1,8 @@
+{
+  "id": "trainers",
+  "name": "Trainers of Pokémon Masters EX",
+  "version": "11n",
+  "settings": {
+    "COLO_MASTERS_DIR": "@/masters"
+  }
+}

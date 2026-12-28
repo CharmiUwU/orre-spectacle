@@ -2,7 +2,7 @@
 # block they fit in (a new method 4 beside the game's own 3, which the fades use), and small ones go on by first fit:
 # the big ones stay together at the heap's top and a hole one leaves is not cut up by small blocks. With first fit for
 # all, on the heaviest imported stadium a Palafin coming back in its Hero Form (a 5.8 MB pack model) found 12.6 MB
-# free in 108 blocks, the largest 5.6 MB, and came out with no model (forms job 2). host/gen4.c colo_xd_alloc_high
+# free in 108 blocks, the largest 5.6 MB, and came out with no model. host/gen4.c colo_xd_alloc_high
 # says when (in a battle) and what size.
 diff --git a/src/game/pxdvs/GSAPI/GSmemman/GSmemman.cpp b/src/game/pxdvs/GSAPI/GSmemman/GSmemman.cpp
 index ccb85db..ac2b4cc 100644

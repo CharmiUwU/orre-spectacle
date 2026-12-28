@@ -1,0 +1,64 @@
+{
+ "about": [
+  "What keeps the scenes of the Max and G-Max Moves from changing between light and dark more than three times in a second, and three small repairs. Counted in the running game: a change is a rise or fall of the whole picture's mean light by a tenth of full white or more while the darker side is below 0.8.",
+  "moves: names without -shock, -turn and -only. Ticks are 60 a second. target: 63 a normal Pokemon, 62 a giant, 0 both."
+ ],
+ "emitters": [
+  {"moves": ["max-electric", "gmax-stunshock"], "set": "main_hit", "emitter": "line_spark05_main_Copy1", "field": "emit_start", "to": 6,
+   "why": "two emitters let their pillars grow thin and start anew on the same tick, every 10 ticks: with the second 5 ticks later, one is wide while the other is thin"},
+  {"moves": ["max-electric", "gmax-stunshock"], "set": "main_hit", "emitter": "line_spark05_main", "field": "size_rand_pct", "to": [25, 50, 50],
+   "why": "the widths of the pillars differ by up to 25 % instead of 50 %"},
+  {"moves": ["max-electric", "gmax-stunshock"], "set": "main_hit", "emitter": "line_spark05_main_Copy1", "field": "size_rand_pct", "to": [25, 50, 50],
+   "why": "the same"},
+  {"moves": ["max-electric", "gmax-voltcrash", "gmax-stunshock"], "set": "down_thunder", "emitter": "bom_center", "field": "fluc_amp", "to": [0.04, 1],
+   "why": "the first sphere grows and shrinks every 4 ticks by 4 % instead of 13 %"},
+  {"moves": ["gmax-stunshock"], "set": "eg759_0922_down_thunder", "emitter": "bom_center", "curve": "scale", "last": 1.62,
+   "why": "the first sphere grew past the lens two ticks before the strike (light, dark, white, dark): it stays a tenth smaller, so it still stands there when the strike comes"},
+  {"moves": ["gmax-gravitas", "max-psychic"], "set": "df_shot", "emitter": "circle", "field": "near_on", "to": 1,
+   "why": "the falling rings pass so close before the lens that each fills the picture for 2 to 4 ticks, one every 8 ticks: a ring is not seen until its middle is 14 m from the lens and is whole from 20 m on"},
+  {"moves": ["gmax-gravitas", "max-psychic"], "set": "df_shot", "emitter": "circle", "field": "near_alpha", "to": [1400, 2000],
+   "why": "the same"},
+  {"moves": ["max-electric", "gmax-stunshock"], "set": "main_hit", "emitter": "bom_center_fast", "curve": "alpha0", "put_in": [0.42, 0.3],
+   "why": "the second sphere closes over the lens once more as it shrinks: it is thin by then"}
+ ],
+ "words": [
+  {"moves": ["max-steel", "gmax-steelsurge", "gmax-meltdown"], "set": "df_last_shock", "emitters": ["Big_steelpillar01", "Big_steelpillar02"], "block": "CSDP", "word": 12, "to": 14.5948014,
+   "why": "how far the pillars sink as they melt goes by the red of the mesh, which is up to 1.37 here; the colours of a mesh hold no more than 1, so the depth makes up for it"}
+ ],
+ "sets": [
+  {"moves": ["gmax-stunshock"], "set": "main_hit", "start": 330, "to": 329,
+   "why": "the camera cuts at 329 into the first sphere, which is not seen from inside: dark for one tick before the strike"},
+  {"moves": ["gmax-stunshock"], "set": "blk_rocks", "start": 330, "to": 329,
+   "why": "the same"}
+ ],
+ "ticks": [
+  {"moves": ["max-electric"], "command": 196, "row": [201, 260], "to": [216, 260], "target": 63,
+   "why": "the pillar of lightning is now wide, now thin: the script's own dark sheet opens later, the picture is 9 % darker there and its swings stay below a change"},
+  {"moves": ["gmax-stunshock"], "command": 196, "row": [351, 400], "to": [370, 400], "target": 63, "why": "the same"},
+  {"moves": ["max-psychic"], "command": 197, "row": [271, 281], "to": [264, 281], "target": 63,
+   "why": "the white sheet begins 7 ticks sooner, over the short dip as the pillar of light goes out"},
+  {"moves": ["max-fairy"], "command": 196, "row": [200, 259], "to": [222, 259], "target": 63,
+   "why": "the script's own dark sheet opens later: the stars that pass the lens at 218 and 230 stand out less"},
+  {"moves": ["gmax-fireball"], "command": 196, "row": [120, 130], "to": [123, 130], "target": 0,
+   "why": "its white opened on a picture that grew brighter still: one change more"}
+ ],
+ "hall": [
+  {"moves": ["gmax-befuddle"], "rows": [[213, 213], [213, 217]], "strength": [0.8, 0.6], "colour": [0.015, 0.15, 0.0525], "target": 0,
+   "why": "the hall shone bright green for the four ticks between two dark pictures as the ball bursts: now it glows a little instead"},
+  {"moves": ["max-bug"], "rows": [[213, 213], [213, 217]], "strength": [0.8, 0.6], "colour": [0.015, 0.15, 0.0525], "target": 62, "why": "the same"}
+ ],
+ "sheets": [
+  {"moves": ["max-ground", "gmax-sandblast"], "from": [209, 211], "until": [226, 229], "colour": [0, 0, 0], "strength": 0.3, "target": 63,
+   "why": "the lens flies through rocks, bright gap, dark rock, twice, then come the explosion and the negative picture at 230: a thin black sheet over the rocks, so that only the negative picture is a change"},
+  {"moves": ["max-ghost"], "from": [169, 171], "until": [186, 192], "colour": [0, 0, 0], "strength": 0.2, "target": 63,
+   "why": "a table flies past the lens and hides most of the flash under the target: a thin black sheet over the flash, so that the table is no step"},
+  {"moves": ["gmax-gravitas", "max-psychic"], "from": [146, 160], "until": [214, 222], "colour": [0, 0, 0], "strength": 0.15, "target": 63,
+   "why": "the rings that fall past the lens are now bright, now pale, and all go at once at 219: a very thin black sheet while they fall"},
+  {"moves": ["max-fire", "gmax-wildfire", "gmax-centiferno"], "from": [128, 140], "until": [156, 160], "colour": [0, 0, 0], "strength": 0.3, "target": 63,
+   "why": "the fire ball grows bright just before the cut to black at 155, then comes the hit: a thin black sheet as it comes near"},
+  {"moves": ["gmax-tartness"], "from": [228, 237], "until": [246, 274], "colour": [1, 1, 1], "strength": 0.5, "target": 63,
+   "why": "an apple stands large before our lens while the picture is nearly white, and rays pass in front of it, green, red, green: a white sheet, which only the dark apple shows"},
+  {"moves": ["gmax-sweetness"], "from": [288, 294], "colour": [1, 1, 1], "strength": 0.35, "target": 63,
+   "why": "folds of cream pass the lens right before the script's own white sheet (295 to 308): that one begins 7 ticks earlier, thinly"}
+ ]
+}

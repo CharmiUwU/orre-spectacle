@@ -1,0 +1,196 @@
+# port: the painted lines of fourteen stadiums (rows 67, 79 to 89, 92, 94) are sheets that lie .08 to .32 over the floor and write their
+# depth: what of a Pokemon is lower than that was cut off at them in a straight line (the hem and feet of a small Mimikyu in arena 81).
+# Such a sheet is drawn where it was, with the depth of the floor under it and a step more, so that it covers the floor and nothing
+# that stands on it (HSD_DObjDisp; the arenas and the rule: host/xd_zcam.inc colo_arena_sheets; COLO_ARENA_LINES=0: as before).
+--- a/src/game/maximum/GSAPI/baselib/dobj.cpp
++++ b/src/game/maximum/GSAPI/baselib/dobj.cpp
+@@ -316,10 +316,62 @@
+     if (nprims != NULL) {
+         *nprims = total_prims;
+     }
++}
++
++#ifdef COLO_XD
++/* Port: the painted lines of some battle arenas are sheets of their own that lie a little over the floor, and what of a Pokemon is
++ * lower than that ended at them in a straight line (host/xd_zcam.inc has the arenas). Such a mesh is drawn where it was, but
++ * with the depth of the floor under it: the viewport's depth range and its far end are others for this mesh alone. */
++s32 HSD_DObjSheets;                    /* that arena's number while it is drawn (GSmodel.cpp), or 0 */
++f32 HSD_DObjSheetRange;                /* the depth range of its picture */
++s32 HSD_PObjHeights(HSD_PObj* pobj, f32 from, f32 to, f32* low, f32* high);
++void* HSD_CObjGetCurrent(void);
++f32 HSD_CObjGetNear(void* cobj);
++s32 colo_arena_sheet(s32 arena, f32 low, f32 high);
++f32 colo_arena_sheet_range(s32 arena, s32 sheet, f32 x, f32 y, f32 z, f32 near);
++f32 colo_arena_sheet_steps(s32 sheet, f32 y, f32 near);
++
++static void DObjDepth(f32 range, f32 steps) {
++    *(volatile u8*)0xCC008000 = 0x10;   /* XF 0x101C: the viewport's depth scale */
++    *(volatile u16*)0xCC008000 = 0;
++    *(volatile u16*)0xCC008000 = 0x101C;
++    *(volatile f32*)0xCC008000 = 16777215.0f * range;
++    *(volatile u8*)0xCC008000 = 0x10;   /* XF 0x101F: its far end */
++    *(volatile u16*)0xCC008000 = 0;
++    *(volatile u16*)0xCC008000 = 0x101F;
++    *(volatile f32*)0xCC008000 = 16777215.0f - steps;
+ }
+ 
++static s32 DObjSheet(HSD_DObj* dobj, MtxPtr v) {
++    f32 low, high, near, range, x, y, z;
++    s32 sheet;
++
++    if ((s32)(dobj->flags >> 24 & 31) != HSD_DObjSheets) {   /* looked at once: the flags' last byte, which nothing uses, keeps the arena's number and the sheet's */
++        sheet = HSD_PObjHeights(dobj->pobj, 0.02f, 0.4f, &low, &high) ? colo_arena_sheet(HSD_DObjSheets, low, high) : 0;
++        dobj->flags = (dobj->flags & 0xFFFFFF) | (u32)(HSD_DObjSheets | sheet << 5) << 24;
++    }
++    sheet = dobj->flags >> 29;
++    if (sheet == 0) {
++        return 0;
++    }
++    x = -(v[0][0] * v[0][3] + v[1][0] * v[1][3] + v[2][0] * v[2][3]);   /* the eye */
++    y = -(v[0][1] * v[0][3] + v[1][1] * v[1][3] + v[2][1] * v[2][3]);
++    z = -(v[0][2] * v[0][3] + v[1][2] * v[1][3] + v[2][2] * v[2][3]);
++    near = HSD_CObjGetNear(HSD_CObjGetCurrent());
++    range = colo_arena_sheet_range(HSD_DObjSheets, sheet, x, y, z, near);
++    if (range <= 0.0f) {
++        return 0;
++    }
++    DObjDepth(HSD_DObjSheetRange * range, colo_arena_sheet_steps(sheet, y, near));
++    return 1;
++}
++#endif
++
+ void HSD_DObjDisp(HSD_DObj* dobj, MtxPtr vmtx, MtxPtr pmtx, u32 rendermode) {
+     HSD_PObj* p;
++#ifdef COLO_XD
++    s32 sheet = HSD_DObjSheets != 0 && DObjSheet(dobj, vmtx);
++#endif
+ 
+     HSD_MObjSetCurrent(dobj->mobj);
+     if ((rendermode & 0x4000000) == 0) {
+@@ -328,6 +380,11 @@
+     for (p = dobj->pobj; p != NULL; p = p->next) {
+         HSD_POBJ_METHOD(p)->disp(p, vmtx, pmtx, rendermode);
+     }
++#ifdef COLO_XD
++    if (sheet) {
++        DObjDepth(HSD_DObjSheetRange, 0.0f);
++    }
++#endif
+     if ((rendermode & 0x4000000) == 0) {
+         HSD_MOBJ_METHOD(dobj->mobj)->unset(dobj->mobj, rendermode);
+     }
+--- a/src/game/maximum/GSAPI/baselib/pobj.cpp
++++ b/src/game/maximum/GSAPI/baselib/pobj.cpp
+@@ -697,7 +697,72 @@
+         HSD_PObjResolveRefs(pobj, pdesc);
+     }
+ }
++
++#ifdef COLO_XD
++/* Port: the height of a mesh's lowest and of its highest point (HSD_DObjDisp: the painted lines of an arena). 0: one lies outside
++ * from .. to, or the mesh is of another kind than those: whole numbers of up to 16 bits for points of three floats, on one joint */
++s32 HSD_PObjHeights(HSD_PObj* pobj, f32 from, f32 to, f32* low, f32* high)
++{
++    HSD_JObj* jobj = HSD_JObjGetCurrent();
++
++    *low = to;
++    *high = from;
++    for (; pobj != NULL; pobj = pobj->next) {
++        HSD_VtxDescList* desc = pobj->verts;
++        HSD_VtxDescList* points = NULL;
++        u8* p = pobj->display;
++        u8* end = p + (pobj->n_display << 5);
++        u32 stride = 0, at = 0, wide = 0;
++
++        if (pobj_type(pobj) != POBJ_SKIN || pobj->u.jobj != NULL) {
++            return 0;
++        }
++        for (; GC_BES32(desc->attr) != GX_VA_NULL; desc++) {
++            u32 size = GC_BES32(desc->attr_type) == GX_INDEX16 ? 2 : 1;
+ 
++            if (GC_BES32(desc->attr_type) == GX_NONE) {
++                continue;
++            }
++            if (GC_BES32(desc->attr_type) == GX_DIRECT) {
++                return 0;
++            }
++            if (GC_BES32(desc->attr) == GX_VA_POS) {
++                if (GC_BES32(desc->comp_cnt) != GX_POS_XYZ || GC_BES32(desc->comp_type) != GX_F32) {
++                    return 0;
++                }
++                points = desc;
++                at = stride;
++                wide = size;
++            }
++            stride += size;
++        }
++        if (points == NULL) {
++            return 0;
++        }
++        while (p < end && *p != 0) {   /* (a primitive's name and count, then its corners; zeros fill the last block) */
++            u32 n = p[1] << 8 | p[2];
++
++            for (p += 3; n > 0 && p < end; n--, p += stride) {
++                u32 i = wide == 2 ? p[at] << 8 | p[at + 1] : p[at];
++                f32* v = (f32*) (GC_PTR(u8*, points->vertex) + i * GC_BE16(points->stride));
++                f32 y = jobj->mtx[1][0] * v[0] + jobj->mtx[1][1] * v[1] + jobj->mtx[1][2] * v[2] + jobj->mtx[1][3];
++
++                if (!(y >= from && y <= to)) {
++                    return 0;
++                }
++                if (y < *low) {
++                    *low = y;
++                }
++                if (y > *high) {
++                    *high = y;
++                }
++            }
++        }
++    }
++    return *low <= *high;
++}
++#endif
++
+ void HSD_PObjCountVertices(HSD_PObj* pobj, u32* vertex_count,
+                            u32* triangle_count)
+ {
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -700,7 +700,16 @@
+     *(volatile u16*)0xCC008000 = 0;
+     *(volatile u16*)0xCC008000 = 0x101C;
+     *(volatile f32*)0xCC008000 = 16777215.0f * range;
++}
++
++#ifdef COLO_XD
++/* Port: the arena of a battle whose painted lines are sheets over the floor: they get its depth (HSD_DObjDisp) */
++extern "C" {
++s32 colo_arena_sheets(void);
++extern s32 HSD_DObjSheets;
++extern f32 HSD_DObjSheetRange;
+ }
++#endif
+ 
+ static void _modelRenderModelSub(GSgfxLayer* layer, GSgfxLayerPass pass, _GSmodel* model) {
+     GScamera* camera;
+@@ -746,6 +755,10 @@
+         GSlightSetupLights(camera->cobj);
+         modelShadowPrepare(model, true);
+         jobj = _getRenderJObj(model);
++#ifdef COLO_XD
++        HSD_DObjSheets = layer->id == 0 && !_modelStageTrainer ? colo_arena_sheets() : 0;
++        HSD_DObjSheetRange = depthRange;
++#endif
+         switch (pass) {
+         case GS_GFX_LAYER_PASS_OPA:
+             HSD_JObjDispAll(jobj, 0, 1, 0);
+@@ -757,6 +770,9 @@
+             HSD_JObjDispAll(jobj, 0, 6, 0);
+             break;
+         }
++#ifdef COLO_XD
++        HSD_DObjSheets = 0;
++#endif
+ #ifdef __MWERKS__
+         *(volatile u8*)0xCC008000 = 0x10;
+         *(volatile u16*)0xCC008000 = 0;

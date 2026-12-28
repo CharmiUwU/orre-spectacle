@@ -1,0 +1,66 @@
+# Trainers behind their Pokemon (host/gen8_dmxcam.inc, host/xd/battlewait.inc). battleGrid.cpp: one whom the view at hand leaves out of the picture (dc_men_aside) counts as
+# seen where the game notes who is, to put them back later. battleCamera.cpp: a text about the whole field for which no view of it is right had the game's own, from any of its
+# places, a trainer before its Pokemon from most of them: it is the one from the side.
+diff --git a/src/game/pxdvs/app/battleGrid/battleGrid.cpp b/src/game/pxdvs/app/battleGrid/battleGrid.cpp
+--- a/src/game/pxdvs/app/battleGrid/battleGrid.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleGrid.cpp
+@@ -157,11 +157,13 @@
+     }
+ }
+ 
++void colo_battle_men_back(void);   /* port: host/gen8_dmxcam.inc */
+ void battleGridBackupModelVisibilityFlags(void) {
+     BattleGridEntry* g = gBattleGrid.entries;
+     u16 idx = 0;
+     u16 i;
+     u16 j;
++    colo_battle_men_back();
+     memset(gBackupVisibilityCodes, 0, 12);
+     for (i = 0; i < 4; i++, g++) {
+         if (g->slot != 0) {
+@@ -203,6 +205,7 @@
+     u16 idx = 0;
+     u16 i;
+     u16 j;
++    colo_battle_men_back();
+     memset(gSavedVisibilityCodes, 0, 12);
+     for (i = 0; i < 4; i++, g++) {
+         if (g->slot != 0) {
+@@ -225,6 +228,7 @@
+     u16 j;
+     g = gBattleGrid.entries;
+     ModelSequence* except = ToModel(seq);
++    colo_battle_men_back();
+     battleGridResetModelVisibilityFlags();
+     memset(gSavedVisibilityCodes, 0, 12);
+     for (i = 0; i < 4; i++, g++) {
+diff --git a/src/game/pxdvs/app/battleGrid/battleCamera.cpp b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -643,6 +643,7 @@
+ extern "C" int colo_wait_field(GSvec* t, GSvec* a, GSvec* b, f32* fov);
+ extern "C" ModelSequence* colo_wait_one(ModelSequence* seq, int refused);
+ static u8 colo_view_refused;
++extern "C" int colo_trainer_behind(void);   /* host/xd/modelpose.inc */
+ static inline void DoPreset(GSvec* t, GSvec* a, GSvec* b, f32 time, f32 fov) {
+     f32 s = battleGridGetUnscaledDistance(true);
+     s = battleGridGetDistance(true) / s;
+@@ -657,7 +658,7 @@
+         }
+     }
+     if (!colo_wait_field(t, a, b, &fov)) {   /* port */
+-        if (!colo_wide) {
++        if (!colo_wide || (!colo_view_refused && colo_trainer_behind())) {
+             colo_view_refused++;
+             return;
+         }
+@@ -791,6 +792,9 @@
+             again = true;
+         }
+     }
++    if (colo_wide && colo_view_refused) {
++        pattern = 0;   /* port: none of the whole field is right for a text about it: from the side, where a trainer is before nobody */
++    }
+     old_pos_pattern[1] = old_pos_pattern[0];
+     old_pos_pattern[0] = pattern;
+     /* Port: the wide shots show everyone, the last ones their own Pokemon */

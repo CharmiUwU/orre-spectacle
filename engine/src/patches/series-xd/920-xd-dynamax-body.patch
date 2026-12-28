@@ -1,0 +1,166 @@
+# Dynamax, the giants' bodies (host/gen8_dynamax.inc): a floating giant is let down to a gap of a sensible measure, and a giant
+# stands farther from the middle than XD's places, in its new form too (battleGridReplacePokemon). Only drawing (modelUpdateTransform)
+# and the grid's places (battleGridUpdate).
+# Sword's red clouds over a giant are drawn with it (_modelRenderModelSub: port_src/xd/dmxcloud.c).
+# A giant's shadow is taken of its whole body (modelShadowRender), not of the box of its normal size.
+--- a/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
+@@ -1342,6 +1342,7 @@
+ extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
+ extern "C" void colo_scale_measure(void* model);
+ extern "C" f32 colo_battle_recoil(void* model, f32 x, f32 z);
++extern "C" f32 colo_dynamax_let_down(void* model);   /* port: host/gen8_dynamax.inc */
+ #endif
+ void modelUpdateTransform(_GSmodel* model) {
+     HSD_JObj* jobj;
+@@ -1375,6 +1376,7 @@
+         drawn.x += drawn.x * recoil;
+         drawn.z += drawn.z * recoil;
+     }
++    drawn.y -= colo_dynamax_let_down(model);   /* port: a giant that floats hangs near the floor (only its drawing) */
+ #define COLO_MODEL_POSITION (&drawn)
+ #define COLO_MODEL_SCALE (&sized)
+ #else
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -298,6 +298,9 @@
+ void modelShadowUpdate();
+ u8 modelProcessAt60fps(_GSmodel* model);
+ extern "C" int colo_fps(void);   /* port: 120 fps (host) */
++#ifdef COLO_XD
++extern "C" void colo_dmxcloud_draw(void* model, void* cobj);   /* port: port_src/xd/dmxcloud.c */
++#endif
+ extern "C" bool GSgfxRenderIsPaused(void);   /* port: render.cpp */
+ void modelDustUpdate(_GSmodel* model);
+ void modelShadowFreeModelList(_GSmodel* model);
+@@ -698,6 +701,9 @@
+         switch (pass) {
+         case GS_GFX_LAYER_PASS_OPA:
+             HSD_JObjDispAll(jobj, 0, 1, 0);
++#ifdef COLO_XD
++            colo_dmxcloud_draw(model, camera->cobj);   /* port: the red clouds over a giant, solid as it is */
++#endif
+             break;
+         case GS_GFX_LAYER_PASS_XLU:
+             HSD_JObjDispAll(jobj, 0, 6, 0);
+--- a/src/game/pxdvs/GSAPI/GSmodel/shadow.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/shadow.cpp
+@@ -640,6 +640,15 @@
+     return ((GSlightHead*)light)->lobj->flags & 3;
+ }
+ 
++#ifdef COLO_XD
++/* port: a giant's own body as it is drawn (host/gen8_dynamax.inc): its middle in the world and how far it reaches from there. Its box
++ * here is the one of its normal size: the light stood 30 units from its feet and the picture was cut round them. 0: no giant */
++struct ShadowGiant {
++    Vec middle;
++    f32 reach;
++};
++extern "C" int colo_dynamax_shadow(void* model, void* giant);
++#endif
+ void modelShadowRender(GSgfxLayer* layer)
+ {
+     u8 shade;
+@@ -679,6 +688,10 @@
+                 ShadowNode* node;
+                 u32 type;
+                 f32 dist;
++                f32 back = 30.0f;
++#ifdef COLO_XD
++                ShadowGiant giant;
++#endif
+ 
+                 avg.x = 0.0f;
+                 avg.y = 0.0f;
+@@ -689,6 +702,11 @@
+                     if (m != 0 && (m->flags & 1)) {
+                         HSD_ShadowAddObject(r->shadow, modelGetRenderJObj(m));
+                         GSboundGetWorldPosition(m->bound, &tmp);
++#ifdef COLO_XD
++                        if (colo_dynamax_shadow(m, &giant)) {
++                            tmp = giant.middle;
++                        }
++#endif
+                         PSVECAdd(&avg, &tmp, &avg);
+                         j++;
+                     }
+@@ -709,8 +727,19 @@
+                 if ((f32)j != 0.0f) {
+                     PSVECScale(&avg, &avg, 1.0f / (f32)j);
+                 }
++#ifdef COLO_XD
++                for (k = 0; k < 16; k++) {   /* port: (the light behind the whole of a giant) */
++                    m = r->receivers[k];
++                    if (m != 0 && (m->flags & 1) && colo_dynamax_shadow(m, &giant)) {
++                        dist = PSVECDistance(&giant.middle, &avg) + giant.reach + 10.0f;
++                        if (dist > back) {
++                            back = dist;
++                        }
++                    }
++                }
++#endif
+                 HSD_CObjSetInterest(r->shadow->cobj, &avg);
+-                HSD_ShadowCopyLightPos(r->shadow, ((GSlightHead*)r->light)->lobj, 30.0f);
++                HSD_ShadowCopyLightPos(r->shadow, ((GSlightHead*)r->light)->lobj, back);
+                 HSD_CObjSetNear(r->shadow->cobj, 0.1f);
+                 HSD_CObjSetFar(r->shadow->cobj, 3000.0f);
+                 dist = HSD_CObjGetEyeDistance(r->shadow->cobj);
+@@ -726,6 +755,12 @@
+                     m = GSmodelSearchModelList(node->jobj);
+                     if (m != 0) {
+                         GSboundGetWorldPosition(m->bound, &tmp);
++#ifdef COLO_XD
++                        if (colo_dynamax_shadow(m, &giant)) {
++                            HSD_ViewingRectAddRect(&rect, &giant.middle, giant.reach, -giant.reach, -giant.reach, giant.reach);
++                            continue;
++                        }
++#endif
+                         if (!GSboundHasAnimData(m->bound)) {
+                             Vec size;
+                             f32 largest;
+@@ -947,6 +982,12 @@
+         }
+         {
+             f32 dist = GSmodelGetDistanceFromCamera(model);
++#ifdef COLO_XD
++            ShadowGiant giant;   /* port: a giant is seen from farther away (a Pokemon of 25 units has its shadow up to here) */
++            if (colo_dynamax_shadow(model, &giant) && giant.reach > 25.0f) {
++                dist *= 25.0f / giant.reach;
++            }
++#endif
+ 
+             if (dist < _modelShadowOffDist) {
+                 if (_modelShadowMarukageTex != 0 && dist >= _modelShadowMarukageDist) {
+--- a/src/game/pxdvs/app/battleGrid/battleGrid.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleGrid.cpp
+@@ -309,6 +309,10 @@
+     return found;
+ }
+ 
++#ifdef COLO_XD
++void colo_dynamax_placed(void);
++void colo_dynamax_replaced(void* oldSeq, void* newSeq);
++#endif
+ void battleGridUpdate(void) {
+     u16 i;
+     u16 count = gBattleGrid.count;
+@@ -396,6 +400,9 @@
+             }
+         }
+     }
++#ifdef COLO_XD
++    colo_dynamax_placed();   /* port: a giant stands farther back (host/gen8_dynamax.inc) */
++#endif
+ }
+ 
+ f32 battleGridGetUnscaledDistance(bool side) {
+@@ -464,6 +471,9 @@
+                 newP->facing = oldP->facing;
+                 oldP->facing = 0;
+                 Sequence_CopyState(newSeq, oldSeq);
++#ifdef COLO_XD
++                colo_dynamax_replaced(oldP, newP);   /* port: a giant's new form is a giant (host/gen8_dynamax.inc) */
++#endif
+                 return;
+             }
+         }

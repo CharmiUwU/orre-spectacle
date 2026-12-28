@@ -1,0 +1,176 @@
+# port: the floor cuts nothing off the light of a Pokemon's ball (send-out, recall, faint). Since layer 4 keeps the depth while it plays (949), so that the floor hides what
+# of the Pokemon lies under it, the light's own cards were cut as well: their soft ends lie under the floor, and the beam back to the trainer ended in a hard line on
+# the ground. What of them the arena hides is drawn on the arena as it is finished, before all that stands on it (the depth test the other way round); layer 4 draws the
+# rest as before, in front of the Pokemon or behind it. COLO_BALL_LIGHT_FLOOR=0: cut off (host/xd/faint_light.c).
+diff --git a/src/game/maximum/GSAPI/baselib/state.cpp b/src/game/maximum/GSAPI/baselib/state.cpp
+index 60c9bd9..a039843 100644
+--- a/src/game/maximum/GSAPI/baselib/state.cpp
++++ b/src/game/maximum/GSAPI/baselib/state.cpp
+@@ -97,6 +97,7 @@ void GXSetPointSize(u8 size, s32 texOffsets);
+ void GXSetCullMode(s32 mode);
+ void GXSetBlendMode(s32 type, s32 src, s32 dst, s32 op);
+ void GXSetZMode(u8 enable, s32 func, u8 update);
++u32 colo_drawing_behind(void);   /* Port: host/xd/faint_light.c */
+ void GXSetAlphaCompare(s32 comp0, u8 ref0, s32 op, s32 comp1, u8 ref1);
+ void GXSetColorUpdate(u8 update);
+ void GXSetAlphaUpdate(u8 update);
+@@ -355,7 +356,11 @@ void HSD_StateSetZMode(s32 enable, s32 func, s32 update) {
+     int on = enable ? TRUE : FALSE;
+     int write = update ? TRUE : FALSE;
+     if (state_z_enable != (u8)on || state_z_func != func || state_z_update != (u8)write) {
+-        GXSetZMode(on, func, write);
++        if (colo_drawing_behind()) {   /* Port: only what the test leaves out (GSmodel.cpp _modelRenderBallLight): the other half of the eight tests, 0 never */
++            GXSetZMode(TRUE, on ? 7 - func : 0, FALSE);
++        } else {
++            GXSetZMode(on, func, write);
++        }
+         state_z_enable = on;
+         state_z_func = func;
+         state_z_update = write;
+diff --git a/src/game/maximum/GSAPI/particle/psdisp.cpp b/src/game/maximum/GSAPI/particle/psdisp.cpp
+index 9cd6d03..31bef74 100644
+--- a/src/game/maximum/GSAPI/particle/psdisp.cpp
++++ b/src/game/maximum/GSAPI/particle/psdisp.cpp
+@@ -169,6 +169,7 @@ static inline s16 psdisp_OSf32tos16(f32 in)
+ #define psColorRGBA4(r, g, b, a)     GXColor1u16((((r) << 8) & 0xF000) | (((g) << 4) & 0xF00) | ((b) & 0xF0) | (((a) >> 4) & 0xF))
+ void HSD_MtxGetRotationMtx(Mtx m, Mtx out, char a, char b);
+ extern int __float_epsilon[];
++extern u32 colo_drawing_behind(void);   /* Port: host/xd/faint_light.c */
+ #undef FLT_MIN
+ #define FLT_MIN (__float_min[0])
+ #undef FLT_EPSILON
+@@ -1606,7 +1607,9 @@ static void _psDispParticlesSub(u32 target_link, u32 sw, HSD_Generator* gp, void
+                     setupTevReg(pp);
+                     if ((pp->kind & (TexEdge | NoZComp)) != prevTexEdge) {
+                         prevTexEdge = pp->kind & (TexEdge | NoZComp);
+-                        if (prevTexEdge & TexEdge) {
++                        if (colo_drawing_behind()) {   /* Port: only where it lies behind what is drawn already (GSparticle.cpp _particleRenderCamera) */
++                            GXSetZMode(GX_TRUE, (pp->kind & NoZComp) ? GX_NEVER : GX_GREATER, GX_FALSE);
++                        } else if (prevTexEdge & TexEdge) {
+                             GXSetZMode((pp->kind & NoZComp) ? GX_FALSE : GX_TRUE,
+                                        GX_LEQUAL, GX_TRUE);
+                         } else {
+diff --git a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+index 0836ac8..7463d67 100644
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -574,6 +574,29 @@ static void _modelRenderStage(GSgfxLayer* layer) {
+     }
+ }
+ 
++/* Port: the light of a Pokemon's ball (send-out, recall, faint) while layer 4 keeps the depth (949): its cards reach under the floor, where
++ * their soft ends are, and the floor would cut them off in a straight line. What of them lies behind the finished arena is drawn here, on
++ * the arena, before all that stands on the floor; layer 4 draws the rest, before the Pokemon or behind it. So the floor cuts nothing of the
++ * light, and of the Pokemon it still hides what is under it. (The sparks: GSparticle.cpp) */
++extern "C" {
++s32 colo_ball_light_plays(void);     /* (wazaSequence.cpp) */
++void colo_draw_behind(u32 on);       /* (host/xd/faint_light.c) only where it lies behind what is drawn already */
++}
++static u8 _modelRenderBallLight(GSgfxLayer* layer) {
++    _GSmodel* model;
++    u8 drawn = 0;
++
++    colo_draw_behind(1);
++    for (model = _modelTopPtr; model != 0; model = model->next) {
++        if ((model->flags & 0x4000000) && model->layers[0] == 4 && model->layers[1] == 0x44) {
++            _modelRenderModelSub(layer, GS_GFX_LAYER_PASS_XLU, model);
++            drawn = 1;
++        }
++    }
++    colo_draw_behind(0);
++    return drawn;
++}
++
+ static void _modelRender(GSgfxLayer* layer, GSgfxLayerPass pass) {
+     u32 perf;
+     u8 layerID;
+@@ -643,6 +666,9 @@ static void _modelRender(GSgfxLayer* layer, GSgfxLayerPass pass) {
+             _modelRenderStage(layer);
+             drawn = 1;
+         }
++        if (layerID == 0 && layer->type == 0 && pass == GS_GFX_LAYER_PASS_XLU && colo_ball_light_plays() && _modelRenderBallLight(layer)) {
++            drawn = 1;
++        }
+         if (drawn) {
+             HSD_ResetColorSwapTables();
+             GScameraLoadActiveCameraMatrix(layer->id);
+diff --git a/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp b/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp
+index 12808c2..aaf7971 100644
+--- a/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp
++++ b/src/game/pxdvs/GSAPI/GSparticle/GSparticle.cpp
+@@ -442,6 +442,10 @@ void colo_pbrfx_draw(u32 link, void* camera, void* dispCam);
+ /* Port: the layer of the particle pass being drawn, for the Mega Evolution effect's scene, which draws its Pokemon
+  * again in it (port_src/xd/megafx.c); 0 outside it */
+ extern "C" { void* colo_particle_layer; }
++extern "C" {
++s32 colo_ball_light_plays(void);     /* (wazaSequence.cpp) */
++void colo_draw_behind(u32 on);       /* (host/xd/faint_light.c) */
++}
+ extern "C++" {
+ static inline void _particleRenderCamera(GSgfxLayer* layer, GScamera* cam, u32 link, void* dispCam) {
+     GScameraLoadProjection(cam, layer);
+@@ -452,6 +456,14 @@ static inline void _particleRenderCamera(GSgfxLayer* layer, GScamera* cam, u32 l
+     psDispSetProjection((u8*)&layer->hw.projType);
+ #endif
+     psSetBillboardCamera((*(HSD_CObj **)&((GSparticleCameraView*)(cam))->cobj));
++    if (layer->id == 0) {   /* Port: what the arena's floor hides of the sparks of a ball's light, drawn on it (GSmodel.cpp _modelRenderBallLight) */
++        colo_draw_behind(1);
++        psDispParticles(link, 1, dispCam);
++        psDispParticles(link, 2, dispCam);
++        colo_draw_behind(0);
++        layer->InvalidateState();
++        return;
++    }
+     psDispParticles(link, 1, dispCam);
+     psDispParticles(link, 2, dispCam);
+     /* Port: Battle Revolution models' own particles of the banks with this camera, in the same pass */
+@@ -2306,6 +2318,9 @@ static void _particleRender(GSgfxLayer* p0, GSgfxLayerPass p1) {
+             (*(s32 *)&((GSgfxLayer*)(p0))->dirty[1].groups) = (s32) ((*(s32 *)&((GSgfxLayer*)(p0))->dirty[1].groups) | 0x40);
+         }
+         temp_r0 = (*(s32 *)&((GSgfxLayer*)(p0))->id);
++        if (temp_r0 == 0 && p1 == 1 && colo_ball_light_plays()) {
++            temp_r0 = 4;   /* Port: the sparks of a ball's light, those of layer 4, on the arena's layer too (_particleRenderCamera) */
++        }
+         switch (temp_r0) {
+         case 4:
+             var_r29 = 2;
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
+index 46ece03..96bd1cc 100644
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
+@@ -529,6 +529,11 @@ extern "C" void colo_xd_aura_keep_depth(s32 keep);
+ extern "C" u32 colo_sequence_keeps_depth(u32 waza, u32 kind, u32 flags);
+ static _GSmodel* colo_xd_ball_models[4];   /* those whose ball's light plays; the ball thrown and its trainer may be on the layer beside them */
+ static s32 colo_xd_ball_kept;
++/* Port: is it so now, and is the light's part behind the floor to be drawn on the floor (GSmodel.cpp _modelRenderBallLight)? */
++extern "C" u32 colo_ball_light_on_floor(void);
++extern "C" s32 colo_ball_light_plays(void) {
++    return colo_xd_ball_kept && colo_ball_light_on_floor();
++}
+ static s32 colo_xd_ball_mark(_GSmodel* model, s32 on) {
+     s32 i, left = 0, room = -1;
+     for (i = 0; i < 4; i++) {
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+index 617b068..b1ef240 100644
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+@@ -1463,6 +1463,7 @@ void ModelEntry::SetRenderCamera(_GScamera* camera) {
+ extern "C" f32 colo_dynamax_effect_scale(void* model, f32 own);   /* port: host/max_points.inc: `own`, or a Dynamax giant's */
+ extern "C" u32 colo_faint_light(void* pokemon, u32 waza, void* at, void* turn, void* pos);   /* port: host/xd/faint_light.c */
+ extern "C" void colo_faint_light_hangs(void* pokemon, u32 waza);
++extern "C" u32 colo_ball_light_part(u32 waza, u32 kind);
+ extern "C++" {
+ s32 ModelEntry::Start() {
+     s32 sp8;
+@@ -1706,8 +1707,9 @@ block_68:
+     GSmodelSetVisibility((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), 1U);
+     GSmodelSetBoundCheck((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), 0U);
+     if (THIS_F(u16 *, 0x48, unk48) & 1) {
+-        s32 layers[1] = {4};
+-        GSmodelSetRenderLayer((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), 1, layers);
++        s32 layers[2] = {4, 0x44};   /* port: (0x44, no layer's number, marks a part of a ball's light: GSmodel.cpp _modelRenderBallLight) */
++        WazaSequence* light = (WazaSequence*)THIS_F(WazaSequence * *, 0x2C, seq);
++        GSmodelSetRenderLayer((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), colo_ball_light_part(light->m_wazaID, light->m_kind) ? 2 : 1, layers);
+     }
+     if (THIS_F(u16 *, 0x48, unk48) & 4) {
+         GSmodelSet60fpsAnimFlag((_GSmodel*)(THIS_F(_GSmodel * *, 0x4C, model)), 1U);

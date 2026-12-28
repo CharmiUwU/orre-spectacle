@@ -243,7 +243,7 @@ static void h_mark(const char* what) { colo_log("harness: frame %u (retrace %u):
 #define TOKUSEI_DATA_NUMBER 0x804E83B8u
 #define FIGHT_ACTION_TURN 0x80413C20u      /* fight_action_data_turn */
 #define FIGHT_ACTION_WAZA 0x80413B98u      /* fight_action_data_waza */
-enum { H_ITEMS = 1024, H_ABILITIES = 322 /* host/gen4.c's ABILITY_END: host/gen9_abilities.h AB9_END (320 before the megas2 job's three) */, MOVE_STRUGGLE = 165 };
+enum { H_ITEMS = 1024, H_ABILITIES = 322 /* host/gen4.c's ABILITY_END: host/gen9_abilities.h AB9_END */, MOVE_STRUGGLE = 165 };
 
 static u32 h_count(gptr number) { gptr p = rd32(number); return p ? rd32(p) : 0; }
 static u32 h_species_rows(void) { return h_count(POKEMON_DATA_NUMBER); }
@@ -315,7 +315,7 @@ static const char* const MOVE_ALIASES[][2] = {
 };
 typedef u32 (*HNameOf)(u32 id);
 
-/* Proper names (XD_HARNESS_NAMES: notes/make_bridge_tables.py's data/bridge-tables/names.tsv): lines of a kind letter
+/* Proper names (XD_HARNESS_NAMES, a text file): lines of a kind letter
  * (s species, m move, i item, a ability), a name as h_norm has it, and the game's id, tab-separated: "Precipice Blades"
  * for PRECIP.BLADE, "Rotom-Wash" for its row. Asked before the game's own names. */
 typedef struct { char kind; char key[39]; u32 id; } HAlias;
@@ -447,6 +447,117 @@ static int orre11_active;
 static void orre11_respond(HReq*);
 int colo_harness_wanted(void) { return orre11_active; }
 
+/* Trainers with models of their own instead of the built-in heroes, in the exhibitions only: XD's own story and its VS MODE have nobody from here.
+ * COLO_TRAINER_LIST names a file with a pair on each line, "first side,second side" (# begins a remark). It is read again before every battle: a line a
+ * battle, one after another from any of them on, so that others stand there each time. A line with only the word "random" is no battle: with it every battle
+ * takes two of all the names in the list by chance. A name is a folder with a battle.pkx in COLO_MASTERS_DIR (or in the folder masters beside the list). A
+ * side left empty keeps its built-in hero, as does one whose file is not there. Served as an online player's own (host/xd/online.c, look_file). */
+const char* colo_trainer_list(void)
+{
+    const char* file = colo_harness_wanted() ? getenv("COLO_TRAINER_LIST") : NULL;
+    return file && *file ? file : NULL;
+}
+static const char* h_trainer_folder(void)
+{
+    static char folder[1100];
+    const char* set = getenv("COLO_MASTERS_DIR");
+    const char* list = colo_trainer_list();
+    const char* slash = list ? strrchr(list, '/') : NULL;
+    if (set || !slash) return set;
+    snprintf(folder, sizeof folder, "%.*s/masters", (int)(slash - list), list);
+    return folder;
+}
+/* the next line of the list that says something, without its blanks and its remark; 0: there is none */
+static int h_trainer_next(FILE* f, char* line, int size)
+{
+    while (fgets(line, size, f)) {
+        char* to = line;
+        for (const char* c = line; *c && *c != '#'; c++) if ((unsigned char)*c > ' ') *to++ = *c;
+        *to = 0;
+        if (*line) return 1;
+    }
+    return 0;
+}
+/* a number below n by chance; in a test run (COLO_DETERMINISTIC) from the battle's seed and how many came before it, so that it repeats */
+static u32 h_trainer_chance(u32 n, u32 draw)
+{
+    if (!colo_det) return arc4random_uniform(n);
+    u32 x = o.seed + (u32)hs.battles * 0x9E3779B9u + draw * 0x7F4A7C15u;
+    x = (x ^ x >> 16) * 0x85EBCA6Bu;
+    x = (x ^ x >> 13) * 0xC2B2AE35u;
+    return (x ^ x >> 16) % n;
+}
+/* The list says "random": two different ones of all its names as `line`, however often each is in it. `last` (",first,second,"): the two of the battle before stay away while there
+ * are more than four names. A single one stands on the first side. Returns how many names there are. */
+static u32 h_trainer_two(FILE* f, char* line, int size, const char* last)
+{
+    char **name = NULL, *rest, *one;
+    u32 n = 0, m = 0;
+    while (h_trainer_next(f, line, size)) {
+        if (!strcmp(line, "random")) continue;
+        for (rest = line; (one = strsep(&rest, ","));) {
+            u32 k = 0;
+            while (k < n && strcmp(name[k], one)) k++;
+            if (!*one || k < n) continue;
+            char** more = realloc(name, (n + 1) * sizeof *name);
+            if (more) name = more;
+            if (more && (name[n] = strdup(one))) n++;
+        }
+    }
+    for (u32 k = 0; k < n; k++) {              /* (to the front: who may stand there now) */
+        char as[516];
+        snprintf(as, sizeof as, ",%s,", name[k]);
+        if (n > 4 && strstr(last, as)) continue;
+        one = name[m]; name[m++] = name[k]; name[k] = one;
+    }
+    if (m) {
+        const u32 a = h_trainer_chance(m, 0);
+        one = name[a]; name[a] = name[m - 1]; name[m - 1] = one;
+        snprintf(line, (size_t)size, "%s,%s", one, m > 1 ? name[h_trainer_chance(m - 1, 1)] : "");
+    }
+    for (u32 k = 0; k < n; k++) free(name[k]);
+    free(name);
+    return n;
+}
+/* the two of the battle that begins, "first,second"; NULL: the list names nobody */
+static const char* h_trainer_line(const char* file)
+{
+    static char line[512];
+    static u32 at;
+    static int begun;
+    char last[sizeof line + 2];
+    FILE* f = fopen(file, "r");
+    if (!f) { colo_log("harness: no list of trainers at %s\n", file); return NULL; }
+    snprintf(last, sizeof last, ",%s,", line);
+    u32 n = 0;
+    int by_chance = 0;
+    while (h_trainer_next(f, line, sizeof line)) if (strcmp(line, "random")) n++; else by_chance = 1;
+    rewind(f);
+    if (by_chance) n = h_trainer_two(f, line, sizeof line, last);
+    else if (n) {
+        if (!begun) { begun = 1; at = o.seed % n; }
+        for (u32 k = at++ % n + 1; k; k--) h_trainer_next(f, line, sizeof line);
+    }
+    fclose(f);
+    return n ? line : NULL;
+}
+static void h_trainer_models(void)
+{
+    const char* file = colo_trainer_list();
+    const char* list = file ? h_trainer_line(file) : NULL;
+    const char* root = h_trainer_folder();
+    for (int side = 0; list && side < 2; side++) {
+        const char* comma = strchr(list, ',');
+        const int n = comma ? (int)(comma - list) : (int)strlen(list);
+        char path[sizeof o.look[0].file];
+        const int fits = n > 0 && root ? snprintf(path, sizeof path, "%s/%.*s/battle.pkx", root, n, list) : 0;
+        FILE* f = fits > 0 && fits < (int)sizeof path ? fopen(path, "rb") : NULL;
+        if (f) { fclose(f); snprintf(o.look[side].file, sizeof o.look[side].file, "%s", path); colo_log("harness: side %d's trainer is %s\n", side, path); }
+        else if (n > 0) colo_log("harness: side %d's trainer %.*s has no battle file; the built-in one is used\n", side, n, list);
+        list = comma ? comma + 1 : NULL;
+    }
+}
+
 static void h_init(void)
 {
     if (hs.inited) return;
@@ -527,7 +638,7 @@ extern u32 fightPokemon_GetDarkOutFlag(gptr fp);
 extern void fightPokemon_SetDarkOutFlag(gptr fp, u32 on);
 enum { H_KIND_CALL = 5, H_KIND_SIGHTING = 16 };   /* FightKindData's callFlag and doHizukiMiyaburiFlag (online.c's KIND_*) */
 static u32 h_shadow_of(gptr pokemon) { return pokemon && (pokemonIsDarkPokemon(pokemon) & 0xFF) ? pokemonBiosGetDarkpokemonDataId(pokemon) & 0xFFFF : 0; }
-/* host/gen6_mega.inc and gen6_zmove.inc, for the bridge */
+/* host/gen6_mega.inc and gen6_zmove.inc, for this driver */
 extern u32 colo_bridge_form(gptr out, gptr pokemon, u32 species, gptr* name);
 extern u32 colo_bridge_mega_now(gptr out, int* primal);
 extern u32 colo_bridge_can_mega(gptr out);
@@ -538,7 +649,7 @@ extern int colo_bridge_battle_form_stats(gptr out, u32 stats[5]);   /* (Palafin'
 extern int colo_bridge_battle_form_stats_in_party(gptr pokemon, u32 stats[5]);
 extern gptr colo_bridge_z_name(gptr out, u32 slot, int* status_move);
 extern int colo_gen6_z_possible(gptr out);
-/* host/gen8_dynamax.inc, for the bridge (all of it only while Dynamax is on: colo_bridge_dynamax_on) */
+/* host/gen8_dynamax.inc, for this driver (all of it only while Dynamax is on: colo_bridge_dynamax_on) */
 extern int colo_bridge_dynamax_on(void);
 extern int colo_gen8_dynamax_possible(gptr out);
 extern int colo_gen8_dynamax_armed(gptr out, int on);
@@ -644,7 +755,7 @@ static void h_mega_fields(HBuf* b, gptr fop)
     hb_printf(b, ",\"can_mega\":%s", mega ? "true" : "false");
     if (mega) { HBuf t = {0}; h_text(&t, colo_bridge_mega_name(mega), 64); hb_add(b, ",\"mega_species\":", 16); hb_str(b, t.p ? t.p : ""); hb_free(&t); }
     hb_printf(b, ",\"can_zmove\":%s", fop && colo_gen6_z_possible(fop) ? "true" : "false");
-    if (fop && colo_bridge_dynamax_on()) {   /* (Dynamax: game/CONTRACT-DYNAMAX.md) */
+    if (fop && colo_bridge_dynamax_on()) {   /* (Dynamax) */
         u32 turns = 0, base = 0; int gmax = 0;
         int on = colo_bridge_dynamax_state(fop, &turns, &gmax, &base), can = !on && colo_gen8_dynamax_possible(fop);
         hb_printf(b, ",\"can_dynamax\":%s", can ? "true" : "false");
@@ -752,7 +863,7 @@ static void h_state(void)
     if (xd_ash_music_on()) hb_printf(&b,",\"ash_music\":true");
     hb_printf(&b, ",\"turn\":%u,\"weather\":\"%s\",\"result\":%u,\"sides\":[", fightFloor_GetTurnCount(0) & 0xFFFF,
               WEATHER[fightFloorGetNowTenkouDataId(0, 0) & 7], fightGetFightResultId() & 0xFFFF);
-    if (colo_bridge_dynamax_on()) {   /* (Max Moves make terrain: game/CONTRACT-DYNAMAX.md) */
+    if (colo_bridge_dynamax_on()) {   /* (Max Moves make terrain) */
         static const char* const TERRAIN[5] = { "none", "electric", "grassy", "misty", "psychic" };
         u32 tturns = 0, terrain = colo_bridge_terrain(&tturns);
         /* (the opening "{...,\"sides\":[" is written: the fields go in before it, so the buffer is rewound) */
@@ -885,6 +996,8 @@ static void h_state(void)
 /* ---- requests ---- */
 
 static HReq* h_req(int id) { for (int i = 0; i < hs.nreq; i++) if (hs.req[i].id == id) return &hs.req[i]; return NULL; }
+/* 1: a choice is asked for that has not come yet (host/xd_mouth.inc) */
+int colo_harness_waits(void) { for (int i = 0; i < hs.nreq; i++) if (!hs.req[i].answered && !hs.req[i].applied) return 1; return 0; }
 static void h_drop_answered(void)
 {
     int k = 0;
@@ -961,7 +1074,7 @@ static void h_post(HReq* r)
     if (hs.autoplay || hs.forfeit >= 0) h_auto_answer(r);
 }
 
-/* a client back after a break: the battle as it is, and the requests still open */
+/* the battle as it is, and the requests still open */
 static void h_resend(void)
 {
     if (!hs.in_battle || !o.fighting) return;
@@ -1055,13 +1168,15 @@ static int h_side_waiting(int side, int kind)
 }
 static void h_wait(int side, int kind)
 {
-    while (h_side_waiting(side, kind)) {
+    extern void colo_xd_wait_view(void);                /* (battleCamera.cpp) */
+    for (int ticks = 0; h_side_waiting(side, kind); ticks++) {
+        if (ticks % 45 == 44 && kind == H_KIND_SWITCH) colo_xd_wait_view();   /* (U-turn, an Eject Button: the recall's own view stood still until the answer) */
         h_pump();
         GSthreadSwitch();
     }
 }
 
-/* fightTrainerSelectFightAction: this trainer's actions, from the client's answers */
+/* fightTrainerSelectFightAction: this trainer's actions, from the answers given */
 extern void fightSetFightResultId(u16 id);
 enum { H_IDLE_SAY = 4, H_IDLE_END = 8 };
 static u32 h_action(gptr trainer)
@@ -1070,8 +1185,8 @@ static u32 h_action(gptr trainer)
     int test_bug = getenv("XD_HARNESS_TEST_HELD_BUG") != NULL;   /* (a test of the watch below: the held action is not made) */
     h_batch();
     /* The watch on a battle that has stopped moving: turns on end in which the game opened no message and asked for no
-     * choice (every Pokemon out held to a move that never comes; match m-0577, 2026-12-11, ran 55 minutes like that).
-     * After H_IDLE_SAY such turns the client is told ("stalled"; a forfeit ends the battle from here, below); after
+     * choice (every Pokemon out held to a move that never comes: a battle could go on like that without end).
+     * After H_IDLE_SAY such turns it is said ("stalled"; a forfeit ends the battle from here, below); after
      * H_IDLE_END the battle is ended as the game's own turn limit ends one, a draw (fightMain's fightSetFightResultId(7)) */
     if (hs.idle_turns >= H_IDLE_SAY && !hs.stall_said) {
         hs.stall_said = 1;
@@ -1124,7 +1239,7 @@ static u32 h_action(gptr trainer)
     return 1;
 }
 
-/* fightTrainerSelectIrekaeFightPokemon: the party member that comes in (its entry id), from the client */
+/* fightTrainerSelectIrekaeFightPokemon: the party member that comes in (its entry id), from the answers given */
 static s32 h_irekae(gptr trainer)
 {
     int side = side_of(trainer);
@@ -1256,11 +1371,11 @@ static int h_form(const J* v)
     return -1;
 }
 
-/* ---- Zacian and Zamazenta (forms job, 2026-12-14): holding the Rusted Sword / Rusted Shield (host/gen9_items.h
+/* ---- Zacian and Zamazenta : holding the Rusted Sword / Rusted Shield (host/gen9_items.h
  * G9_RUSTED_SWORD, G9_RUSTED_SHIELD: the port's 0x339, 0x33A) each is its Crowned form for the whole battle, its Iron
  * Head Behemoth Blade / Behemoth Bash, as Showdown makes them at the battle's start (sim/battle.ts, team validation's
  * Crowned rule); a Crowned one without its item is its base form, Behemoth Blade / Bash Iron Head again. The forms are
- * rows of their own (gen9-final-4's rows: Zacian-Crowned and Zamazenta-Crowned), found as the row of that National
+ * rows of their own (the expansion's: Zacian-Crowned and Zamazenta-Crowned), found as the row of that National
  * number with the Steel type (the Hero's base rows are Fairy and Fighting alone). ---- */
 enum { H_RUSTED_SWORD = 0x339, H_RUSTED_SHIELD = 0x33A, H_TYPE_STEEL = 8,
        N_IRON_HEAD = 442, N_BEHEMOTH_BLADE = 781, N_BEHEMOTH_BASH = 782 };
@@ -1308,8 +1423,8 @@ static void h_crowned(HMember* out)
     out->form = 0;
 }
 
-/* ---- Palafin (forms job 2, 2026-12-14): it always starts in its Zero Form; Zero to Hero makes it the Hero in the
- * battle (host/gen9_battleforms.inc). A set asking for the Hero's row (gen9-final-4's Palafin-Hero) plays as Palafin's
+/* ---- Palafin: it always starts in its Zero Form; Zero to Hero makes it the Hero in the
+ * battle (host/gen9_battleforms.inc). A set asking for the Hero's row (the expansion's Palafin-Hero) plays as Palafin's
  * own row, the first of its National number. ---- */
 static void h_palafin_zero(HMember* out)
 {
@@ -1322,12 +1437,28 @@ static void h_palafin_zero(HMember* out)
     out->form = 0;
 }
 
+/* ---- Bonsly and Munchlax: XD has a row of its own for each (413 and 414, its Poke Spots' and its story's), before the packs'
+ * rows of the same names, so the first of two equal names, and the names tables made from them, led a team to XD's. Munchlax's
+ * is a shell: no base stats, no abilities, no face picture; Bonsly's has other base stats than its own; both show the disc's
+ * models. A team's are the pack's rows (their National numbers', as host/mechanics.c numbers them), if a pack has them. ---- */
+enum { XD_OWN_BONSLY = 413, XD_OWN_MUNCHLAX = 414, N_BONSLY = 438, N_MUNCHLAX = 446, PACK_SPECIES = 26 };
+extern int colo_pokemon_packs_species(u32 id);
+static void h_poke_spot(HMember* out)
+{
+    if (out->species != XD_OWN_BONSLY && out->species != XD_OWN_MUNCHLAX) return;
+    const u32 row = colo_xd_species((out->species == XD_OWN_BONSLY ? N_BONSLY : N_MUNCHLAX) + PACK_SPECIES);
+    if (!colo_pokemon_packs_species(row)) return;
+    colo_log("harness: row %u for XD's own %u\n", (unsigned)row, (unsigned)out->species);
+    out->species = row;
+}
+
 static int h_member(const J* m, HMember* out, char* why, size_t room)
 {
     memset(out, 0, sizeof *out);
     const J* sp = j_get(m, "species");
     out->species = h_find(sp, h_species_name, h_species_rows(), NULL, 0);
     if (!out->species) { snprintf(why, room, "species not known to this game: %s", sp && sp->t == JSTR ? sp->s : "?"); return 0; }
+    h_poke_spot(out);   /* (Bonsly and Munchlax: the pack's, not XD's Poke Spots') */
     int level = (int)j_num(m, "level", 50);
     out->level = (u32)(level < 1 ? 1 : level > 100 ? 100 : level);
     const J* it = j_get(m, "item");
@@ -1454,7 +1585,9 @@ static void h_build_team(int side)
 /* the battle the start asked for, put in VS MODE's work as online.c's colo_online_versus puts its one */
 static void h_set_up(void)
 {
-    o.rng = o.seed; o.building = 1;
+    /* (the count of numbers given starts anew too: move_doubles.inc works out who a move on several hits from both, so
+     * that a battle goes the same way whatever was played before it) */
+    o.rng = o.seed; o.draws = 0; o.building = 1;
     for (int side = 0; side < 2; side++) h_build_team(side);
     o.building = 0; o.built = 1;
     o.size = hs.team_n[0] > hs.team_n[1] ? hs.team_n[0] : hs.team_n[1];
@@ -1463,6 +1596,7 @@ static void h_set_up(void)
     for (int i = 0; i < STAGES; i++) if (STAGE_ROWS[i] == hs.arena) o.stage = i;
     { extern void colo_stages_card_row(u32 row); colo_stages_card_row(hs.arena); }   /* (host/xd/stages.c: an added stage's name on VS MODE's cards) */
     for (int side = 0; side < 2; side++) { o.look[side].given = 1; o.look[side].hero = hs.trainers[side]; o.look[side].file[0] = 0; }
+    h_trainer_models();
     wr32(CB + CB_MODE, 0);
     wr32(CB + CB_STATE, o.rules.doubles ? 1 : 0);
     wr32(CB + CB_RULE_TYPE, 0);
@@ -1658,8 +1792,8 @@ static void h_table(const char* which)
     h_emit(&b);
 }
 
-/* ---- fact tables from the game's own rows (species_info, moves_info, items_info): what the rules the game runs make
- * of each row now, for notes/make_bridge_tables.py ---- */
+/* ---- fact tables from the game's own rows (species_info, moves_info, items_info): what the rules the game runs
+ * make of each row now ---- */
 extern u32 pokemonDataBiosGetTokuseiDataId(gptr data, u32 index);
 extern u32 pokemonDataBiosGetBasisMaxHp(gptr data);
 extern u32 pokemonDataBiosGetBasisPhyAtk(gptr data);
@@ -1890,6 +2024,8 @@ void colo_harness_dynamax(gptr out, int start, const char* reason, u32 turns_lef
 /* host/battlespeed.c's winMsgOpenFight wraps: a battle message, as it opens */
 void colo_harness_message(u32 message)
 {
+    extern void colo_trainer_message(u32 message);   /* (host/xd_mouth.inc: a command, a call back) */
+    if (hs.on && hs.in_battle && message) colo_trainer_message(message);
     if (!hs.on || !hs.in_battle || !message || hs.ended) return;
     if (!GSmsgMakeGScharStr(hs.text, 400, message)) return;
     HBuf t = {0};
@@ -1918,7 +2054,7 @@ static void h_wait_for_start(void)
     while (!hs.want_start) {
         h_pump();
         /* not once the start is taken: h_pump above clears ready_sent with it, and a ready sent here would
-           leave ready_sent set, so the next results screen would never say ready (the live stalls of 2026-12-09) */
+           leave ready_sent set, so the next results screen would never say ready */
         if (!hs.ready_sent && !hs.want_start && h_now() >= ready_at) {
             if ((s32)(VIGetRetraceCount() - hs.ready_at) < 0)
                 colo_log("harness: ready on the wall clock, %d retraces early (the game's clock is behind)\n", (int)(hs.ready_at - VIGetRetraceCount()));

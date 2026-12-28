@@ -1,0 +1,44 @@
+# port: a battle shot that begins while a script has the camera. The message of the next move may stand over the end of the
+# present one ("used SPLASH!" over the last ticks of Powder); its shot was set up under the script's camera and overwritten
+# but for its lens, so that the picture after the script was the script's last view through a wrong lens, and the Pokemon
+# spoken of at its edge or outside. It begins again when the script gives the camera back (only the shots the game works out
+# itself: the authored ones run with their effect).
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -402,10 +402,26 @@
+  * battle's leaves it be */
+ extern "C" { u8 colo_mega_camera_scripted; }
+ 
++/* Port: a shot that begins while a script has the camera (the message of the next move over the end of this one) was lost but
++ * for its lens, a wrong one on the script's last view. It begins again when the script gives the camera back */
++extern "C" void battleCameraStartWaza(WazaSequence* waza);
++static WazaSequence* colo_late_shot;
++static bool colo_late_check;
++
+ void battleCameraUpdate(void) {
+     if (colo_mega_camera_scripted) {
++        colo_late_check = true;
+         return;
+     }
++    if (colo_late_check) {
++        WazaSequence* late = colo_late_shot;
++        colo_late_check = false;
++        colo_late_shot = 0;
++        if (late != 0 && g_mode == 2 && late == gActiveWazaSequenceCamera && wazaSequenceSysIsValidWaza(late) &&
++            late->resource == 0) {
++            battleCameraStartWaza(late);
++        }
++    }
+     switch (g_mode) {
+     case 2:
+         _battleCameraUpdateWaza();
+@@ -915,6 +931,9 @@
+     scaleTime = 1.0f;
+     reverse = false;
+     flags = 0;
++    if (colo_mega_camera_scripted) {   /* port: battleCameraUpdate */
++        colo_late_shot = waza;
++    }
+     ClearCameraState();
+     switch (g_mode) {
+     case 2:

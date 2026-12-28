@@ -1,0 +1,50 @@
+{
+  "more": {
+    "FORM": {
+      "870:3": "form/800-3",
+      "884:3": "form/800-3",
+      "885:3": "form/800-3"
+    }
+  },
+  "kept": {
+    "SPEC:774:0": "form/19-1",
+    "SPEC:775:0": "form/20-1",
+    "FORM:19:1": "form/19-1",
+    "FORM:20:1": "form/20-1",
+    "FORM:404:1": "form/382-1",
+    "FORM:405:1": "form/383-1",
+    "FORM:684:1": "form/658-1",
+    "FORM:684:2": "form/658-2",
+    "FORM:887:1": "form/658-1"
+  },
+  "hits": {
+    "FORM:404:1": {"1": [4, 20], "2": [1, 20]},
+    "FORM:405:1": {"1": [15, 20], "2": [15, 20]},
+    "form/351-1": {"1": [16, 19], "2": [2, 23]},
+    "form/351-2": {"1": [16, 19], "2": [2, 23]},
+    "form/351-3": {"1": [16, 19], "2": [2, 23]}
+  },
+  "settle": {
+    "base/10": [20, 44],
+    "base/114": null,
+    "base/178": null,
+    "base/201": null,
+    "base/401": null,
+    "base/755": null,
+    "base/969": null,
+    "base/1021": null,
+    "base/1023": null,
+    "female/178": null,
+    "female/401": null,
+    "form/201-1": null,
+    "form/201-4": null,
+    "form/201-9": null,
+    "form/201-10": null,
+    "form/201-11": null,
+    "form/201-16": null,
+    "form/201-19": null,
+    "form/201-27": null,
+    "mega/26-2": null,
+    "mega/310-1": null
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": "items",
   "name": "Item icons",
-  "version": "11g",
+  "version": "11n",
   "settings": {
     "COLO_ITEM_SPRITES": "@/item-icons"
   }

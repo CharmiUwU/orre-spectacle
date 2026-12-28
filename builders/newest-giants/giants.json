@@ -1,0 +1,332 @@
+{
+  "3-112": {
+    "sword": "pm0003_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 16, "hit": 19, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "6-112": {
+    "sword": "pm0006_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 22, "hit": 25, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyAInc": {},
+      "BodyB": {},
+      "FireA": {}
+    },
+    "always": {
+      "pictures": {
+        "FireA": {"kind": "under", "ticks": 80, "down": 1},
+        "FireB": {"kind": "own", "ticks": 160, "across": 2, "down": 4}
+      }
+    }
+  },
+  "9-112": {
+    "sword": "pm0009_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 16, "hit": 19, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "12-112": {
+    "sword": "pm0012_81_00",
+    "hits": {"1": {"windup": 14, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 9, "hit": 26, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyC02IncNon": {"flat": true},
+      "BodyC01IncNon": {"flat": true, "cut": 0.5},
+      "BodyD01IncNon": {"flat": true, "cut": 0.5},
+      "Eye": {"align": true}
+    }
+  },
+  "25-112": {
+    "sword": "pm0025_81_00",
+    "hits": {"1": {"windup": 19, "hit": 22, "sections": [1, 6, 12, 13]}, "2": {"windup": 24, "hit": 27, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyA01": {}
+    },
+    "always": {
+      "pictures": {
+        "BodyA01": {"kind": "pulse", "ticks": 100, "share": 0.5}
+      }
+    }
+  },
+  "52-112": {
+    "sword": "pm0052_81_00",
+    "hits": {"1": {"windup": 14, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 20, "hit": 23, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "68-112": {
+    "sword": "pm0068_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 13, "hit": 16, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyB00": {},
+      "BodyB01": {},
+      "Eye": {}
+    }
+  },
+  "94-112": {
+    "sword": "pm0094_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 12, "hit": 15, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "LAEyeVco": {"sheet_of": "LBEye"},
+      "RAEyeVco": {"sheet_of": "RBEye"},
+      "LBEye": {"under": "LAEyeVco"},
+      "RBEye": {"under": "RAEyeVco"}
+    },
+    "always": {
+      "pictures": {
+        "BodyAVco": {"kind": "ground", "ticks": 600, "wide": 75, "tall": 42.5}
+      }
+    }
+  },
+  "99-112": {
+    "sword": "pm0099_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 22, "hit": 30, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Eye": {}
+    },
+    "always": {
+      "joints": {
+        "HornA": {"round": 200, "every": 5},
+        "LHorn": {"round": 200, "every": 5},
+        "RHorn": {"round": 200, "every": 5}
+      }
+    }
+  },
+  "131-112": {
+    "sword": "pm0131_81_00",
+    "hits": {"1": {"windup": 1, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 21, "hit": 29, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {},
+    "always": {
+      "pictures": {
+        "BodyG": {"kind": "hung", "ticks": 32, "across": 1, "steps": 8}
+      },
+      "joints": {
+        "Cloth": {"round": 1440, "every": 20},
+        "Horn": {"round": 360, "every": 20},
+        "Claw": {"round": 360, "every": 20},
+        "Feeler": {"round": 360, "every": 20}
+      },
+      "paces": {
+        "1": {"clip": "ba21_tokusyu01", "ticks": 160, "joints": "Cloth"}
+      }
+    }
+  },
+  "133-112": {
+    "sword": "pm0133_81_00",
+    "hits": {"1": {"windup": 13, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 36, "hit": 39, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Mouth": {"align": true}
+    }
+  },
+  "143-112": {
+    "sword": "pm0143_81_00",
+    "hits": {"1": {"windup": 3, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 14, "hit": 17, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Eye": {},
+      "Mouth": {"align": true}
+    }
+  },
+  "595-112": {
+    "sword": "pm0569_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 16, "hit": 23, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "892-112": {
+    "sword": "pm0950_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 16, "hit": 19, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "895-112": {
+    "sword": "pm0956_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 16, "hit": 19, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyB": {},
+      "BodyC": {"soft": true, "before": "BodyB"},
+      "BodyD": {}
+    },
+    "always": {
+      "pictures": {
+        "BodyB": {"kind": "through", "ticks": 100, "down": 1},
+        "BodyC": {"kind": "layer", "ticks": 100, "down": 1},
+        "BodyD": {"kind": "own", "ticks": 20, "down": 1}
+      }
+    }
+  },
+  "898-112": {
+    "sword": "pm0953_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 16, "hit": 19, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "LEyeB": {"over": "LEyeA"},
+      "REyeB": {"over": "REyeA"}
+    },
+    "always": {
+      "pictures": {
+        "Water": {"kind": "own", "ticks": 20, "down": 1}
+      },
+      "joints": {
+        "Horn": {"round": 40, "every": 1}
+      },
+      "paces": {
+        "1": {"clip": "ba21_tokusyu01", "ticks": 112, "picture": ["Water", "ColorUVTranslateV", 20], "own_joints": true},
+        "2": {"clip": "ba21_tokusyu01", "ticks": 112, "picture": ["Water", "ColorUVTranslateV", 20], "own_joints": true}
+      }
+    }
+  },
+  "903-112": {
+    "sword": "pm0920_81_00",
+    "hits": {"1": {"windup": 1, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 1, "hit": 24, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Eye": {}
+    }
+  },
+  "906-112": {
+    "sword": "pm0932_81_00",
+    "hits": {"1": {"windup": 7, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 29, "hit": 32, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyAInc00": {"lamp": false},
+      "BodyAInc01": {},
+      "BodyCInc00": {},
+      "BodyCInc01": {},
+      "BodyDInc": {"soft": true}
+    },
+    "always": {
+      "pictures": {
+        "BodyDInc": {"kind": "layer", "ticks": 270, "down": 1},
+        "BodyEInc": {"kind": "hung", "ticks": 270, "down": 3, "halved": 1}
+      }
+    }
+  },
+  "914-112": {
+    "sword": "pm0904_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 8, "hit": 18, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "919-112": {
+    "sword": "pm0935_81_00",
+    "hits": {"1": {"windup": 15, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 25, "hit": 29, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyCInc": {"lamp": false},
+      "BodyBInc00": {},
+      "BodyBInc01": {}
+    }
+  },
+  "921-112": {
+    "sword": "pm0967_81_00",
+    "hits": {"1": {"windup": 15, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 25, "hit": 36, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "922-112": {
+    "sword": "pm0968_81_00",
+    "hits": {"1": {"windup": 15, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 25, "hit": 36, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "924-112": {
+    "sword": "pm0937_81_00",
+    "hits": {"1": {"windup": 4, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 3, "hit": 15, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyCVco": {}
+    },
+    "always": {
+      "pictures": {
+        "BodyCVco": {"kind": "shade", "ticks": 150, "across": -1}
+      }
+    }
+  },
+  "929-112": {
+    "sword": "pm0922_81_00",
+    "hits": {"1": {"windup": 16, "hit": 28, "sections": [1, 6, 12, 13]}, "2": {"windup": 27, "hit": 35, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Eye": {},
+      "BodyBInc01": {"lamp": true},
+      "BodyBInc02": {"lamp": true},
+      "BodyCInc": {}
+    }
+  },
+  "931-112": {
+    "sword": "pm0916_81_00",
+    "hits": {"1": {"windup": 21, "hit": 24, "sections": [1, 6, 12, 13]}, "2": {"windup": 21, "hit": 31, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyAInc": {},
+      "BodyBInc": {"cut": 0.4, "align": true},
+      "FireCoreA": {"flame": true},
+      "FireCoreB": {"flame": true},
+      "FireCoreC": {"flame": true},
+      "FireCoreD": {"flame": true},
+      "AEye": {},
+      "LBEye": {"under": "AEye"},
+      "RBEye": {"under": "AEye"}
+    },
+    "always": {
+      "pictures": {
+        "BodyBInc": {"kind": "own", "ticks": 200, "down": 1},
+        "FireCoreA": {"kind": "fire", "ticks": 100, "down": [2, 3]},
+        "FireCoreB": {"kind": "fire", "ticks": 100, "down": [2, 3]},
+        "FireCoreC": {"kind": "fire", "ticks": 100, "down": [2, 3]},
+        "FireCoreD": {"kind": "fire", "ticks": 100, "down": [2, 3]}
+      }
+    }
+  },
+  "938-112": {
+    "sword": "pm0971_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 22, "hit": 25, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Mouth": {"align": true}
+    }
+  },
+  "941-112": {
+    "sword": "pm0959_81_00",
+    "hits": {"1": {"windup": 2, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 21, "hit": 24, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  },
+  "949-112": {
+    "sword": "pm0925_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 24, "hit": 27, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyC00EnvInc": {},
+      "BodyA01": {}
+    },
+    "always": {
+      "pictures": {
+        "BodyA01": {"kind": "through", "ticks": 3000, "down": -1, "shaded": true}
+      }
+    }
+  },
+  "959-112": {
+    "sword": "pm0927_81_00",
+    "hits": {"1": {"windup": 10, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 31, "hit": 34, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Mouth": {}
+    }
+  },
+  "964-112": {
+    "sword": "pm0929_81_00",
+    "hits": {"1": {"windup": 2, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 40, "hit": 44, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "BodyBEnvInc01": {},
+      "BodyBEnvInc02": {}
+    },
+    "always": {
+      "pictures": {
+        "SmokeMask": {"kind": "lights", "ticks": 60, "core": "SmokeCore"}
+      }
+    }
+  },
+  "972-112": {
+    "sword": "pm0983_81_00",
+    "hits": {"1": {"windup": 26, "hit": 29, "sections": [1, 6, 12, 13]}, "2": {"windup": 26, "hit": 29, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Eye": {}
+    }
+  },
+  "972-113": {
+    "sword": "pm0983_82_00",
+    "hits": {"1": {"windup": 21, "hit": 27, "sections": [1, 6, 12, 13]}, "2": {"windup": 21, "hit": 27, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {
+      "Eye": {}
+    }
+  },
+  "1148-112": {"same": "929-112"},
+  "1150-112": {"same": "972-113"},
+  "1173-112": {
+    "sword": "pm0892_81_00",
+    "hits": {"1": {"windup": 16, "hit": 19, "sections": [1, 6, 12, 13]}, "2": {"windup": 24, "hit": 27, "sections": [2, 3, 4, 5, 7, 15]}},
+    "pictures": {}
+  }
+}

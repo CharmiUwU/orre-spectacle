@@ -1,10 +1,19 @@
 """Validate the effect tables directly from a generated Spectacle game source."""
 import argparse
+from collections import Counter
 import hashlib
 import json
 import mmap
 from pathlib import Path
 import struct
+
+
+# what the complete edition holds
+SOUNDS={'move':1808,'common':110,'z':88,'gmax':66,'max':38,'return':6,'hit':6,'entrance':4}
+KEYS={'move':809,'gmax':71,'common':63,'max':37,'return':3,'entrance':1,'giant':1}
+VISUALS=169
+TABLES={'images':1059,'layouts':986,'cameras':853,'models':207,'model keys':983}
+MOVES=907
 
 
 def need(test, reason):
@@ -38,7 +47,7 @@ def visual(file):
     result={}
     with file.open('rb') as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
         magic,version,n,table,size=struct.unpack_from('>4s4I',data)
-        need(magic==b'ZFX1' and version==1 and n==114 and len(data)==size,'Wrong ZFX header')
+        need(magic==b'ZFX1' and version==1 and n==VISUALS and len(data)==size,'Wrong ZFX header')
         inside(table,64*n,size)
         for i in range(n):
             key,script,ticks,impact,at,num,cam,ncam,path,npath,acts,nacts=struct.unpack_from('>12I',data,table+64*i)
@@ -63,7 +72,8 @@ def particles(file):
         inside(meshdir,meshes*80,mlen)
         inside(keys,count*64,mlen)
         inside(layoutdir,layouts*48,plen)
-        need((n,images,layouts,cams,meshes,count)==(583,1021,584,610,108,582),'Incomplete 11g effects')
+        found={'images':images,'layouts':layouts,'cameras':cams,'models':meshes,'model keys':count}
+        need(found==TABLES,f'Incomplete effects: {found}')
         for i in range(cams):
             rows,at=struct.unpack_from('>II',data,ctab+i*32+24)
             inside(at,rows*32,size)
@@ -78,11 +88,17 @@ def particles(file):
                 low,flags=struct.unpack_from('BB',data,sched+8*j+2)
                 need((low | ((flags>>2)<<8))<cams,'Bad camera index')
             names.add(name.rstrip(b'\0').decode('ascii'))
-        need(len(names)==n and sum(k.startswith('move-') for k in names)==471,'Missing particle keys')
+        need(len(names)==n and Counter(k.partition('-')[0] for k in names)==KEYS,'Missing particle keys')
         return names
 
 
-def validate(root,reference=None):
+def moves(file):
+    magic,version,n=struct.unpack_from('>4sII',file.read_bytes())
+    need(magic==b'MVFX' and version==2 and n==MOVES,'Wrong move table')
+    return n
+
+
+def validate(root):
     folder=root/'mods/effects'
     settings=json.loads((folder/'pack.json').read_text())['settings']
     def file(key):
@@ -101,22 +117,16 @@ def validate(root,reference=None):
     for key in dances:
         need((10000+key if key in signatures else 0) in visuals and (f'z--{key}',0) in z,
              f'Missing dance {key}')
-    if reference:
-        old=sound(reference/'mods/effects/moves-fx-13.bin')
-        need(z=={k:v for k,v in old.items() if k[0].startswith('z-')},'11g Z cue or PCM mismatch')
-    print('Z bank passed for 52 attack variants, 34 dances, 114 visual records and 88 audio keys')
-    if 'COLO_DYNAMAX_PTCL' in settings:
-        names=particles(file('COLO_DYNAMAX_PTCL'))
-        need(len(audio)==1230 and all((k,side) in audio for k in names if k.startswith('move-')
-                                     for side in (0,1)),'Incomplete audio')
-        print('Full bank passed for 1,230 audio keys, 583 particles, 584 placements, 1,021 images, 610 cameras, 108 meshes and 582 model keys')
-    else:
-        need(audio==z,'Inconsistent partial effects set')
+    print(f'Z bank passed for 52 attack variants, 34 dances, {len(visuals)} visual records and 88 audio keys')
+    names=particles(file('COLO_DYNAMAX_PTCL'))
+    need(Counter(k.partition('-')[0] for k,_ in audio)==SOUNDS,'Missing sound families')
+    rows=moves(root/'mods/ordinary'/json.loads((root/'mods/ordinary/pack.json').read_text())['settings']['COLO_MOVES_FX'][2:])
+    print(f'Full bank passed for {len(audio):,} audio keys, {rows} move rows, {len(names)} effects, '+
+          ', '.join(f'{n:,} {k}' for k,n in TABLES.items()))
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root',type=Path)
-    parser.add_argument('--reference',type=Path)
     args=parser.parse_args()
-    validate(args.root,args.reference)
+    validate(args.root)

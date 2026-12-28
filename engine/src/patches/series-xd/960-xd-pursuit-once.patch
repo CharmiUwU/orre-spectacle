@@ -1,0 +1,23 @@
+# port: Pursuit strikes one that leaves only once a turn. Its user could strike a second time in the same turn, when its target had stayed for the first
+# blow and left afterwards by U-turn, Volt Switch or Flip Turn: XD has all exchanges before the moves and never needed to ask who has moved already.
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqWazaseq.cpp
+@@ -169,6 +169,7 @@
+ u16 fightOutPokemon_GetLastSelectWazaDataId(FightOutPokemon* fop);
+ u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon* fop);
+ void fightOutPokemon_SetFightActionFlag(FightOutPokemon* fop, u8 value);
++u8 fightOutPokemon_GetFightActionFlag(FightOutPokemon* fop);   /* port: WS_OIUCHI_CHECK */
+ u8 fightSeqMonomaneNGCheck(u16 id);
+ u16 fightWaza_GetTargetDataId(void* waza);
+ s8 fightWaza_GetWazaBanme(void* waza);
+@@ -1729,7 +1730,9 @@
+         found = 0;
+         for (; fight_seq_banme_buff < fight_seq_banme_max; fight_seq_banme_buff++) {
+             p = (FightOutPokemon*)fightFloor_GetFightOutPokemonFromDefaultSortData(fight_seq_banme_buff);
+-            if (p != 0 && (u16)fightOutPokemonCheckFightOut(p) != 0 && atk != p && (u16)fightOutPokemonIsAlly(atk, p) != 1 && (act = fightOutPokemon_GetFightActionBuffPtr(p), act != 0) && (u16)fightActionCheckValid(act) != 0 && (u16)fightActionGetKindDataId(act) == 0x13 && (fw = fightOutPokemon_GetFightWazaPtr(p), (u16)fightOutPokemon_GetUseWazaDataId(p) == 0xE4) && (u16)tid == fightWaza_GetTargetDataId(fw) && (u16)fightOutPokemonIsJoutaiDataId(p, 8) != 1 && (u16)fightOutPokemonIsJoutaiDataId(p, 7) != 1 && (u16)fightOutPokemon_GetNamakeFlag(p) != 1) {
++            if (p != 0 && (u16)fightOutPokemonCheckFightOut(p) != 0 && atk != p && (u16)fightOutPokemonIsAlly(atk, p) != 1 && (act = fightOutPokemon_GetFightActionBuffPtr(p), act != 0) && (u16)fightActionCheckValid(act) != 0 && (u16)fightActionGetKindDataId(act) == 0x13 && (fw = fightOutPokemon_GetFightWazaPtr(p), (u16)fightOutPokemon_GetUseWazaDataId(p) == 0xE4) && (u16)tid == fightWaza_GetTargetDataId(fw) && (u16)fightOutPokemonIsJoutaiDataId(p, 8) != 1 && (u16)fightOutPokemonIsJoutaiDataId(p, 7) != 1 && (u16)fightOutPokemon_GetNamakeFlag(p) != 1
++                /* port: not one that has used it this turn already. Here all exchanges come before the moves; U-turn, Volt Switch and Flip Turn do not */
++                && fightOutPokemon_GetFightActionFlag(p) != 1) {
+                 found = p;
+                 break;
+             }

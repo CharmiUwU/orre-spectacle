@@ -1,0 +1,55 @@
+# port: the shots of twelve looks hold the mouth or the whole body aside of the model's heading, by 20 to 48 degrees, and past the target with it. While such a
+# motion does so the render joint is turned by as much the other way (host/xd/modelattacks.inc, colo_model_turn): the heading of the model itself, which its
+# sequence, its cameras and its effects go by, stays. COLO_ATTACK_TURNS=0: as before.
+--- a/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/animation.cpp
+@@ -1343,6 +1343,7 @@
+ extern "C" void colo_scale_measure(void* model);
+ extern "C" f32 colo_battle_recoil(void* model, f32 x, f32 z);
+ extern "C" f32 colo_dynamax_let_down(void* model);   /* port: host/gen8_dynamax.inc */
++extern "C" f32 colo_model_turn(void* model);   /* port: host/xd/modelattacks.inc */
+ #endif
+ void modelUpdateTransform(_GSmodel* model) {
+     HSD_JObj* jobj;
+@@ -1377,15 +1378,19 @@
+         drawn.z += drawn.z * recoil;
+     }
+     drawn.y -= colo_dynamax_let_down(model);   /* port: a giant that floats hangs near the floor (only its drawing) */
++    GSvec faced = model->rotation;             /* port: while a shot of its holds the face aside of its heading, the body makes up for it */
++    faced.y += colo_model_turn(model);
++#define COLO_MODEL_ROTATION faced
+ #define COLO_MODEL_POSITION (&drawn)
+ #define COLO_MODEL_SCALE (&sized)
+ #else
+ #define COLO_MODEL_SCALE (&model->scale)
+ #define COLO_MODEL_POSITION (&model->position)
++#define COLO_MODEL_ROTATION model->rotation
+ #endif
+     if (model->flags & 0x80) {
+         Quaternion quat;
+-        EulerToQuat(&model->rotation, &quat);
++        EulerToQuat(&COLO_MODEL_ROTATION, &quat);
+         HSD_JObjSetTranslate(jobj, COLO_MODEL_POSITION);
+         HSD_JObjSetRotation(jobj, &quat);
+         HSD_JObjSetScale(jobj, COLO_MODEL_SCALE);
+@@ -1399,9 +1404,9 @@
+             HSD_JObjGetScale(jobj, &model->scale);
+         } else {
+             HSD_JObjSetTranslate(jobj, COLO_MODEL_POSITION);
+-            HSD_JObjSetRotationX(jobj, model->rotation.x);
+-            HSD_JObjSetRotationY(jobj, model->rotation.y);
+-            HSD_JObjSetRotationZ(jobj, model->rotation.z);
++            HSD_JObjSetRotationX(jobj, COLO_MODEL_ROTATION.x);
++            HSD_JObjSetRotationY(jobj, COLO_MODEL_ROTATION.y);
++            HSD_JObjSetRotationZ(jobj, COLO_MODEL_ROTATION.z);
+             HSD_JObjSetScale(jobj, COLO_MODEL_SCALE);
+         }
+         if (MODEL_FLAG(model, MODEL_ROOT_NULL)) {
+@@ -1412,6 +1417,7 @@
+     model->flags |= 0x200;
+ #undef COLO_MODEL_SCALE
+ #undef COLO_MODEL_POSITION
++#undef COLO_MODEL_ROTATION
+ }
+ 
+ extern "C" void colo_faint_light_into(void* model, void* pos, void* scale);   /* port: host/xd/faint_light.c */

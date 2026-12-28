@@ -6,8 +6,8 @@ enum { G9_HOLD_HEAVY_DUTY_BOOTS = 200, G9_HOLD_BOOSTER_ENERGY, G9_HOLD_COVERT_CL
        G9_HOLD_MIRROR_HERB, G9_HOLD_PUNCHING_GLOVE, G9_HOLD_THROAT_SPRAY, G9_HOLD_EJECT_PACK, G9_HOLD_BLUNDER_POLICY,
        G9_HOLD_ROOM_SERVICE, G9_HOLD_UTILITY_UMBRELLA, G9_HOLD_ABILITY_SHIELD,
        G9_HOLD_RUSTED_SWORD, G9_HOLD_RUSTED_SHIELD };
-/* Rusted Sword and Rusted Shield (forms job, 2026-12-14): Zacian and Zamazenta holding theirs are their Crowned forms
- * from the start (the bridge's start makes them so, as Showdown does at the battle's start: host/xd/harness.inc), and
+/* Rusted Sword and Rusted Shield: Zacian and Zamazenta holding theirs are their Crowned forms from
+ * the start (the battle driver makes them so, as Showdown does at the battle's start: host/xd/harness.inc), and
  * the item can't be taken from them (host/gen6_abilities.inc g6_item_fixed). No Fling power: it can't be flung. */
 enum { G9_RUSTED_SWORD = G9_FIRST_ITEM + 13, G9_RUSTED_SHIELD = G9_FIRST_ITEM + 14 };
 /* item, row, hold effect, parameter, Fling power and effect, Natural Gift power and type, Pluck, price (as Showdown's
@@ -39,12 +39,12 @@ enum { G9_RUSTED_SWORD = G9_FIRST_ITEM + 13, G9_RUSTED_SHIELD = G9_FIRST_ITEM + 
     { G6_ITEM_NAME(G9_ITEM_ROW + 7), "THROAT SPRAY" }, { G6_ITEM_DOC(G9_ITEM_ROW + 7), "A spray that raises SP. ATK{00}after the holder uses a{00}sound move. Used once." }, \
     { G6_ITEM_NAME(G9_ITEM_ROW + 8), "EJECT PACK" }, { G6_ITEM_DOC(G9_ITEM_ROW + 8), "A pack that switches the{00}holder out when its stats{00}are lowered. Used once." }, \
     { G6_ITEM_NAME(G9_ITEM_ROW + 9), "BLUNDER POLICY" }, { G6_ITEM_DOC(G9_ITEM_ROW + 9), "Sharply raises SPEED if{00}the holder's move misses.{00}Used once." }, \
-    { G6_ITEM_NAME(G9_ITEM_ROW + 10), "ROOM SERVICE" }, { G6_ITEM_DOC(G9_ITEM_ROW + 10), "Lowers the holder's SPEED{00}when TRICK ROOM takes{00}effect. Used once." }, \
+    { G6_ITEM_NAME(G9_ITEM_ROW + 10), "ROOM SERVICE" }, { G6_ITEM_DOC(G9_ITEM_ROW + 10), "Slows the holder down once{00}as soon as TRICK ROOM{00}is set up." }, \
     { G6_ITEM_NAME(G9_ITEM_ROW + 11), "UTILITY UMBRELLA" }, { G6_ITEM_DOC(G9_ITEM_ROW + 11), "An umbrella that keeps off{00}the effects of rain and{00}harsh sunlight." }, \
     { G6_ITEM_NAME(G9_ITEM_ROW + 12), "ABILITY SHIELD" }, { G6_ITEM_DOC(G9_ITEM_ROW + 12), "A shield that keeps the{00}holder's ABILITY from being{00}changed or ignored." }, \
     { G6_ITEM_NAME(G9_ITEM_ROW + 13), "RUSTED SWORD" }, { G6_ITEM_DOC(G9_ITEM_ROW + 13), "A rusty sword that{00}turns ZACIAN into its{00}Crowned Sword form." }, \
     { G6_ITEM_NAME(G9_ITEM_ROW + 14), "RUSTED SHIELD" }, { G6_ITEM_DOC(G9_ITEM_ROW + 14), "A rusty shield that{00}turns ZAMAZENTA into its{00}Crowned Shield form." },
-/* the launcher's list (notes/make_gen9_items.py reads these): number, Showdown's name, description */
+/* the launcher's list: number, Showdown's name, description */
 /* item 0x32C "Heavy-Duty Boots" "Boots that keep the holder safe from traps and hazards set on the field." */
 /* item 0x32D "Booster Energy" "Energy that sets off PROTOSYNTHESIS or QUARK DRIVE. Used once." */
 /* item 0x32E "Covert Cloak" "A hooded cloak that keeps off the added effects of other Pokémon's moves." */
@@ -55,7 +55,7 @@ enum { G9_RUSTED_SWORD = G9_FIRST_ITEM + 13, G9_RUSTED_SHIELD = G9_FIRST_ITEM + 
 /* item 0x333 "Throat Spray" "A spray that raises SP. ATK after the holder uses a sound move. Used once." */
 /* item 0x334 "Eject Pack" "A pack that switches the holder out when its stats are lowered. Used once." */
 /* item 0x335 "Blunder Policy" "Sharply raises SPEED if the holder's move misses. Used once." */
-/* item 0x336 "Room Service" "Lowers the holder's SPEED when TRICK ROOM takes effect. Used once." */
+/* item 0x336 "Room Service" "Slows the holder down once as soon as TRICK ROOM is set up." */
 /* item 0x337 "Utility Umbrella" "An umbrella that keeps off the effects of rain and harsh sunlight." */
 /* item 0x338 "Ability Shield" "A shield that keeps the holder's ABILITY from being changed or ignored." */
 /* item 0x339 "Rusted Sword" "A rusty sword that turns ZACIAN into its Crowned Sword form." */

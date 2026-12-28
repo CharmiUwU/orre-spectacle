@@ -1,0 +1,20 @@
+# port: the fall of an HP bar takes a tick for each hundredth of the whole bar, and the battle's script waits for it. After the blow of an ordinary
+# move that plays one timeline (host/moves_fx.inc) it takes 14 to 20 (host/battlespeed.c, colo_hp_fall). COLO_HP_FALL=0: as before.
+--- a/src/game/menuFightStatus.cpp
++++ b/src/game/menuFightStatus.cpp
+@@ -243,6 +243,7 @@
+     }
+ }
+ 
++s32 colo_hp_fall(s32 ticks);   /* port: host/battlespeed.c */
+ void menuFightStatusStartAnimHP(s32 id, s16 hp) {
+     u32 window;
+     MenuFightStatusState* state;
+@@ -261,6 +262,7 @@
+         if (anim->hpFrames <= 0) {
+             anim->hpFrames = 1;
+         }
++        anim->hpFrames = colo_hp_fall(anim->hpFrames);   /* port: an ordinary move's blow */
+         anim->hpFrom = state->hp;
+         state->hp = hp;
+         anim->hpTime = 0;

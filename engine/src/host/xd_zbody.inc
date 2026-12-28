@@ -48,17 +48,27 @@ bad:
     colo_log("Z body: missing or invalid data, keeping XD pose\n");
     return 0;
 }
-static int zbody_joints(gptr node, int parent, int index)
+static int zbody_joints(gptr node)
 {
-    while (node) {
-        if (index<0 || index>=ZBODY_JOINTS) return -1;
-        zbody.joint[index]=node;
-        zbody.parent[index]=parent;
-        index=zbody_joints(rd32(node+0x10),index,index+1);
-        if (index<0) return -1;
-        node=rd32(node+8);
+    int n=0;
+    for (;node;node=rd32(node+8)) n+=1+zbody_joints(rd32(node+0x10));
+    return n;
+}
+/* A clip's skeleton laid over the live one, child by child. Behind a bone's own children the converter hangs helpers: one
+ * locator on the root, and the points on which the moves put their effects. They are leaves; they are
+ * passed over and stay where XD has them. -> the number of the next joint, or -1: another skeleton. */
+static int zbody_lay(gptr node, int parent, int index, const s32 *want, int count, int *more)
+{
+    for (;node;node=rd32(node+8)) {
+        if (index<count && want[index]==parent) {
+            const int at=index;
+            zbody.joint[at]=node;
+            zbody.parent[at]=parent;
+            index=zbody_lay(rd32(node+0x10),at,at+1,want,count,more);
+            if (index<0) return -1;
+        } else if (rd32(node+0x10) || --*more<0) return -1;
     }
-    return index;
+    return index<count && want[index]==parent ? -1 : index;
 }
 static void zbody_begin(void)
 {
@@ -66,11 +76,10 @@ static void zbody_begin(void)
     const gptr model=zfx.actor[0];
     zbody.root=rd32(model+((rd32(model)&0x80)?0x14:0xc));
     if (!zbody.root) return;
-    int n=zbody_joints(zbody.root,-1,0);
-    if (n<=0) return;
-    /* Converted battle models keep a single extra root child as an XD
-     * locator. Never replace that node, or relax the skeleton match for
-     * native XD rigs. Intact and Busted Mimikyu share the same tree. */
+    const int n=zbody_joints(zbody.root);
+    /* Converted battle models have helpers beside the clip's joints
+     * (zbody_lay). Never relax the skeleton match for native XD rigs.
+     * Intact and Busted Mimikyu share the same tree. */
     u32 species=g6m_national(zfx.out[0]);
     const G7Mon *mon=zfx.id==726 ? g7mon(zfx.out[0]) : NULL;
     int busted=mon && mon->busted;
@@ -78,10 +87,11 @@ static void zbody_begin(void)
     for (u32 i=0;i<zbody_pack.count;i++) {
         const ZBodyClip *c=&zbody_pack.clips[i];
         if (c->id!=zfx.id || c->dex!=species || (c->flags==2)!=busted) continue;
-        if (c->joints!=(u32)n && (c->flags==1 || c->joints+1!=(u32)n || zbody.parent[n-1]!=0)) continue;
+        int more=c->flags==1 ? 0 : 24;
+        if ((int)c->joints>n || n-(int)c->joints>more) continue;
         s32 parent[ZBODY_JOINTS];
         if (fseek(f,c->parent,SEEK_SET) || fread(parent,4,c->joints,f)!=c->joints ||
-            memcmp(parent,zbody.parent,4*c->joints)) continue;
+            zbody_lay(zbody.root,-1,0,parent,(int)c->joints,&more)!=(int)c->joints) continue;
         u32 size=c->length*c->joints*12;
         f32 *pose=malloc(4*size);
         if (!pose) return;
@@ -96,7 +106,7 @@ static void zbody_begin(void)
     if (zfx.log) {
         colo_log("Z body: %u live hierarchy %d unmatched\n",zfx.id,n);
         if (getenv("COLO_Z_BODY_PROBE")) {
-            for (int j=0;j<n;j++) {
+            for (int j=0;j<ZBODY_JOINTS && zbody.joint[j];j++) {   /* (as far as the last clip fitted) */
                 gptr a=zbody.joint[j];
                 colo_log("Z joint: %d %d %.3f %.3f %.3f\n",j,zbody.parent[j],
                          rdf32(a+0x38),rdf32(a+0x3c),rdf32(a+0x40));
@@ -104,13 +114,19 @@ static void zbody_begin(void)
         }
     }
 }
+static int zglow_body(void *obj, void *view, u32 flags, u32 mode);     /* (xd_zglow.inc: the Z-Power on it) */
+static void zglow_drawn(void *obj, void *view, u32 flags, u32 mode);
+static void zglow_stop(void);
 static int zbody_draw(void *obj, void *view, u32 flags, u32 mode)
 {
     const ZBodyClip *c=zbody.clip;
     const u32 t=zfx.frame/2;
-    if (!c || (gptr)(uintptr_t)obj!=zbody.root || !zfx.on || t>=c->length) return zdance_draw(obj,view,flags,mode);
+    if (!c || (gptr)(uintptr_t)obj!=zbody.root || !zfx.on || t>=c->length)
+        return zdance_draw(obj,view,flags,mode) || zglow_body(obj,view,flags,mode);
     const f32 *a=zbody.pose+12*c->joints*t;
-    const f32 *b=(zfx.frame&1) && t+1<c->length ? a+12*c->joints : a;
+    /* (between two of its pictures it is half of both, but not over a cut: a Snorlax that had left the picture put a paw into its last one) */
+    const int cut=zfx.frame+1<zfx.ncam && dxh_be16(zfx.cameras+32*(zfx.frame+1)+2)&1;
+    const f32 *b=(zfx.frame&1) && !cut && t+1<c->length ? a+12*c->joints : a;
     f32 root[12];
     for (int j=0;j<12;j++) root[j]=rdf32(zbody.root+0x44+4*j);
     if (!zbody.passes && zfx.log) colo_log("Z body: %u root %.2f %.2f %.2f %.2f / %.2f %.2f %.2f %.2f / %.2f %.2f %.2f %.2f\n",
@@ -129,6 +145,7 @@ static int zbody_draw(void *obj, void *view, u32 flags, u32 mode)
         }
     }
     __real_HSD_JObjDispAll(obj,view,flags,mode);
+    zglow_drawn(obj,view,flags,mode);
     for (u32 i=0;i<c->joints;i++) {
         const gptr j=zbody.joint[i];
         memcpy(G(j+0x44),zbody.saved[i],48);
@@ -143,4 +160,5 @@ static void zbody_stop(void)
     if (zfx.log && zbody.clip) colo_log("Z body: %u finished, %u passes\n",zbody.clip->id,zbody.passes);
     free(zbody.pose);
     memset(&zbody,0,sizeof zbody);
+    zglow_stop();
 }

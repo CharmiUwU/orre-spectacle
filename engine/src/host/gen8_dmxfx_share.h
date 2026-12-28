@@ -13,13 +13,15 @@ enum {
 };
 enum {
     DX_RUNS = 2,
+    DX_AURAS = 2,       /* behind the runs: a giant's own effects, one stage each (host/gen8_dmxaura.inc) */
+    DX_STAGES = DX_RUNS + DX_AURAS,
     DX_W_ON = 0,        /* 1 plays; 0 none (the host clears it once the player says done) */
     DX_W_BLOB,          /* the key's MPTC version 2 file (its pictures where the host put them), a game address */
     DX_W_PLACE,         /* the key's entry in the placements (DMPL v2), a game address */
     DX_W_PLACE_BASE,    /* the placements' start (DMPL offsets are from it) */
     DX_W_START,         /* the script frame the player starts at (the run's own frame counter goes on from it) */
     DX_W_TSIZE,         /* the target's size: 62 a giant, 63 not */
-    DX_W_MODE,          /* 1 the entrance (Sword's preview stage: trainer + ball + giant), 2 a return, 3 a move */
+    DX_W_MODE,          /* 1 the entrance (Sword's own stage: trainer + ball + giant), 2 a return, 3 a move */
     DX_W_PICS,          /* 1 its pictures at full size, 2 at half size, 0 none (then nothing is drawn) */
     DX_W_OT,            /* 3: the trainer's frame origin (its feet) */
     DX_W_UT = DX_W_OT + 3,   /* XD units per Sword unit about the trainer */
@@ -57,6 +59,21 @@ enum {
     DX_W_DBG_P,         /* 3 */
     DX_W_DBG_S = DX_W_DBG_P + 3,
     DX_W_DBG_DRAWN,     /* (a test's view) the last draw: particles seen (alpha over 0) << 16 | of those, in front of the eye */
-    DX_STAGE_WORDS = 64
+    /* Optional directed impact. Keep all old offsets, including debug
+     * fields, and the 32-byte alignment of successive stages. */
+    DX_W_ACCENT, DX_W_CORE, DX_W_EDGE, DX_W_RELEASE,
+    DX_W_BEAT,                            /* four visual contacts */
+    /* A Max Move, a return: how many of our units a centimetre of the script is at the target (DX_W_UG has it at the
+     * user), and at the one the picture is about now (for what fades by its distance from the eye). 0: as it was. */
+    DX_W_TUNIT = DX_W_BEAT + 4, DX_W_VUNIT,
+    DX_W_USKY, DX_W_TSKY,                 /* how high over the feet of the user, of the target our picture reaches (0: not asked) */
+    DX_W_CUT,                             /* the tick a Max Move's shot goes over to its target (0: no such shot) */
+    DX_W_LAST,                            /* (the player's) 1: one more step and all of it is over */
+    DX_W_LEFT,                            /* (the player's) how many steps its longest set still has */
+    DX_W_FREE,                            /* 1: the battle's own camera is back before its end; only what hangs on the camera is still drawn */
+    DX_STAGE_WORDS = DX_W_TUNIT + 8       /* (whole lines of 32 bytes) */
+};
+enum {
+    GM_EMBER=1, GM_BOLT, GM_JET, GM_SPLIT, GM_WAVE, GM_CHIP, GM_LEAF, GM_STAR, GM_VOID
 };
 #endif

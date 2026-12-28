@@ -1,0 +1,88 @@
+# port: XD's own battle cameras (send-out, hit, faint, status effects, idle shots) hold the Pokemon they show. They take distance and
+# lens from the size class and the bounds of XD's model of a species; a taller one left the picture. battleCamera.cpp tells whom a
+# shot shows, camera.cpp asks after each of its updates (host/xd/battleshot.inc; nothing changes while they are in the picture).
+# The shots from low behind a Pokemon are left out with a giant on the field, as with a Dynamaxed one.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -330,3 +330,26 @@
+ 
++/* Port: whom a shot shows, so that it holds a Pokemon larger than XD's own models (host/xd/battleshot.inc) */
++extern "C" void colo_battle_shot(void* model, f32 scale, u32 resource);
++extern "C" void colo_battle_shot_with(void* model);
++extern "C" int colo_battle_giant(void* model);
++static bool colo_field_shot(bool giants) {
++    bool any = false;
++    for (int i = 0; i < 4; i++) {
++        for (int j = 0; j < 2; j++) {
++            ModelSequence* seq = gBattleGrid.entries[i].slot != 0 ? gBattleGrid.entries[i].pokemon[j] : 0;
++            if (seq == 0 || seq->m_visible == 0 || seq->model == 0) {
++                continue;
++            }
++            if (!giants) {
++                colo_battle_shot_with(seq->model);
++            } else if (colo_battle_giant(seq->model)) {
++                any = true;
++            }
++        }
++    }
++    return any;
++}
++
+ static inline void ClearCameraState(void) {
++    colo_battle_shot(0, 0.0f, 0);
+     battleGridResetModelVisibilityFlags();
+@@ -588,2 +611,5 @@
+         }
++        if (pattern >= 5 && pattern <= 9 && colo_field_shot(true)) {
++            again = true;   /* port: (from low behind a very large one: nothing but its back) */
++        }
+         /* Port: with a Dynamaxed giant out (host/gen8_dynamax.inc), not the shots from low behind a Pokemon (5-9):
+@@ -596,2 +622,9 @@
+     old_pos_pattern[0] = pattern;
++    /* Port: the wide shots show everyone, the last ones their own Pokemon */
++    colo_battle_shot(0, -1.0f, 0);
++    if (pattern < 5) {
++        colo_field_shot(false);
++    } else if (pattern >= 10 && seq != 0 && seq->hasParent != 0) {
++        colo_battle_shot(seq->model, 0.0f, 0);
++    }
+     if (seq != 0 && seq->hasParent == 0) {
+@@ -962,2 +995,5 @@
+                     }
++                    if (ms->hasParent != 0 && !(waza->flags & 4)) {
++                        colo_battle_shot(model, scale.x, waza->resource);   /* port */
++                    }
+                     cameraSetMirrorFlag(flags);
+@@ -1024,2 +1060,5 @@
+                     }
++                    if (ms->hasParent != 0) {
++                        colo_battle_shot(model, 0.0f, waza->kind < 4);   /* port (1: with the effect of a move) */
++                    }
+                     cameraMoveStop();
+--- a/src/game/pxdvs/app/camera/camera.cpp
++++ b/src/game/pxdvs/app/camera/camera.cpp
+@@ -354,3 +354,24 @@
+ extern "C" int colo_battle_same_shot(GSvec* eye, GSvec* at, f32 fov);
++/* port: the battle's own shots hold the Pokemon they show (host/xd/battleshot.inc), after the send-out's lens */
++extern "C" int colo_battle_hold(GSvec* eye, GSvec* at, f32* fov);
++extern "C" void colo_battle_scripted(void);
++extern "C" u8 colo_mega_camera_scripted;
++static inline void _cameraSendoutLens(_GScamera* cam, f32 fov, f32 aspect, f32 near, f32 far);
+ static inline void _cameraSendout(_GScamera* cam, f32 fov, f32 aspect, f32 near, f32 far) {
++    GSvec pos, up, at;
++    _cameraSendoutLens(cam, fov, aspect, near, far);
++    if (colo_mega_camera_scripted) {
++        colo_battle_scripted();
++        return;
++    }
++    GScameraGetPerspective(cam, &fov, &aspect, &near, &far);
++    GScameraGetPosition(cam, &pos);
++    GScameraGetLookAt(cam, &up, &at);
++    if (colo_battle_hold(&pos, &at, &fov)) {
++        GScameraSetPosition(cam, &pos);
++        GScameraLookAt(cam, &up, &at);
++        GScameraSetPerspective(cam, fov, aspect, near, far);
++    }
++}
++static inline void _cameraSendoutLens(_GScamera* cam, f32 fov, f32 aspect, f32 near, f32 far) {
+     if (!colo_battle_framing()) return;

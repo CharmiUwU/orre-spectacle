@@ -2,7 +2,7 @@
 
 [Install Spectacle](INSTALL.md) · [Choose a download](../README.md#downloads) · [Jump to the venues](#venues)
 
-Choose an **Opening battle** and **Venue** when XD starts. Select **Watch battle** and the shows play in sequence. Choose a fixed stadium or **Rotate through all stadiums**. Restart XD to pick a different opening.
+Choose an **Opening battle** and **Venue** when XD starts. Select **Watch battle** and the shows play in sequence. Choose a fixed stadium or **Rotate through all stadiums**. Restart XD to pick a different opening. With the [trainers of Pokémon Masters EX](INSTALL.md#trainers-of-pokémon-masters-ex) installed, every show brings two random trainers from your list.
 
 The complete edition has **36 singles and 23 doubles**. Each section follows the order in the picker and shows the Pokémon that start on each side. For a smaller build, open your local `Spectacle/Catalog/index.html` to see the shows you installed.
 
@@ -121,7 +121,7 @@ Add your own audio file under `theme` when building. On transformation the track
 
 The numbers match **Venue** in the picker. The complete build starts its rotation at **66 · Battle Royal Dome**. The 53 extra locations come with [03 · Stadiums](../README.md#gameplay). All gameplay builds include the 44 XD locations.
 
-![Battle Royal Dome in the 11g development build](screenshots/Battle-Royal-Dome.jpg)
+![Battle Royal Dome in an earlier build](screenshots/Battle-Royal-Dome.jpg)
 
 | 92 · Naranja Academy Court | 103 · Gateway Colosseum |
 |:---:|:---:|

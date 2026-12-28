@@ -1,21 +1,25 @@
-"""room_clear.py ROW RDAT [OUT.npy]: a room's clear radius per direction and height band, in XD units (read only).
-The reader puts every mesh in the world, in metres; every triangle is
-sampled on a barycentric grid; the points above 3 units (0.3 m) count. Prints the profile; OUT gets [72 sectors x NB bands]."""
-import sys, math, threading
-sys.setrecursionlimit(200000); threading.stack_size(512 * 1024 * 1024)
-import hsd_survey as S
-import numpy as np
-BANDS = [3, 15, 30, 50, 80, 120, 200]      # band k: heights BANDS[k]..BANDS[k+1]
-NS = 72
-import os
-NOXF = 0
-def points(path):
+"""How far an arena is clear around the middle of its field, per direction and height band, in XD units.
 
-    for sc in S.load(path):
+Every triangle is sampled on a barycentric grid; only points higher than 3 units (0.3 m) count."""
+import sys
+import threading
+import numpy as np
+import hsd_survey
+
+# The importer walks the scene by recursion: an arena needs a deep stack, which only a new thread gets.
+sys.setrecursionlimit(200000)
+threading.stack_size(512 * 1024 * 1024)
+BANDS = [3, 15, 30, 50, 80, 120, 200]      # band k: heights BANDS[k]..BANDS[k+1]
+NS = 72                                    # directions, 5 degrees each
+
+
+def points(path):
+    """the sampled points of all triangles, in pieces"""
+    for sc in hsd_survey.load(path):
         for m in sc.models:
             for me in m.meshes:
                 if getattr(me, 'is_hidden', False): continue
-                v = np.array(me.vertices, dtype=float) * 10.0   # (the reader gives metres, in the world: XD units are 0.1 m)
+                v = np.array(me.vertices, dtype=float) * 10.0   # metres; an XD unit is 0.1 m
                 if not len(v): continue
                 if me.bone_weights is None and me.parent_bone_index is not None:
                     W = np.array(m.bones[me.parent_bone_index].world_matrix, dtype=float)
@@ -46,7 +50,7 @@ def points(path):
 
 
 def profile(chunks):
-    # Reduce each chunk immediately. Keep 432 distances even for the largest room.
+    """[directions, bands]: the distance of the nearest point, 999 where there is none"""
     result=np.full((NS,len(BANDS)-1),999.0)
     for p in chunks:
         p=p[(p[:,1]>=BANDS[0]) & (p[:,1]<BANDS[-1])]

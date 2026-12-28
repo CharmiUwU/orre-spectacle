@@ -1,0 +1,19 @@
+# Substitute's making and breaking, and a Pokemon that comes out of its doll to go back or to faint, are shown as in Scarlet's scenes es015 to
+# es018 (host/xd/doll_scene.inc: colo_doll_scene): the disc's smoke, change of the models and smoke once more are not begun then. COLO_DOLL_SCENES=0: as before.
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp b/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
+index adbb283..508c69a 100644
+--- a/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
+@@ -233,10 +233,11 @@ void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon*
+ }
+ 
+ extern "C" unsigned int colo_doll_gone(void* user);   /* port: host/xd/doll_scene.inc */
++extern "C" unsigned int colo_doll_scene(void* user);
+ extern "C" void colo_doll_made(void* user, void* was, void* made);
+ void fightWazaWzxTypeFuncMigawari(u16 waza, FightOutPokemon* user) {
+     void* oldSeq;
+-    if (colo_doll_gone(user)) return;   /* port: its doll is away while it does a move, and there is nothing to show */
++    if (colo_doll_gone(user) || colo_doll_scene(user)) return;   /* port: nothing to show (the doll is away while its Pokemon does a move), or shown there */
+     u8 weather = fightFloorGetNowTenkouDataId(0, 1);
+     (u16)wazaDB_GetWazawzxdataId(waza);
+     oldSeq = fightOutPokemon_GetSequencePtr(user);

@@ -1,0 +1,51 @@
+# port: XD's idle views past a Pokemon (patterns 5 to 9: low behind one side, or from the middle, at the other) were set for Pokemon ten units
+# high. With the later games' models the nearer one's back filled the picture and hid the other, his head was cut by its upper edge or stood
+# behind an HP bar, and at the end of the sweep the trainer stood between the lens and its own Pokemon. host/xd/battleview.inc looks at such a view
+# before it begins and keeps it, or a stretch of its line that is clear; where there is none, another pattern is taken.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -622,8 +622,17 @@
+     }
+ }
+ 
++/* Port: a view past a Pokemon from a to b, at t: host/xd/battleview.inc keeps it, or a stretch of it, clear of the trainers and of the
++ * bodies before the lens. 0: there is no such view here, and another pattern is taken */
++extern "C" int colo_battle_track(GSvec* t, GSvec* a, GSvec* b, f32 fov);
++static u8 colo_view_refused;
+ static inline void DoTracked(GSvec* t, GSvec* a, GSvec* b, f32 fov) {
+-    f32 r = HSD_Randf();
++    f32 r;
++    if (!colo_battle_track(t, a, b, fov)) {
++        colo_view_refused++;
++        return;
++    }
++    r = HSD_Randf();
+     cameraSetType(2);
+     cameraSetPosition(a);
+     cameraMovePosition(2, b, 3.0f + r);
+@@ -632,7 +641,16 @@
+     cameraSetTargetOfs(&zeroVector);
+ }
+ 
++static void colo_idle_view(ModelSequence* seq);
+ static void _battleCameraStartRandom(ModelSequence* seq) {
++    u8 had;
++    colo_view_refused = 0;
++    do {
++        had = colo_view_refused;
++        colo_idle_view(seq);
++    } while (colo_view_refused != had);
++}
++static void colo_idle_view(ModelSequence* seq) {
+     wazaSequenceCameraParams params;
+     GSvec cur;
+     GSvec a;
+@@ -694,7 +712,7 @@
+         if (!isTrainer && pattern == 3) {
+             again = true;
+         }
+-        if (pattern >= 5 && pattern <= 9 && colo_field_shot(true)) {
++        if (pattern >= 5 && pattern <= 9 && (colo_view_refused > 2 || colo_field_shot(true))) {
+             again = true;   /* port: (from low behind a very large one: nothing but its back) */
+         }
+         /* Port: with a Dynamaxed giant out (host/gen8_dynamax.inc), not the shots from low behind a Pokemon (5-9):

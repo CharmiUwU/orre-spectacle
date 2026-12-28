@@ -1,0 +1,47 @@
+# port: a Pokemon whose row has no small face picture held up the battle for good. A send-out (menuFaceLoadFightPokemon) and the
+# change menu wait until the picture is loaded; without one nothing is ever asked for, and the search for picture 0 finds the
+# list's first free place, which is never "loaded" (with a full list it finds none, and nobody waits). XD's own row of Munchlax
+# (414, its Poke Spots') has none. -1 as for a picture that is not in the list: there is nothing to wait for. And a send-out
+# waits 600 frames at most, should a picture that a row names never come (its file missing or unreadable).
+--- a/src/game/pxdvs/app/menu/menuFace.cpp
++++ b/src/game/pxdvs/app/menu/menuFace.cpp
+@@ -189,9 +189,10 @@
+     Pokemon* p = (Pokemon*)pokemonGetStatus(fp, 0, 0xCC, 0);
+     u8 sel = pokemonGetFightPokemonDeoxysSel(fp);
+     u16 id = menuFaceGetID2(p, sel);
++    s32 waited = 0;   /* port: a picture that never comes: 600 frames for it at most, then on without it */
+     menuFaceLoadFromID(id, fn, arg);
+     while (1) {
+-        if (menuFaceSearchEnable(id) != 0) {
++        if (menuFaceSearchEnable(id) != 0 || waited++ >= 600) {
+             break;
+         }
+         GSthreadSwitch();
+@@ -200,7 +201,7 @@
+         id = 0x181;
+         menuFaceLoadFromID(0x181, fn, arg);
+         while (1) {
+-            if (menuFaceSearchEnable(0x181) != 0) {
++            if (menuFaceSearchEnable(0x181) != 0 || waited++ >= 600) {
+                 break;
+             }
+             GSthreadSwitch();
+@@ -209,7 +210,7 @@
+     if ((u16)(id - 0x343) <= 1 || id == 0x342) {
+         menuFaceLoadFromID(0x303, fn, arg);
+         while (1) {
+-            if (menuFaceSearchEnable(0x303) != 0) {
++            if (menuFaceSearchEnable(0x303) != 0 || waited++ >= 600) {
+                 break;
+             }
+             GSthreadSwitch();
+@@ -574,6 +575,9 @@
+ 
+ extern "C" {
+ s8 menuFaceSearchEnable(u16 id) {
++    if (menuFaceGetTexID(id) == 0) {   /* port: no picture, so none to wait for */
++        return -1;
++    }
+     s32 i = _menuFaceSearchList(id);
+     if (i < 0) {
+         return -1;

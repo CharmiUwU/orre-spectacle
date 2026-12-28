@@ -11,7 +11,7 @@
  *   first. Its HP and most HP double (Dynamax Level 10: ratio 1.5 + 10 x 0.05); Minimize's, a substitute and Torment go.
  *   It lasts the turn it began and two more: it ends at the end of the third (after the replacements come out), as it
  *   leaves (switch, U-turn, Eject Button...) or faints, and as the battle ends; its HP then is ceil(HP x most / most
- *   Dynamaxed). A Pokemon with a Gigantamax form Gigantamaxes (always: the owner's rule).
+ *   Dynamaxed). A Pokemon with a Gigantamax form Gigantamaxes (always).
  * - While Dynamaxed: each damaging move is its type's Max Move (the type after -ate, Weather Ball...), or its G-Max Move
  *   when that is of the same type; each status move is Max Guard. A Max Move has its base move's category, Sword's
  *   Max Move power for its base move (G-Max Drum Solo, Fireball, Hydrosnipe 160), never misses, makes no contact, has
@@ -84,6 +84,10 @@ typedef struct {
     u32 guard_last;    /* the turn of its last Max Guard that stood (as guard_turn; kept past the turn's end) */
     f32 k;             /* the look: how many times larger it is drawn as a giant */
     f32 h;             /* its model's own joint height (port_src/xd/megafx.c colo_model_joint_height) */
+    gptr k_model;      /* the model k was worked out for, and its `body` row (g8d_look_follow) */
+    const f32* k_body;
+    gptr next_seq, next_model;   /* its model in another form that stands in its place already, not seen yet (colo_dynamax_replaced) */
+    f32 next_k;
     u32 grow_t0, shrink_t0;   /* the step (g8_clock) its growth / its shrinking began */
     u8 cut_on, swap_pending;  /* its entrance plays (Sword's growth keys); its Gigantamax model is made as it hides */
     u8 cut_done;              /* its entrance's moments by the clock done: 1 shown, 2 the cry; its return's: 4 shown */
@@ -93,12 +97,15 @@ typedef struct {
     u32 cut_t0;               /* the step of the entrance's Sword frame 0 */
     u8 shrinking;
     u8 swapped;        /* its model is its Gigantamax look's (the add-on pack's form G8D_FORM) */
+    u8 placed;         /* it stands where a giant stands (g8d_places) */
     gptr shrink_model;
     u8 down;           /* its faint (Sword's eg_down_ball) or its switch-out (eg_down_switch): 1 it stands a giant until XD's own
                         * faint / recall starts; 2 plays */
     u8 down_switch;    /* (1: its switch-out's, Sword's eg_down_switch: eg_down_ball's frames from 118 on) */
+    u8 down_swap;      /* (it falls with its Gigantamax look: its own is made again as it shrinks) */
     u32 down_t0;       /* the step of eg_down_ball's frame 0 */
     gptr down_model;   /* the giant model that falls in it */
+    u32 late_max;      /* (knocked out: its own most HP, put back when the change is over: g8d_late_hp) */
 } G8DMon;
 static struct {
     G8DMon b[SLOTS];
@@ -188,7 +195,7 @@ static int g8d_species_barred(gptr out)
     u32 n = g6m_national(out);
     return n == N8_ZACIAN || n == N8_ZAMAZENTA || n == N8_ETERNATUS;
 }
-/* a Mega Stone, an orb, Ultranecrozium Z or a Z-Crystal held (the owner's rule: any Mega Stone or orb; Showdown's
+/* a Mega Stone, an orb, Ultranecrozium Z or a Z-Crystal held (this port's rule: any Mega Stone or orb; Showdown's
  * canDynamax: a Z-Crystal) */
 static int g8d_item_barred(gptr out)
 {
@@ -225,8 +232,8 @@ static u32 g8d_gmax_type(u32 gmax)
 
 /* ---- the giant: the look (the model drawn larger: host/pokemonsize.c's colo_model_size asks colo_dynamax_model_scale;
  * the battle's shots of it sized to it: patches/series-xd/880-xd-dynamax.patch) ----
- * One giant height for every Dynamaxed Pokemon, as Sword draws them (the absolute size is not in Sword's scripts:
- * sequence/SCRIPTS.md; MODELS: every Gigantamax model is tagged one size), in joint height (the model's joints'
+ * One giant height for every Dynamaxed Pokemon, as Sword draws them (the absolute size is not in Sword's
+ * scripts; every Gigantamax model is tagged one size), in joint height (the model's joints'
  * highest less lowest, idle, as port_src/megafx_core.inc measures a Pokemon): COLO_DYNAMAX_HEIGHT, default below. It
  * grows over G8D_GROW retraces as it Dynamaxes, and shrinks back over G8D_SHRINK as it ends (at once as it leaves). */
 /* the look's clock: the steps (1/60 s) the game's particles take (GSparticle's pre-update -> colo_pbrfx_update ->
@@ -235,12 +242,37 @@ static volatile u32 g8_clock;
 static u32 g8d_now(void) { return g8_clock; }
 static f32 g8d_cut_curve(const G8DMon* m, f32 f);
 static f32 g8d_ret_curve(const G8DMon* m, f32 f);
+static void g8d_look_follow(G8DMon* m, gptr model);
 static void g8d_cut_clock(void);
 static void dxh_update(u32 steps);
-void colo_dynamax_update(u32 steps) { g8_clock += steps; g8d_cut_clock(); dxh_update(steps); }
+static void mvf_step(void);                /* (host/move_fell.inc) */
+static void mvflinch_step(void);           /* (host/move_motion.inc) */
+static void g8d_places(int fresh);
+static void g8p_next_view(void);
+static struct { gptr model; f32 low; } g8d_down_by[SLOTS];   /* (how far each giant's drawing is let down: colo_dynamax_let_down) */
+void colo_dynamax_update(u32 steps) { g8_clock += steps; cry_soon_step(); g8d_cut_clock(); g8d_places(0); dxh_update(steps); mvf_step(); mvflinch_step(); }
+/* a look's idle body in its own units, from its feet, and what its giant is like: the `body` rows of the scale table
+ * (host/xd/pokemonscale.c has the same list) */
+enum { BODY_K, BODY_BOTTOM, BODY_TOP, BODY_FRONT, BODY_BACK, BODY_LEFT, BODY_RIGHT, BODY_LOWEST, BODY_JOINT, BODY_HOVER, BODY_CM,
+       BODY_CLOUD_JOINT, BODY_CLOUD_X, BODY_CLOUD_Y, BODY_CLOUD_Z, BODY_CLOUD_R };
 #if COLO_XD
 extern f32 colo_model_joint_height(void* model);   /* port_src/xd/megafx.c */
+extern const f32* colo_model_body(gptr model);               /* host/xd/pokemonscale.c: by the model, by species and form */
+extern const f32* colo_look_body(u32 species, u32 form);     /* (the packs' number of the species: colo_body_species) */
+extern u32 colo_body_species(const f32* body);
+extern int colo_model_lowest(gptr model, f32* y);            /* the lowest joint that carries a part of it, as last drawn */
+extern int colo_model_joint(gptr model, int number, f32* m); /* a joint by its number, 3 x 4 by rows, as last drawn */
+extern f32 colo_scale_own(gptr model), colo_scale_factor(gptr model);
+#else
+static const f32* colo_model_body(gptr model) { (void)model; return 0; }
+static const f32* colo_look_body(u32 species, u32 form) { (void)species; (void)form; return 0; }
+static u32 colo_body_species(const f32* body) { (void)body; return 0; }
+static int colo_model_lowest(gptr model, f32* y) { (void)model; (void)y; return 0; }
+static int colo_model_joint(gptr model, int number, f32* m) { (void)model; (void)number; (void)m; return 0; }
+static f32 colo_scale_own(gptr model) { (void)model; return 1.0f; }
+static f32 colo_scale_factor(gptr model) { (void)model; return 1.0f; }
 #endif
+extern f32 colo_model_size(gptr model), colo_model_own_size(gptr model);   /* host/pokemonsize.c */
 enum { G8D_GROW = 60, G8D_SHRINK = 45 };
 static u8 g8_giants;   /* any giant drawn now (the fast way out for every other model) */
 static f32 g8d_target_height(void)
@@ -272,10 +304,11 @@ static f32 g8d_down_curve(const G8DMon* m, f32 f)
     typedef struct { f32 at, v; u8 own; } Key;
     static const Key ball[] = {
         { 118, 1.0f, 0 }, { 142, 0.95f, 0 }, { 162, 1.0f, 1 }, { 168, 0.38f / 0.37f, 1 }, { 197, 1.0f, 1 } };
-    /* (eg_down_switch: the giant at 0, 0.37 of it (its own size) at 24, 0.38 at 45, 0.36 at 51-79, then the collapse) */
-    static const Key sw[] = { { 0, 1.0f, 0 }, { 24, 1.0f, 1 }, { 45, 0.38f / 0.37f, 1 }, { 79, 1.0f, 1 } };
+    /* (eg_down_switch, the same keys by the frame at which each ends: 0.95 of the giant at 24, 0.37 of it (its own size) at 44, 0.38 at 50, 0.36 at
+     * 79, then the collapse. It was its own size at 24 already, in open view: the light, over all of it from about 28, came to a small one) */
+    static const Key sw[] = { { 0, 1.0f, 0 }, { 24, 0.95f, 0 }, { 44, 1.0f, 1 }, { 50, 0.38f / 0.37f, 1 }, { 79, 1.0f, 1 } };
     const Key* key = m->down_switch ? sw : ball;
-    const u32 n = m->down_switch ? 4u : 5u;
+    const u32 n = 5u;
     if (f <= key[0].at) return k;
     if (f >= key[n - 1].at) return 1.0f;
     for (u32 i = 1; i < n; i++) {
@@ -299,7 +332,9 @@ f32 colo_dynamax_model_scale(gptr model)
         }
         if (m->ret_on) { if (m->ret_model == model) return g8d_ret_curve(m, (f32)(g8d_now() - m->ret_t0)); continue; }
         gptr mine = m->on ? g8d_model_of(m->out) : m->shrink_model;
+        if (m->on && mine != model && m->next_model == model) return m->next_k;
         if (mine != model) continue;
+        if (m->on && !m->cut_on && m->k_model != model) g8d_look_follow(m, model);
         if (m->on && m->cut_on) return g8d_cut_curve(m, (f32)(g8d_now() - m->cut_t0));
         if (m->on) return 1.0f + (m->k - 1.0f) * g8d_ease((f32)(g8d_now() - m->grow_t0) / G8D_GROW);
         f32 t = (f32)(g8d_now() - m->shrink_t0) / G8D_SHRINK;
@@ -318,8 +353,10 @@ f32 colo_dynamax_giant_weight(gptr model)
         G8DMon* m = &g8.b[i];
         if (!m->on && !m->shrinking && !m->ret_on && !m->down) continue;
         gptr mine = m->down ? m->down_model : m->ret_on ? m->ret_model : m->on ? g8d_model_of(m->out) : m->shrink_model;
+        if (m->on && mine != model && m->next_model == model) return 1.0f;
         if (mine != model || m->k <= 1.001f) continue;
-        f32 w = (colo_dynamax_model_scale(model) - 1.0f) / (m->k - 1.0f);
+        const f32 now = colo_dynamax_model_scale(model) - 1.0f;   /* (first: it may give it another k) */
+        f32 w = now / (m->k - 1.0f);
         return w < 0.0f ? 0.0f : w > 1.0f ? 1.0f : w;
     }
     return 0.0f;
@@ -338,27 +375,188 @@ f32 colo_dynamax_camera_scale(gptr model)
 /* a model freed (GSmodel's release, by way of host/pokemonsize.c): a shrinking one is done */
 void colo_dynamax_model_forget(gptr model)
 {
+    for (int i = 0; i < SLOTS; i++) if (g8d_down_by[i].model == model) { g8d_down_by[i].model = 0; g8d_down_by[i].low = 0.0f; }
+    for (int i = 0; i < SLOTS; i++) if (g8.b[i].k_model == model) g8.b[i].k_model = 0;   /* (the next one may be made at the same address) */
+    for (int i = 0; i < SLOTS; i++) if (g8.b[i].next_model == model) g8.b[i].next_model = g8.b[i].next_seq = 0;
     for (int i = 0; i < SLOTS; i++) if (g8.b[i].shrinking && g8.b[i].shrink_model == model) g8.b[i].shrinking = 0;
     for (int i = 0; i < SLOTS; i++) if (g8.b[i].ret_on && g8.b[i].ret_model == model) g8.b[i].ret_model = 0;
     for (int i = 0; i < SLOTS; i++) if (g8.b[i].down && g8.b[i].down_model == model) { g8.b[i].down_model = 0; g8.b[i].down = 0; }
 }
-/* how many times larger it is drawn as a giant: a Gigantamax look by one factor for all (Sword gives them one size,
- * their designers' relative sizes kept: MODELS' GMAX.json, idle heights 9.6 to 32.3 units, median 22.9); any other
- * model to the same height as that median one (its joints' height: about 0.85 of its whole height) */
+/* how many times larger it is drawn as a giant: its look's own number in the scale table (`body` rows: about 100 high for
+ * COLO_DYNAMAX_HEIGHT=100, taller or lower as Sword's giant of it is, long and wide ones within what the field holds; the
+ * Gigantamax looks too). Without a row, as before: a Gigantamax look by one factor for all (their idle heights 9.6 to
+ * 32.3 units, median 22.9), any other model to that height (its joints' height: about 0.85 of its whole height) */
 enum { G8D_FORM = 112 };
+#define G8D_LEAST 1.05f
+#define G8D_MOST 130.0f   /* (the newest models are true to size: Joltik is 1 unit tall, Cosmoem .9: 83 and 97 times) */
+static f32 g8d_within(f32 k) { return k < G8D_LEAST ? G8D_LEAST : k > G8D_MOST ? G8D_MOST : k; }
+#define G8P_NEAR 72.0f
+#define G8P_AHEAD 14.0f   /* (between its front and the field's middle: g8d_places) */
+#if COLO_XD
+#include "gen8_dmxwalls.inc"
+extern u16 fightFloor_GetFightFloorDataId(gptr floor), fightFloor_GetFightSideFightOutPokemonSideMax(gptr floor);
+/* the walls round the field where they are near enough to matter: units from the middle, every 10 degrees (from +x over +z), 255 for
+ * none within that. 0: a wide arena */
+static const u8* g8d_room_roof(f32* roof)
+{
+    const u32 row = fightFloor_GetFightFloorDataId(0);
+    for (u32 i = 0; i < sizeof g8d_walls / sizeof g8d_walls[0]; i++) if (g8d_walls[i].row == row) { *roof = g8d_walls[i].roof; return g8d_walls[i].at; }
+    *roof = 0.0f;
+    return 0;
+}
+static const u8* g8d_room(void) { f32 roof; return g8d_room_roof(&roof); }
+/* how far a giant standing at (x, z) reaches through them (under 0: how much room is left): its outline from above taken as an
+ * ellipse; its front is to the middle, its left at +z when it stands at -x */
+static f32 g8d_past(const u8* room, const f32* b, f32 k, f32 x, f32 z)
+{
+    const f32 plus = k * b[x < 0.0f ? BODY_LEFT : BODY_RIGHT], minus = k * b[x < 0.0f ? BODY_RIGHT : BODY_LEFT];
+    const f32 half = 0.5f * k * (b[BODY_FRONT] + b[BODY_BACK]), wide = 0.5f * (plus + minus), back = 0.5f * k * (b[BODY_BACK] - b[BODY_FRONT]);
+    f32 most = -255.0f;
+    x += x < 0.0f ? -back : back;
+    z += 0.5f * (plus - minus);
+    for (int i = 0; i < 24; i++) {
+        const f32 a = 0.26179939f * (f32)i, px = x + half * cosf(a), pz = z + wide * sinf(a);
+        const u32 at = room[(u32)(atan2f(pz, px) * 5.7295780f + 36.5f) % 36];
+        const f32 d = sqrtf(px * px + pz * pz) - (f32)at;
+        if (at < 255 && d > most) most = d;
+    }
+    return most;
+}
+/* how far from the middle it stands: Sword's place, farther back with a long front, nearer than either where a wall is in its
+ * way; *past: how far it is through one there */
+static f32 g8d_stand(const u8* room, const f32* b, f32 k, f32 least, int mirrored, f32 z, f32* past)
+{
+    const f32 front = b[BODY_FRONT] * k + G8P_AHEAD, near = G8P_NEAR * g8d_target_height() / 100.0f;
+    f32 d = near > front ? near : front, p = -255.0f;
+    if (d < least) d = least;
+    for (int n = 0; room; n++) {
+        p = g8d_past(room, b, k, mirrored ? -d : d, z);
+        if (p <= -2.0f || d <= front || n == 12) break;
+        d = d - p - 2.0f > front ? d - p - 2.0f : front;
+    }
+    if (past) *past = p;
+    return d;
+}
+/* XD's places in doubles are beside the field's middle line, nearer to a small room's walls. There a giant comes nearer to that line, by
+ * quarters and no more than it must, while a partner 24 across still finds a place beside it (g8d_places moves that one out to the
+ * side). Returns its distance from the line; *past: how far it is through a wall there */
+#define G8P_ASIDE 6.0f
+static const f32 g8d_partner[7] = { 1.0f, 0.0f, 24.0f, 12.0f, 12.0f, 12.0f, 12.0f };   /* (a body's row: BODY_K ...) */
+static f32 g8d_lane(const u8* room, const f32* b, f32 k, f32 least, int mirrored, f32 z, f32* past)
+{
+    const f32 side = z < 0.0f ? -1.0f : 1.0f, need = k * b[(side < 0.0f) == mirrored ? BODY_LEFT : BODY_RIGHT] + 12.0f + G8P_ASIDE;
+    f32 best = 255.0f, lane = z;
+    for (int i = 0; i < 5 && best > 0.0f; i++) {
+        const f32 at = z * (1.0f - 0.25f * (f32)i), other = at - side * need;
+        f32 p;
+        g8d_stand(room, b, k, least, mirrored, at, &p);
+        if (i && side * other < -side * z) {
+            const f32 q = g8d_past(room, g8d_partner, 1.0f, mirrored ? -56.0f : 56.0f, other);
+            if (q > p) p = q;
+        }
+        if (p < best) { best = p; lane = at; }
+    }
+    if (past) *past = best;
+    return lane;
+}
+/* in a small room it has to fit between the middle and the walls behind and beside it, on either side of the field: down to .6 of
+ * its size (.85 for one that is a giant by itself: it stays larger than in a normal battle), and under the roof where that hangs lower
+ * than a giant is high (the Treasure Eatery: its head was in the cloth) */
+static f32 g8d_room_k(const f32* b, f32 k)
+{
+    static struct { const f32* b; const u8* room; f32 k, f; int two; } was[8];   /* (asked for many times a picture) */
+    static u32 turn;
+    f32 roof;
+    const u8* room = g8d_room_roof(&roof);
+    if (!room) return k;
+    const int two = fightFloor_GetFightSideFightOutPokemonSideMax(0) > 1;
+    for (int i = 0; i < 8; i++) if (was[i].b == b && was[i].room == room && was[i].k == k && was[i].two == two) return k * was[i].f;
+    const f32 least = roof > 0.0f ? fmaxf(0.6f, 1.15f / b[BODY_K]) : b[BODY_K] < 2.4f ? 0.85f : 0.6f;
+    f32 f = 1.0f;
+    for (; f > least; f -= 0.05f) {
+        f32 most = -255.0f;
+        if (roof > 0.0f && b[BODY_HOVER] + (b[BODY_TOP] - b[BODY_BOTTOM]) * k * f > roof) continue;
+        for (int i = 0; i < (two ? 4 : 2); i++) {
+            f32 past;
+            if (two) g8d_lane(room, b, k * f, 0.0f, i & 1, i < 2 ? -54.0f : 54.0f, &past);   /* (54: XD's places in doubles) */
+            else g8d_stand(room, b, k * f, 0.0f, i & 1, 0.0f, &past);
+            if (past > most) most = past;
+        }
+        if (most <= 0.0f) break;
+    }
+    if (f < least) f = least;
+    was[turn].b = b; was[turn].room = room; was[turn].k = k; was[turn].two = two; was[turn].f = f; turn = (turn + 1) % 8;
+    return k * f;
+}
+#else
+static f32 g8d_room_k(const f32* b, f32 k) { (void)b; return k; }
+#endif
+static f32 g8d_body_k(const f32* b) { return g8d_within(g8d_room_k(b, b[BODY_K] * g8d_target_height() / 100.0f)); }
 static f32 g8d_giant_k(G8DMon* m)
 {
     m->k = 1.0f; m->grow_t0 = g8d_now(); m->shrinking = 0;   /* (measured at its own size) */
     gptr model = g8d_model_of(m->out);
+    m->k_model = model; m->k_body = model ? colo_model_body(model) : 0; m->next_seq = m->next_model = 0;
 #if COLO_XD
     f32 h = model ? colo_model_joint_height(G(model)) : 0.0f;
 #else
     f32 h = 0.0f;
 #endif
     m->h = h;
-    G8D_LOG("gen8: dynamax: model %08x joint height %.2f\n", model, (double)h);
+    const f32* b = model ? colo_model_body(model) : 0;
+    if (b) m->h = 0.85f * (b[BODY_TOP] - b[BODY_BOTTOM]);   /* (its body's true height, in joints: m->h * m->k is what stands there) */
+    G8D_LOG("gen8: dynamax: model %08x joint height %.2f%s\n", model, (double)m->h, b ? " (its body's row)" : "");
+    if (b) return g8d_body_k(b);
     if (m->swapped) return g8d_target_height() / 22.9f;
     return h > 0.5f ? g8d_target_height() * 0.85f / h : 3.0f;
+}
+/* a giant whose model has been made again in another form: Mimikyu's cloth torn, Aegislash's blade, Wishiwashi's school scattered, Zygarde
+ * whole. Sword draws two poses of one body by one measure (Mimikyu 39.0 and 39.0 times its own size, Cramorant 23.6 and 23.6, Aegislash
+ * 20.8 and 20.1): so the factor goes with Sword's two, and the giant does not swell or shrink as it changes. Another body is another
+ * giant (Wishiwashi alone 97, its school 6) and so is one Sword has no giant of, and a Zoroark found out: its own row's */
+static f32 g8d_look_k(const G8DMon* m, const f32* b)
+{
+    const f32* was = m->k_body;
+    if (was && was[BODY_CM] >= 1.0f && b[BODY_CM] >= 1.0f) {
+        const f32 r = b[BODY_CM] / (b[BODY_TOP] - b[BODY_BOTTOM]) * (was[BODY_TOP] - was[BODY_BOTTOM]) / was[BODY_CM];
+        if (r > 0.7f && r < 1.4f && colo_body_species(was) == colo_body_species(b)) return g8d_within(m->k * r);
+    }
+    return g8d_body_k(b);
+}
+static void g8d_look_follow(G8DMon* m, gptr model)
+{
+    const f32* b = colo_model_body(model);
+    const f32 before = m->k;
+    m->k_model = model; m->next_seq = m->next_model = 0;
+    if (!b || b == m->k_body) return;
+    m->k = g8d_look_k(m, b); m->k_body = b; m->h = 0.85f * (b[BODY_TOP] - b[BODY_BOTTOM]);
+    G8D_LOG("gen8: dynamax: %08x shows another look (model %08x): drawn %.2f times now, %.2f before\n", m->out, model, (double)m->k, (double)before);
+}
+#if COLO_XD
+/* (game code's: battleGridReplacePokemon, patches/series-xd/920) `made` takes the place of `old` in the grid. In a form's change the old
+ * model is still seen for .8 s then (host/xd/form_scene.c), and the light over the two is measured by both: so the new one is a giant and
+ * stands as one from here on, not only when it is shown */
+void colo_dynamax_replaced(gptr old, gptr made)
+{
+    extern gptr fightOutPokemon_GetSequencePtr(gptr out);
+    const gptr model = made && rd32(made + 8) == 1 ? rd32(made + 0x94) : 0;
+    const f32* b = g8_giants && model ? colo_model_body(model) : 0;
+    for (int i = 0; b && i < SLOTS; i++) {
+        G8DMon* m = &g8.b[i];
+        if (!m->on || m->cut_on || !m->out || fightOutPokemon_GetSequencePtr(m->out) != old) continue;
+        m->next_seq = made; m->next_model = model; m->next_k = b == m->k_body ? m->k : g8d_look_k(m, b);
+    }
+}
+#endif
+/* the factor of a model as a giant: the one it is drawn by, for a giant that is out; else its row's */
+static f32 g8d_k_of(gptr model, const f32* b)
+{
+    for (int i = 0; model && i < SLOTS; i++) {
+        const G8DMon* m = &g8.b[i];
+        if (m->k_model == model && m->k > 1.0f && (m->on || m->ret_on || m->down || m->shrinking)) return m->k;
+        if (m->next_model == model && m->on) return m->next_k;
+    }
+    return g8d_body_k(b);
 }
 /* the tallest giant out now, as drawn (its joints' height times its size now), or 0: the battle camera's fixed
  * shots look up to it (patches/series-xd/880-xd-dynamax.patch) */
@@ -384,9 +582,7 @@ f32 colo_dynamax_giant_height(void)
 }
 static void g8d_look_start(G8DMon* m)
 {
-    f32 k = g8d_giant_k(m);
-    if (k < 1.5f) k = 1.5f;
-    if (k > 12.0f) k = 12.0f;
+    const f32 k = g8d_within(g8d_giant_k(m));
     m->k = k; m->grow_t0 = g8d_now(); m->shrinking = 0;
     g8_giants = 1;
     G8D_LOG("gen8: dynamax: drawn %.2f times (%s)\n", (double)k, m->swapped ? "its Gigantamax look" : "its own model");
@@ -397,6 +593,112 @@ static void g8d_look_end(G8DMon* m, int at_once)
     m->shrinking = !at_once && m->shrink_model;
     m->shrink_t0 = g8d_now();
 }
+/* a model of a Pokemon that is, becomes or has just been a giant (from its Dynamax to the end of its return or faint) */
+int colo_dynamax_model_is(gptr model)
+{
+    if (!g8_giants || !model) return 0;
+    for (int i = 0; i < SLOTS; i++) {
+        const G8DMon* m = &g8.b[i];
+        if (!m->on && !m->shrinking && !m->ret_on && !m->down) continue;
+        if ((m->down && m->down_model == model) || (m->shrinking && m->shrink_model == model) || (m->ret_on && m->ret_model == model)
+                || g8d_model_of(m->out) == model) return 1;
+    }
+    return 0;
+}
+
+/* ---- the gap under a giant that floats ----
+ * Larger by its factor a Pokemon that hangs 2 units over the floor hangs 65 over it. Sword's giants do not: the config of each
+ * (archive/gpokemon) lets it down. So the drawing alone is let down (the model's root joint, in modelUpdateTransform:
+ * patches/series-xd/920-xd-dynamax-body.patch; shadows and all that asks the joints follow, the battle's own place does not
+ * change), to the gap its `body` row has for a giant, by how far it is grown. Where a motion takes the body lower than it hangs
+ * at rest it is let down that much less, so that nothing goes into the floor. The body is its lowest joint; one that beats its
+ * wings in its idle motion has a joint of its trunk in its row instead (LOWEST: 1000 + its number, JOINT how low it may come),
+ * or every beat would throw the giant up. */
+f32 colo_dynamax_lower(gptr model)   /* (as last drawn) */
+{
+    for (int i = 0; model && g8_giants && i < SLOTS; i++) if (g8d_down_by[i].model == model) return g8d_down_by[i].low;
+    return 0.0f;
+}
+/* how much larger than its own units a model is drawn at a growth of w (0 its own size, 1 a full giant; under 0: as it is now) */
+static f32 g8d_drawn(gptr model, f32 w, f32 k)
+{
+    const f32 given = rdf32(model + 0x34);
+    if (w < 0.0f) return given * colo_model_size(model) * colo_scale_factor(model);
+    const f32 p = colo_model_own_size(model), f = colo_scale_own(model);
+    return given * (p + (1.0f - p) * w) * (f + (1.0f - f) * w) * (1.0f + (k - 1.0f) * w);
+}
+static f32 g8d_gap(const f32* b, f32 w, f32 own)   /* (its gap at a growth of w) */
+{
+    const f32 at_rest = own * b[BODY_BOTTOM];
+    return at_rest + (b[BODY_HOVER] * g8d_target_height() / 100.0f - at_rest) * w;
+}
+f32 colo_dynamax_let_down(gptr model)
+{
+    if (!g8_giants || !model) return 0.0f;
+    const f32 w = colo_dynamax_giant_weight(model);
+    const f32* b = w > 0.0f ? colo_model_body(model) : 0;
+    int at = -1;
+    for (int i = 0; i < SLOTS; i++) if (g8d_down_by[i].model == model) at = i;
+    if (!b) { if (at >= 0) g8d_down_by[at].model = 0; return 0.0f; }
+    const f32 s = g8d_drawn(model, -1.0f, 0.0f);
+    f32 low = s * b[BODY_BOTTOM] - g8d_gap(b, w, g8d_drawn(model, 0.0f, 1.0f));
+    if (low > -0.2f && low < 0.2f) low = 0.0f;
+    if (low > 0.0f && b[BODY_JOINT] > -0.1f * (b[BODY_TOP] - b[BODY_BOTTOM])) {
+        f32 y = 0.0f, j[12];
+        const int trunk = b[BODY_LOWEST] >= 1000.0f ? (int)b[BODY_LOWEST] - 1000 : -1;
+        const int has = trunk >= 0 ? colo_model_joint(model, trunk, j) : colo_model_lowest(model, &y);
+        if (trunk >= 0 && has) y = j[7];
+        if (has) {   /* (its lowest point in the picture before, without the letting down) */
+            const f32 room = y - rdf32(model + 0x1C) + (at >= 0 ? g8d_down_by[at].low : 0.0f) - s * b[BODY_JOINT] - 0.5f;
+            if (room < low) low = room > 0.0f ? room : 0.0f;
+        }
+    }
+    for (int i = 0; at < 0 && i < SLOTS; i++) if (!g8d_down_by[i].model) at = i;
+    if (at < 0) at = 0;
+    g8d_down_by[at].model = model; g8d_down_by[at].low = low;
+    return low;
+}
+/* the idle body of a battler in the world's units from its feet, as it is drawn now: bottom, top, front, back, left, right;
+ * 1 if its look has a row */
+static int g8d_box(gptr model, f32 w, f32* out)
+{
+    const f32* b = model ? colo_model_body(model) : 0;
+    if (!b) return 0;
+    const f32 k = g8d_k_of(model, b), s = g8d_drawn(model, w, k);
+    const f32 low = w < 0.0f ? colo_dynamax_lower(model) : s * b[BODY_BOTTOM] - g8d_gap(b, w, g8d_drawn(model, 0.0f, 1.0f));
+    for (int i = 0; i < 6; i++) out[i] = b[BODY_BOTTOM + i] * s - (i < 2 ? low : 0.0f);
+    return 1;
+}
+int colo_dynamax_box(gptr model, f32* out) { return g8d_box(model, -1.0f, out); }
+/* (game code's: modelShadowRender) a giant's shadow: the middle of its body in the world and how far it reaches from there, with
+ * room for its motions; 0: no giant */
+static int mvpose_shade(gptr model, f32 out[4]);   /* (host/move_motion.inc) or of one that a move has taken away from its place */
+int colo_dynamax_shadow(gptr model, gptr out)
+{
+    f32 b[6];
+    if (mvpose_shade(model, b)) {
+        for (int i = 0; i < 4; i++) wrf32(out + 4 * i, b[i]);
+        return 1;
+    }
+    if (!g8_giants || !model || colo_dynamax_giant_weight(model) <= 0.0f || !g8d_box(model, -1.0f, b)) return 0;
+    const f32 yaw = rdf32(model + 0x28), sn = sinf(yaw), cs = cosf(yaw), ahead = 0.5f * (b[2] - b[3]), side = 0.5f * (b[5] - b[4]);
+    const f32 high = b[1] - b[0], length = b[2] + b[3], width = b[4] + b[5];
+    wrf32(out, rdf32(model + 0x18) + cs * side + sn * ahead);
+    wrf32(out + 4, rdf32(model + 0x1C) + 0.5f * (b[0] + b[1]));
+    wrf32(out + 8, rdf32(model + 0x20) + cs * ahead - sn * side);
+    wrf32(out + 12, 0.6f * sqrtf(high * high + length * length + width * width));
+    return 1;
+}
+int colo_dynamax_box_full(gptr model, f32* out) { return g8d_box(model, 1.0f, out); }   /* (as a full giant, whatever it is now) */
+/* one centimetre of Sword's scripts at this giant, in the world's units: what stands here / what Sword's giant of it is */
+f32 colo_dynamax_cm(gptr model)
+{
+    const f32* b = model ? colo_model_body(model) : 0;
+    if (!b || b[BODY_CM] < 1.0f) return g8d_target_height() / 2300.0f;
+    return g8d_k_of(model, b) * (b[BODY_TOP] - b[BODY_BOTTOM]) / b[BODY_CM];
+}
+
+#include "gen8_dmxcloud.inc"   /* (the red clouds over a giant) */
 
 /* ---- the Gigantamax look: the add-on pack's form G8D_FORM of its row (made by host/gen6_abilities.inc's
  * g6_form_model while it is Gigantamaxed), its face on the HUD too (host/gen6_mega.inc g6m_active_form) ---- */
@@ -439,6 +741,9 @@ static int g8d_remake(gptr out)
     battleGridReplacePokemon(old, made);
     battleGridUpdate();
     fightOutPokemon_SetSequencePtr(out, made);
+    for (int i = 0; i < SLOTS; i++)   /* (made again in the middle of its faint: the new one falls on, before the old one's end is heard of) */
+        if (g8.b[i].down && g8.b[i].out == out && g8.b[i].down_model == rd32(old + 0x94)) g8.b[i].down_model = rd32(made + 0x94);
+    g8d_places(1);
     Sequence_Free(old);
     Sequence_SetVisibility(made, 1);
     G8D_LOG("gen8: dynamax: %08x's model made again (%08x for %08x)\n", out, made, old);
@@ -448,8 +753,8 @@ static int g8d_remake(gptr out)
 #endif
 }
 
-/* ---- the sounds: Sword's own mixes of each Dynamax script (SEQUENCE's sound/mix, baked by tools/dmfx.py into the
- * file COLO_DYNAMAX_FX: CONTRACT-DYNAMAX.md section 5), played through the game's own mixer as a sound effect
+/* ---- the sounds: Sword's own mixes of each Dynamax script (in
+ * the file COLO_DYNAMAX_FX), played through the game's own mixer as a sound effect
  * (port_src/xd/musyx_dsp.c: colo_dynamax_sound_frame), at the Sound effects volume and fast-forward's pace; a piece
  * of one read from the file as it starts, into the port's own memory (not the game's heap) ---- */
 enum { G8S_FRAME = 160, G8S_ENTRY = 48 };
@@ -572,14 +877,14 @@ int colo_dynamax_sound_frame(void)
     return 1;
 }
 s32 colo_dynamax_sound_bus(int i, int ch) { return i >= 0 && i < G8S_FRAME ? g8s_buf[i * 2 + (ch & 1)] : 0; }
-/* the cry under these sounds: louder, as the owner wants it (SEQUENCE's suggestion 1600/1000, COLO_DYNAMAX_CRY_GAIN) */
+/* the cry under these sounds: louder (COLO_DYNAMAX_CRY_GAIN) */
 static volatile u32 g8s_cry_gain;
 u32 colo_dynamax_cry_gain(void) { return g8s_cry_gain; }
 
 /* ---- the entrance: Sword's eg_ball01 from frame 400 (the trainer's throw before it is not in this game): the
  * Pokemon goes small and out of sight (440), shows at a hundredth of its giant size (502) and grows on Sword's own
- * keys to its giant size (522-680, scripts/eg_ball01.txt poke_scale, land 123), roars (the cry at 736: SEQUENCE's
- * GUESS, the script has no cry command) and the battle goes on at 880. The camera on it (the Mega Evolution's shot,
+ * keys to its giant size (522-680, eg_ball01's poke_scale, land 123), roars (the cry at 736: a
+ * guess, the script has no cry command) and the battle goes on at 880. The camera on it (the Mega Evolution's shot,
  * sized to the giant it grows into: colo_dynamax_camera_scale, patch 880) at 510 and again at 680. Sword frames are
  * 1/60 s, the steps of g8_clock. ---- */
 enum { G8C_START, G8C_HIDE, G8C_CAM, G8C_END, G8C_RSTART, G8C_RHIDE, G8C_REND, G8C_MAXSOUND, G8C_MAXWAIT, G8C_GUARD };
@@ -620,10 +925,11 @@ static f32 g8d_ret_curve(const G8DMon* m, f32 f)
     return 0.01f * k;
 }
 /* the cut-scene's close shot (the Mega's), unless another giant is out: that one would stand between the camera and
- * it, so the far giant shot stays (a GUESS: Sword's eg_ball01 cameras are not played) */
+ * it, so the far giant shot stays (a guess: Sword's eg_ball01 cameras are not played) */
 static int dxh_playing_entrance(G8DMon* m);
 static f32 dxh_env(const char* name, f32 def);
 static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt);
+static void dc_result(gptr target, G8DMon* by);      /* (host/gen8_dmxcam.inc: after a Max Move the one it was aimed at is shown) */
 static void dxh_stop(G8DMon* m, int mode);
 static int dxh_slot(G8DMon* m);
 static void dxh_trainer_back(int slot);
@@ -650,9 +956,11 @@ static int g8d_cut_enabled(void)
 #endif
 }
 extern void colo_xd_mega_camera(gptr seq);
-extern void pokemonPlayVoice(gptr pokemon);
 static int dxh_playing_move(G8DMon* m);
 static gptr g8d_maxwait_pc;
+#if COLO_XD
+static void mvhit_big(void);        /* (host/move_hits.inc) */
+#endif
 static struct { gptr xd, script, wait; } g8d_guard_fx;
 static void g8d_cut_command(u32 pc)
 {
@@ -675,9 +983,15 @@ static void g8d_cut_command(u32 pc)
             extern gptr fightTargetGetPtrAsNowFightType(u32 kind, u32 i);
             G8DMon* um = g8d_active_mon(gd.user);
             if (um) dxh_start(um, key, 3, fightTargetGetPtrAsNowFightType(0x12, 0));
+#if COLO_XD
+            if (um) dc_result(fightTargetGetPtrAsNowFightType(0x12, 0), um);
+#endif
         }
         g8s_next_gain = dxh_env("COLO_DYNAMAX_MOVE_GAIN", 1000.0f) / 1000.0f;   /* (Sword's mix whole; XD's own sound under it muted) */
         g8s_play(key, side_of_out(gd.user) == 0 ? 0 : 1, 0, 100000, 20);
+#if COLO_XD
+        mvhit_big();
+#endif
         return;
     }
     if (op == G8C_GUARD) {
@@ -715,6 +1029,7 @@ static void g8d_cut_command(u32 pc)
     switch (op) {
     case G8C_START:
         m->cut_on = 1; m->cut_t0 = g8d_now() - G8C_F0; m->cut_done = 0;
+        m->placed = 1; g8d_places(0);   /* (before its shots and its trainer are set about it) */
         g8s_play(m->gmax ? "entrance-gmax" : "entrance", side_of_out(out) == 0 ? 0 : 1, G8C_F0, G8C_FSOUND_END, 60);
         if (dxh_start(m, m->gmax ? "entrance-gmax" : "entrance", 1, 0) < 0) dxh_hud(1);
         g8d_cut_camera(m, seq);
@@ -737,12 +1052,13 @@ static void g8d_cut_command(u32 pc)
     case G8C_RSTART:
         m->ret_t0 = g8d_now(); m->cut_done &= ~4u;
         g8s_play("return", side_of_out(out) == 0 ? 0 : 1, 0, G8C_RSOUND_END, 30);
-        dxh_trainer_back(dxh_slot(m));
         colo_xd_mega_camera(0);   /* release XD's previous camera for the return */
         dxh_start(m, "return", 2, 0);
         break;
     case G8C_RHIDE:
         if (seq) Sequence_SetVisibility(seq, 0);
+        m->placed = 0;                 /* (at XD's place again; its trainer, whom the giant stood in, seen again) */
+        dxh_trainer_back(dxh_slot(m));
         if (m->ret_swap) {   /* (its own model, made while out of sight) */
             m->ret_swap = 0;
             g8d_remake(out);
@@ -782,7 +1098,8 @@ static void g8d_cut_clock(void)
         G8DMon* m = &g8.b[i];
         if (m->down == 1 && g8d_now() - m->down_t0 > 600u) {
             G8D_LOG("gen8: dynamax: %08x: no XD %s came: its own size\n", m->out, m->down_switch ? "recall" : "faint");
-            m->down = 0; m->down_model = 0;
+            m->down = 0; m->down_model = 0; m->placed = 0;
+            dxh_trainer_back(dxh_slot(m));
         }
     }
     for (int i = 0; i < SLOTS; i++) {
@@ -805,14 +1122,297 @@ static void g8d_cut_clock(void)
             m->cut_done |= 2;
             gptr p = fightOutPokemonGetPokemonPtr(m->out);
             g8s_cry_gain = g8d_cry_gain_wanted();
-            if (p) pokemonPlayVoice(p);
+            colo_cry_soon(p, 0);
             G8D_LOG("gen8: dynamax: cry at Sword frame %d, gain %u/1000\n", f, g8s_cry_gain);
         }
     }
 #endif
 }
 #include "gen8_dmxfx.inc"
-#include "moves_fx.inc"   /* (MOVES: ordinary moves' Sword animations, mode 4) */
+#include "moves_fx.inc"   /* (ordinary moves' Sword animations, mode 4) */
+#include "common_fx.inc"  /* (the battle's common effects: stats, conditions, healing; mode 5) */
+#include "xd/doll_scene.inc"  /* (a Pokemon behind its Substitute's doll does its moves itself) */
+
+/* ---- where a giant stands ----
+ * XD stands its Pokemon 35 to 96 units from the middle by their size class: 56 mostly, with giants up to 125 long before and behind
+ * that place. Sword stands every giant 1,660 cm from the middle (battle/default_placement), behind its trainer, normal Pokemon 200 to
+ * 250: at our 100 units for its median giant's 23 m, that is 72 units. So a giant stands at least there, farther back where its body
+ * reaches more than that less G8P_AHEAD to the front (so none reaches over the middle, whoever stands opposite), and beside
+ * another Pokemon of its side (doubles) as far out sideways as the two bodies need. It is there from the first picture of its entrance;
+ * back at XD's place once it is out of sight in its return, and with its size as it shrinks in its faint or goes back to its ball.
+ * It is the battle's own place (Sequence_SetPosition), so moves, effects and cameras follow. battleGridUpdate puts everyone at
+ * XD's places again and calls this after it (patches/series-xd/920-xd-dynamax-body.patch); in between it is looked at each step, and a
+ * Pokemon that a move's motion has taken away is left alone until it is back. */
+#if COLO_XD
+#define G8P_ASIDE_MOST 70.0f
+extern f32 battleGridGetDistance(u32 pokemon);
+typedef struct { gptr seq, model; G8DMon* m; int mirrored, still; f32 x, z, w, k, ahead, lane, in, px, pz; const f32* b; } G8Stand;   /* (px, pz: where it stands) */
+static struct { gptr seq; f32 at[3], front; } g8p[SLOTS], g8t[4];     /* (front, a trainer: Sword's place for them before their giant) */
+static int g8p_near(const f32* p, const f32* q) { return fabsf(p[0] - q[0]) < 0.02f && fabsf(p[2] - q[2]) < 0.02f; }
+static int g8p_stands(G8Stand* out)
+{
+    const f32 d = battleGridGetDistance(1) / 40.0f;   /* (battleGridUpdate's scale for the largest size class out) */
+    int n = 0;
+    for (int r = 0; r < 4; r++) {
+        const gptr row = 0x80478170u + 16 * r;        /* gBattleGrid: {trainer, Pokemon x2, u16 count, u8 at -x, s8 depth} */
+        if (!rd32(row)) continue;
+        for (int j = 0; j < 2; j++) {
+            const gptr seq = rd32(row + 4 + 4 * j);
+            if (!seq || rd32(seq + 8) != 1) continue;
+            G8Stand* q = &out[n++];
+            memset(q, 0, sizeof *q);
+            q->seq = seq; q->model = rd32(seq + 0x94); q->mirrored = rd8(row + 14) != 0; q->k = 1.0f;
+            q->x = q->mirrored ? -40.0f * d : 40.0f * d;
+            q->z = -30.0f * d * (f32)(s8)rd8(row + 15);
+            if (rd16(row + 12) == 2) q->z += (j == 0) == q->mirrored ? -30.0f * d : 30.0f * d;
+            q->b = q->model ? colo_model_body(q->model) : 0;
+            for (int i = 0; i < SLOTS; i++) {
+                G8DMon* m = &g8.b[i];
+                if (!m->out || !m->placed || !(m->on || m->ret_on || m->down || m->shrinking)) continue;
+                const int next = m->on && m->next_seq == seq;   /* (a form's change: the new model stands there already) */
+                if (!next && fightOutPokemon_GetSequencePtr(m->out) != seq) continue;
+                q->m = m;
+                const f32* g = m->on && m->swap_pending && q->b ? colo_look_body(colo_body_species(q->b), G8D_FORM) : 0;
+                if (g) q->b = g;   /* (its Gigantamax model comes: its place is for that one) */
+                else if (m->on && !m->cut_on && !next && q->model && m->k_model != q->model) g8d_look_follow(m, q->model);
+                q->k = g ? g8d_body_k(g) : q->b ? g8d_k_of(q->model, q->b) : m->k;
+                q->w = (m->on && (m->cut_on || g8d_cut_enabled())) || m->ret_on ? 1.0f : colo_dynamax_giant_weight(q->model);
+            }
+        }
+    }
+    return n;
+}
+/* how far a body reaches sideways, toward +z (dir 1) or -z: it faces the middle, so on the side at -x its left is at +z */
+static f32 g8p_reach(const G8Stand* q, int dir)
+{
+    if (!q->b) return q->w > 0.0f ? 40.0f * q->w : 8.0f;
+    const f32 s = q->w > 0.0f ? 1.0f + (q->k - 1.0f) * q->w : q->model ? g8d_drawn(q->model, 0.0f, 1.0f) : 1.0f;
+    return q->b[(dir > 0) == q->mirrored ? BODY_LEFT : BODY_RIGHT] * s;
+}
+/* ... and its trainer. XD stands them 57 to 156 units from the middle, behind their Pokemon: inside a long giant. Sword stands every trainer
+ * 580 cm from the middle (25 units here): behind a Pokemon of normal size (200 to 250), but before their giant, which they have thrown over their
+ * shoulder. Its battles of two have no giant beside a normal one; ours do, and there the trainer stood before both of them. A Pokemon stands before its
+ * trainer, a giant too: they stay at XD's place, farther back where a giant of their side reaches into it, or beside it, where the
+ * arena has the room; without any they are out of sight as long as it stands (dxh_trainer_stand_aside). The entrance's own scene is as in Sword.
+ * COLO_DYNAMAX_TRAINER=front: before the giant all the time. */
+#define G8P_TRAINER 25.0f
+enum { G8P_BEHIND = 150 };        /* (units from the middle: XD's own farthest place for one is 156) */
+/* does a trainer at (x, z), x counted from the middle to their own side, stand in this giant's body? Its outline as in g8d_past */
+static int g8p_inside(const G8Stand* q, f32 x, f32 z, f32 more, f32* back, f32* wide)
+{
+    const f32 k = q->b ? q->k : 1.0f, front = q->b ? q->b[BODY_FRONT] * k : 50.0f, behind = q->b ? q->b[BODY_BACK] * k : 40.0f;
+    const f32 plus = g8p_reach(q, 1), minus = g8p_reach(q, -1);
+    const f32 a = 0.5f * (front + behind) + more, c = 0.5f * (plus + minus) + more, cx = q->px + 0.5f * (behind - front), cz = q->pz + 0.5f * (plus - minus);
+    const f32 dx = (x - cx) / a, dz = (z - cz) / c;
+    *back = dz * dz < 1.0f ? cx + a * sqrtf(1.0f - dz * dz) : x;       /* (just behind it on this line, and just beside it at this depth) */
+    *wide = dx * dx < 1.0f ? c * sqrtf(1.0f - dx * dx) : 0.0f;
+    return dx * dx + dz * dz < 1.0f;
+}
+/* room for a trainer there: no wall of a small arena, no giant of their own side */
+static int g8p_free(const u8* room, const G8Stand* all, int n, int mirrored, f32 x, f32 z)
+{
+    f32 back, wide;
+    if (x > (f32)G8P_BEHIND) return 0;
+    if (room && g8d_past(room, g8d_partner, 5.0f / 12.0f, mirrored ? -x : x, z) > -1.0f) return 0;
+    for (int j = 0; j < n; j++) if (all[j].mirrored == mirrored && all[j].w >= 0.5f && g8p_inside(&all[j], x, z, 4.0f, &back, &wide)) return 0;
+    return 1;
+}
+/* the trainer's place behind (or beside) them all; 0: there is none */
+static int g8p_behind(const u8* room, const G8Stand* all, int n, int mirrored, f32 far, f32* x, f32* z)
+{
+    if (g8p_free(room, all, n, mirrored, far, *z)) { *x = far; return 1; }
+    for (int j = 0; j < n; j++) {
+        const G8Stand* q = &all[j];
+        if (q->mirrored != mirrored || q->w < 0.5f) continue;
+        f32 back, wide;
+        g8p_inside(q, far, *z, 5.0f, &back, &wide);
+        back = fmaxf(back, far);
+        if (g8p_free(room, all, n, mirrored, back, *z)) { *x = back; return 1; }
+        const f32 mid = q->pz + 0.5f * (g8p_reach(q, 1) - g8p_reach(q, -1)), first = *z >= mid ? 1.0f : -1.0f;
+        for (int t = 0; t < 2; t++) {
+            const f32 to = mid + (t ? -first : first) * (wide + 1.0f);
+            if (g8p_free(room, all, n, mirrored, far, to)) { *x = far; *z = to; return 1; }
+        }
+    }
+    return 0;
+}
+/* Sword's place for the trainer of a giant that is out: the shots and effects of a Max Move and of the return count from there */
+static void g8d_trainer_front(gptr seq, f32* p)
+{
+    for (int r = 0; r < 4; r++) if (g8t[r].seq == seq && g8t[r].front > 0.0f) p[0] = p[0] < 0.0f ? -g8t[r].front : g8t[r].front;
+}
+/* One whose partner is gone (it fainted, it was called back) goes to the middle with the battle's next view, not at once: the last one is still
+ * seen for some pictures, and a giant that went stood right before its lens. COLO_DYNAMAX_PLACE_WAIT=0: at once */
+enum { G8P_WAITS = 300 };   /* (steps at most) */
+static struct { int there; u32 from; } g8p_side[2];
+static u8 g8p_wait[2];      /* the side at +x, at -x */
+static void g8p_look(int fresh)
+{
+    static int on = -1;
+    if (on < 0) on = !dmh_off("COLO_DYNAMAX_PLACE_WAIT");
+    for (int s = 0; s < 2; s++) {
+        int there = 0;
+        for (int r = 0; r < 4; r++) {
+            const gptr row = 0x80478170u + 16 * r;
+            if (rd32(row) && (rd8(row + 14) != 0) == s) there += rd16(row + 12);
+        }
+        if (fresh || there > g8p_side[s].there || !there) g8p_side[s].from = 0;
+        else if (on && there < g8p_side[s].there) g8p_side[s].from = g8d_now() | 1u;
+        g8p_side[s].there = there;
+        g8p_wait[s] = g8p_side[s].from && g8d_now() - g8p_side[s].from + 1u < G8P_WAITS;
+    }
+}
+static void g8p_next_view(void)     /* (a shot of the battle's camera begins, or a scene with its own) */
+{
+    if (!g8p_side[0].from && !g8p_side[1].from) return;
+    G8D_LOG("gen8: dynamax: the next view at step %u, %u after the one beside it was gone\n", g8d_now(), g8d_now() - (g8p_side[0].from ? g8p_side[0].from : g8p_side[1].from));
+    g8p_side[0].from = g8p_side[1].from = 0;
+    g8d_places(0);
+}
+static void g8d_trainers(const G8Stand* all, int n, int fresh, gptr v)
+{
+    static int before = -1;
+    if (before < 0) { const char* e = getenv("COLO_DYNAMAX_TRAINER"); before = e && *e == 'f'; }
+    const u8* room = g8d_room();
+    const f32 d = battleGridGetDistance(1) / 40.0f;
+    for (int r = 0; r < 4; r++) {
+        const gptr row = 0x80478170u + 16 * r, seq = rd32(row);
+        if (!seq || rd32(seq + 8) != 1) { g8t[r].seq = 0; continue; }
+        const int mirrored = rd8(row + 14) != 0;
+        if (g8p_wait[mirrored]) continue;
+        const f32 far = 65.0f * d, side = mirrored ? -1.0f : 1.0f;
+        const f32 home[3] = { side * far, 0.0f, -30.0f * d * (f32)(s8)rd8(row + 15) - (rd16(row + 12) == 1 ? 12.5f * d : 0.0f) };
+        f32 x = far, p[3];
+        int giant = 0;
+        for (int j = 0; j < n; j++) {
+            if (all[j].mirrored != mirrored || all[j].w < 0.5f) continue;
+            const f32 most = G8P_TRAINER * g8d_target_height() / 100.0f, near = all[j].ahead - 5.0f;
+            giant = 1;
+            if (x > most) x = most;
+            if (x > near) x = near < 8.0f ? 8.0f : near;
+        }
+        if (!giant && !g8t[r].seq) continue;
+        Sequence_GetPosition(seq, v);
+        for (int k = 0; k < 3; k++) p[k] = rdf32(v + 4 * k);
+        if (!g8p_near(p, home) && !(g8t[r].seq == seq && g8p_near(p, g8t[r].at))) continue;   /* (the entrance or the return has the trainer in its shots) */
+        const f32 front = x;
+        f32 z = home[2];
+        const int clear = !giant || before || g8p_behind(room, all, n, mirrored, far, &x, &z);
+        if (!clear) x = far;
+        const f32 at[3] = { giant ? side * x : home[0], p[1], z };
+        if (!g8p_near(p, at)) {
+            for (int k = 0; k < 3; k++) wrf32(v + 4 * k, at[k]);
+            Sequence_SetPosition(seq, v);
+            if (!fresh) G8D_LOG("gen8: dynamax: trainer %08x stands at (%.1f %.1f)%s\n", seq, (double)at[0], (double)at[2], !giant ? " again" : before ? " in front of its giant" : clear ? " behind its Pokemon" : ": no room behind its giant, out of sight");
+        }
+        g8t[r].seq = giant ? seq : 0; g8t[r].front = giant && !before ? front : 0.0f;
+        for (int k = 0; k < 3; k++) g8t[r].at[k] = at[k];
+        for (int i = 0; giant && clear && i < SLOTS; i++) if (dxt[i].seq == seq && dxt[i].hidden && !dxt[i].moved) dxh_trainer_back(i);   /* (clear of it: the trainer can be seen) */
+    }
+}
+static void g8d_places(int fresh)
+{
+    static gptr v;
+    int held = 0;
+    g8p_look(fresh);
+    for (int i = 0; i < SLOTS; i++) held |= g8p[i].seq != 0;
+    for (int i = 0; i < 4; i++) held |= g8t[i].seq != 0;
+    if (!g8_giants && !held) return;
+    G8Stand all[8];
+    const u8* room = g8d_room();
+    const int n = g8p_stands(all);
+    for (int i = 0; i < SLOTS; i++) {   /* (one that is not out any more) */
+        int out = 0;
+        for (int j = 0; j < n; j++) out |= all[j].seq == g8p[i].seq;
+        if (!out) g8p[i].seq = 0;
+    }
+    if (!v) v = colo_low_alloc(16);
+    if (!v) return;
+    for (int i = 0; room && i < n; i++) {   /* (a small room, doubles: g8d_lane) */
+        G8Stand* q = &all[i];
+        if (q->w <= 0.0f || !q->b || q->z == 0.0f) continue;
+        int two = 0;
+        for (int j = 0; j < n; j++) two |= j != i && all[j].mirrored == q->mirrored && all[j].w > 0.0f;
+        if (two) continue;   /* (two giants on one side: each keeps its own half) */
+        q->lane = (g8d_lane(room, q->b, q->k, fabsf(q->x), q->mirrored, q->z, 0) - q->z) * q->w;
+        for (int j = 0; j < n; j++) {
+            G8Stand* o = &all[j];
+            if (j == i || o->mirrored != q->mirrored) continue;
+            const int dir = o->z > q->z ? 1 : -1;   /* (from the giant to it) */
+            const f32 r = g8p_reach(o, dir), home = g8d_past(room, g8d_partner, r / 12.0f, o->x, o->z);
+            const f32 clear = g8p_reach(q, dir) + g8p_reach(o, -dir) + G8P_ASIDE - fabsf(o->z - q->z - q->lane), far = fabsf(o->x);
+            f32 most = 0.0f;
+            for (f32 x = far; x > 35.0f && most < clear; x = x > 72.5f ? 72.0f : x > 56.5f ? 56.0f : x - 16.0f) {
+                f32 out = clear;   /* (as far out as it needs, but not into a wall either; nearer to the middle there may be more room) */
+                for (int t = 0; t < 6; t++) {
+                    const f32 to = g8d_past(room, g8d_partner, r / 12.0f, o->x < 0.0f ? -x : x, o->z + (f32)dir * out);
+                    if (to <= 0.0f || to <= home) break;
+                    out = t < 5 ? out * 0.75f : 0.0f;
+                }
+                if (out <= most + 3.0f && out < clear) continue;
+                most = out;
+                o->lane = (f32)dir * out * q->w; o->in = (o->x < 0.0f ? far - x : x - far) * q->w;
+                o->still = q->w >= 1.0f;
+            }
+        }
+    }
+    for (int i = 0; i < n; i++) all[i].z += all[i].lane;   /* (from here on: where it is to stand) */
+    for (int i = 0; i < n; i++) {
+        G8Stand* q = &all[i];
+        int e = -1;
+        for (int j = 0; j < SLOTS; j++) if (g8p[j].seq == q->seq) e = j;
+        if (g8p_wait[q->mirrored] || (e < 0 && q->w <= 0.0f && q->lane == 0.0f)) continue;
+        const f32 home[3] = { q->x, 0.0f, q->z - q->lane }, far = q->x < 0.0f ? -q->x : q->x;
+        f32 at[3] = { q->x + q->in, 0.0f, q->z }, front = 0.0f, aside = 0.0f;
+        if (q->w > 0.0f) {
+            front = q->b ? q->b[BODY_FRONT] * q->k : 50.0f;
+            f32 past = 0.0f, dist = q->b ? g8d_stand(room, q->b, q->k, far, q->mirrored, q->z, &past) : front + G8P_AHEAD > far ? front + G8P_AHEAD : far;
+            at[0] = (q->x < 0.0f ? -1.0f : 1.0f) * (far + (dist - far) * q->w);
+            q->ahead = dist - front; q->px = fabsf(at[0]); q->pz = at[2];
+            for (int j = 0; j < n; j++) {
+                const G8Stand* o = &all[j];
+                if (j == i || o->mirrored != q->mirrored) continue;
+                const int dir = o->z > q->z || (o->z == q->z && j > i) ? 1 : -1;   /* (to the other one) */
+                f32 more = g8p_reach(q, dir) + g8p_reach(o, -dir) + G8P_ASIDE - fabsf(o->z - q->z);
+                if (o->w > 0.0f) more *= 0.5f;
+                if (more > G8P_ASIDE_MOST) more = G8P_ASIDE_MOST;
+                if (more > fabsf(aside)) aside = -dir * more;
+            }
+            for (int j = 0; room && q->b && aside != 0.0f && j < 6; j++) {   /* (not into the wall beside it) */
+                const f32 to = g8d_past(room, q->b, q->k, q->mirrored ? -dist : dist, q->z + aside);
+                if (to <= 0.0f || to <= past) break;
+                aside = j < 5 ? aside * 0.7f : 0.0f;
+            }
+            at[2] += q->w < 0.3f ? aside * q->w / 0.3f : aside;   /* (one as wide without Dynamax: not all at once in the end) */
+            q->pz = at[2];
+        }
+        f32 p[3];
+        Sequence_GetPosition(q->seq, v);
+        for (int k = 0; k < 3; k++) p[k] = rdf32(v + 4 * k);
+        if (!fresh && !g8p_near(p, home) && !(e >= 0 && g8p_near(p, g8p[e].at))) continue;   /* (a move's motion has it) */
+        at[1] = p[1];
+        if (!g8p_near(p, at)) {
+            for (int k = 0; k < 3; k++) wrf32(v + 4 * k, at[k]);
+            Sequence_SetPosition(q->seq, v);
+            if (q->w <= 0.0f && q->still) G8D_LOG("gen8: dynamax: %08x stands at (%.1f %.1f) beside its giant, XD's place (%.1f %.1f)\n", q->seq, (double)at[0], (double)at[2], (double)home[0], (double)home[2]);
+            else if (q->w >= 1.0f || (q->w <= 0.0f && q->lane == 0.0f))
+                G8D_LOG("gen8: dynamax: %08x stands at (%.1f %.1f)%s, XD's place (%.1f %.1f); as a giant %.0f to the front, %.0f aside\n", q->seq,
+                        (double)at[0], (double)at[2], q->w > 0.0f ? "" : " again", (double)home[0], (double)home[2], (double)front, (double)fabsf(at[2] - home[2]));
+        }
+        for (int j = 0; e < 0 && j < SLOTS; j++) if (!g8p[j].seq) e = j;
+        if (e < 0) continue;
+        g8p[e].seq = q->w > 0.0f || q->lane != 0.0f ? q->seq : 0;
+        for (int k = 0; k < 3; k++) g8p[e].at[k] = at[k];
+    }
+    g8d_trainers(all, n, fresh, v);
+}
+void colo_dynamax_placed(void) { g8d_places(1); }   /* (battleGridUpdate has put everyone at XD's places) */
+#else
+static void g8d_places(int fresh) { (void)fresh; }
+static void g8p_next_view(void) {}
+void colo_dynamax_placed(void) {}
+#endif
+
 static gptr s8d_entrance, s8d_return;
 static void g8d_max_sound_op(void) { ws_x7(S7_DYNAMAX); ws_b(G8C_MAXSOUND); }
 static void g8d_build_cut_scripts(void)
@@ -866,21 +1466,25 @@ static void g8d_end(G8DMon* m, const char* reason)
             && dxh_have_keys() && dxh_env("COLO_DYNAMAX_FX_HUD", 1.f) >= .5f)
         fightMenuAllFightOutPokemonCloseStatusMenu(1);
 #endif
+    /* knocked out: its bar has just begun to fall (XD's script), and drawn anew it stood at 0 of its own HP at once: it falls to 0 of
+     * the giant's, and its own HP is put back when Sword's change is over (g8d_late_hp) */
+    const int late = COLO_XD && !strcmp(reason, "faint") && p && g8d_cut_enabled() && g8d_model_of(out) && dxh_have_keys() && dxh_env("COLO_DYNAMAX_LATE_HP", 1.0f) >= 0.5f;
+    m->late_max = late ? m->base_max : 0;
     m->on = 0; m->cut_on = 0; m->swap_pending = 0;
     if (p && g6m_national(out) != N8_SHEDINJA) {
         u32 hp = pokemonGetStatus(p, 0, 0x83, 0) & 0xFFFF, max = pokemonGetStatus(p, 0, 0x87, 0) & 0xFFFF;
         u32 to = max ? (hp * m->base_max + max - 1) / max : hp;   /* (Showdown's getUndynamaxedHP: rounded up) */
         if (to > m->base_max) to = m->base_max;
         if (!strcmp(reason, "faint")) to = 0;   /* (it faints as its HP is set to 0: g8d_hp_set comes just before) */
-        g8d_set_hp(fightOutPokemonGetPokemonPtr(out) == p || fightOutPokemonIsUseHensinBuff(out) == 1 ? out : 0, p, m->base_max, to);
+        g8d_set_hp(fightOutPokemonGetPokemonPtr(out) == p || fightOutPokemonIsUseHensinBuff(out) == 1 ? out : 0, p, late ? max : m->base_max, to);
         G8D_LOG("gen8: dynamax: %08x ends (%s): HP %u/%u -> %u/%u\n", out, reason, hp, max, to, m->base_max);
     }
     m->turns = 0;
-    if (strcmp(reason, "turns")) dxh_trainer_back(dxh_slot(m));
     /* its faint: it stands a giant until XD's own faint starts (__wrap_fightOutPokemonKizetuEffect), which Sword's
      * eg_down_ball then comes before (g8d_down_play) */
     const int down = (!strcmp(reason, "faint") || !strcmp(reason, "switch")) && g8d_cut_enabled() && g8d_model_of(out) && dxh_have_keys();
-    if (down) { m->down = 1; m->down_switch = !strcmp(reason, "switch"); m->down_model = g8d_model_of(out); m->down_t0 = g8d_now(); }
+    if (down) { m->down = 1; m->down_switch = !strcmp(reason, "switch"); m->down_swap = m->swapped; m->down_model = g8d_model_of(out); m->down_t0 = g8d_now(); }
+    else if (strcmp(reason, "turns")) dxh_trainer_back(dxh_slot(m));   /* (a falling one stands on its trainer's place until it is small) */
     if (!strcmp(reason, "switch") || !strcmp(reason, "faint")) {   /* (Sword's eg_down_switch / eg_down_ball: their particles and sound) */
         const int side = side_of_out(out) == 0 ? 0 : 1;
         dxh_stop(m, -1);
@@ -903,23 +1507,55 @@ static void g8d_end(G8DMon* m, const char* reason)
     if (m->swapped && !strcmp(reason, "turns")) {   /* (its own model again, giant, then it shrinks) */
         m->swapped = 0;
         g8d_remake(out);
-        f32 k = g8d_giant_k(m);
-        m->k = k < 1.5f ? 1.5f : k > 12.0f ? 12.0f : k;
+        m->k = g8d_within(g8d_giant_k(m));
     }
     m->swapped = 0;
     g8d_look_end(m, !strcmp(reason, "switch") || !strcmp(reason, "battle_end"));
+    if (!down && !m->shrinking) m->placed = 0;
     if (down) m->shrinking = 0;   /* (its size is its faint's / switch-out's: g8d_down_curve) */
-    if (strcmp(reason, "battle_end")) { g6m_refresh_hud(out); colo_dynamax_fx_end(out, !strcmp(reason, "turns") ? 0 : 1); }
+    if (strcmp(reason, "battle_end")) { if (!late) g6m_refresh_hud(out); colo_dynamax_fx_end(out, !strcmp(reason, "turns") ? 0 : 1); }
     colo_harness_dynamax(out, 0, reason, 0, m->gmax);
 }
 
-/* ---- its faint: Sword's eg_down_ball (sequence/scripts/eg_down_ball.txt) up to its frame 216, then XD's own faint
+/* ---- its faint: Sword's eg_down_ball up to its frame 216, then XD's own faint
  * at its own size (its recall into the ball, the trainer's recall motion, the HP window, the message): the bursts,
  * Sword's four shots (eg_down_cam_01-04), the giant shrinking to its own size, the cry at 155, the sound from 0
  * (faded out before Sword's 220 sound), the sparkles started before 217 go on round it ---- */
 /* its switch-out the same: Sword's eg_down_switch (eg_down_cam_04 from 0, its own size keys) up to its frame 79, then
  * XD's own recall at its own size; no cry; its sound (Sword's 01 at 25) faded out by 98, before Sword's 02 at 179 */
 static int g8d_down_cried;   /* (its faint's cry is louder, as the entrance's; back to 1 when XD's own faint is over) */
+extern void fightOutPokemonFreeAllSequenceWaza(gptr out);
+extern void __real_fightOutPokemonKizetuEffect(gptr out, u8 mode);
+extern void __real_fightOutPokemonModosuEffect(gptr out, u8 mode);
+/* a Gigantamax look falls only until it shrinks: its own look is made again then, in the smoke (eg_down_scale_down from 128 and 136;
+ * a switch-out's under the ball of light, which is over all of it from about 28 to 34; the new one stands there four to six frames after it
+ * is asked for: at the first frame the other look, and the ball in its hands, were gone in open view), at the size the other one has, and
+ * shrinks on; XD's own faint or recall is of its own look, as after the ordinary return. XD has loaded that effect on the model that goes,
+ * so it is loaded again on the new one. */
+enum { G8C_DSWAP_F = 139, G8C_SW_SWAP_F = 25, G8C_DSMALL_F = 162, G8C_SW_SMALL_F = 44 };
+static void g8d_down_own_look(G8DMon* m)
+{
+    m->down_swap = 0;
+    fightOutPokemonFreeAllSequenceWaza(m->out);
+    const u32 t0 = m->down_t0;
+    const int made = g8d_remake(m->out);
+    if (made) m->k = g8d_within(g8d_giant_k(m));
+    m->down_t0 = t0;
+    if (m->down_switch) __real_fightOutPokemonModosuEffect(m->out, 0); else __real_fightOutPokemonKizetuEffect(m->out, 0);
+    G8D_LOG("gen8: dynamax: %08x falls on with its own look%s at Sword frame %d\n", m->out, made ? "" : " (not made)", (int)(g8d_now() - t0));
+}
+static void g8d_late_hp(G8DMon* m)
+{
+    const u32 max = m->late_max;
+    if (!max) return;
+    m->late_max = 0;
+    const gptr p = m->pokemon, out = m->out;
+    if (!p) return;
+    const u32 hp = pokemonGetStatus(p, 0, 0x83, 0) & 0xFFFF;
+    const int here = out && (fightOutPokemonGetPokemonPtr(out) == p || fightOutPokemonIsUseHensinBuff(out) == 1);
+    g8d_set_hp(here ? out : 0, p, max, hp > max ? max : hp);
+    if (here) g6m_refresh_hud(out);
+}
 static void g8d_down_play(G8DMon* m)
 {
     const gptr out = m->out;
@@ -928,20 +1564,24 @@ static void g8d_down_play(G8DMon* m)
     g8s_play(sw ? "return-switch" : "return-faint", side_of_out(out) == 0 ? 0 : 1, 0, sw ? G8C_SW_SOUND_END : G8C_DSOUND_END, 20);
     dxh_start(m, sw ? "return-switch" : "return-faint", 2, 0);
     G8D_LOG("gen8: dynamax: %08x %s: Sword's %s from step %u\n", out, sw ? "goes back" : "faints", sw ? "eg_down_switch" : "eg_down_ball", m->down_t0);
-    int cried = sw, spins = 0;
+    int cried = sw, small = 0, spins = 0;
     for (; spins < 4000; spins++) {
         const s32 f = (s32)(g8d_now() - m->down_t0);
         if (!cried && f >= G8C_DCRY_F) {
             cried = 1;
             const gptr p = fightOutPokemonGetPokemonPtr(out);
             g8s_cry_gain = g8d_cry_gain_wanted(); g8d_down_cried = 1;
-            if (p) pokemonPlayVoice(p);
+            colo_cry_soon(p, 0);
             G8D_LOG("gen8: dynamax: its faint's cry at Sword frame %d\n", f);
         }
+        if (m->down_swap && f >= (sw ? G8C_SW_SWAP_F : G8C_DSWAP_F)) g8d_down_own_look(m);
+        if (!small && f >= (sw ? G8C_SW_SMALL_F : G8C_DSMALL_F)) { small = 1; dxh_trainer_back(dxh_slot(m)); }
         if (f >= (sw ? G8C_SW_HAND_F : G8C_DHAND_F) || !m->down_model) break;
         GSthreadSwitch();
     }
-    m->down = 0; m->down_model = 0;
+    if (!small) dxh_trainer_back(dxh_slot(m));
+    m->down = 0; m->down_model = 0; m->placed = 0;
+    g8d_late_hp(m);
     G8D_LOG("gen8: dynamax: XD's own %s from Sword frame %d (%d waits)\n", sw ? "recall" : "faint", (int)(g8d_now() - m->down_t0), spins);
 }
 extern void __real_fightOutPokemonKizetuEffect(gptr out, u8 mode);
@@ -952,9 +1592,21 @@ void __wrap_fightOutPokemonKizetuEffect(gptr out, u8 mode)
     __real_fightOutPokemonKizetuEffect(out, mode);
     if (mode == 3 && g8d_down_cried) { g8d_down_cried = 0; g8s_cry_gain = 0; }
 }
+#if COLO_XD
+/* XD's faint script: WS_KIZETSU (the fall), WS_VOICE (its cry), "X fainted!". A giant has cried in Sword's part already; the second cry had to wait until
+ * the first was over (both are streamed from one archive), and the text after it too: three seconds for Cetitan's, till the ball had taken her */
+extern void __real_WS_VOICE(void);
+void __wrap_WS_VOICE(void)
+{
+    extern void fightSeq_NextWazaSeq(s32 size);
+    if (!g8d_down_cried) { __real_WS_VOICE(); return; }
+    fightSeq_NextWazaSeq(2);
+}
+#endif
 extern void __real_fightOutPokemonModosuEffect(gptr out, u8 mode);
 void __wrap_fightOutPokemonModosuEffect(gptr out, u8 mode)
 {
+    if (mvsent_gone(out, mode)) return;   /* (host/move_motion.inc: Roar has blown it away) */
     if (mode == 1)
         for (int i = 0; i < SLOTS; i++) if (g8.b[i].down == 1 && g8.b[i].down_switch && g8.b[i].out == out) { g8d_down_play(&g8.b[i]); break; }
     __real_fightOutPokemonModosuEffect(out, mode);
@@ -991,7 +1643,13 @@ static void g8d_dynamax(gptr out)
     m->pokemon = g8d_own_copy(out);
     /* (Showdown's dynamax onStart: Minimize's mark, a substitute and Torment go) */
     end_joutai(out, 0x23);
-    if (fightOutPokemonGetJoutaiMigawariHp(out)) end_joutai(out, 0x14);
+    if (fightOutPokemonGetJoutaiMigawariHp(out)) {
+#if COLO_XD
+        extern void colo_doll_leaves(gptr out, int how);   /* (host/xd/doll_scene.inc: the giant is the Pokemon, not its doll) */
+        colo_doll_leaves(out, 1);
+#endif
+        end_joutai(out, 0x14);
+    }
     end_joutai(out, 0x1B);
     gptr p = m->pokemon;
     u32 max = pokemonGetStatus(p, 0, 0x87, 0) & 0xFFFF, hp = pokemonGetStatus(p, 0, 0x83, 0) & 0xFFFF;
@@ -1007,6 +1665,7 @@ static void g8d_dynamax(gptr out)
         else { m->swapped = 1; m->swapped = (u8)g8d_remake(out); }
     }
     g8d_look_start(m);
+    m->placed = !cut;   /* (with the entrance: from its first picture) */
     if (cut) { m->cut_on = 1; m->cut_t0 = g8d_now() - G8C_F0; }   /* (its own size until the entrance's first step) */
     colo_dynamax_fx_start(out, m->gmax);
     g6m_refresh_hud(out);
@@ -1059,7 +1718,26 @@ static int g8d_max_of(gptr out, u32 move, u32* type, u32* gmax, u32* power)
     return 1;
 }
 static void g8d_sword_animation(void) { g8d_maxwait_pc = ws_area + ws_used; ws_wait_frames(1); ws_x7(S7_DYNAMAX); ws_b(G8C_MAXWAIT); }
-static gptr s8d_say[M8D_LAST - M8D_FIRST], s8d_hit, s8d_hit_sword, s8d_stat[8][2][3], s8d_added[8], s8d_hurts[5], s8d_heal, s8d_cured, s8d_steel[3], s8d_cant[3];
+static u16 g8d_trap_rows[SLOTS];     /* the row of the trap that binds it, Sandblast's or Centiferno's (a picture's matter only) */
+/* build_weather_hurts for a hurt with a row of its own: as the game's own trap hurts do it (0x80417643), the HP go at the row's blow and the text is
+ * said there, and the script waits for the rest of the picture after them */
+static void build_row_hurts(u32 message)
+{
+    ws_set_word_bits(A_FLAGS, 0x1100120);
+    ws_play_animation(B_ATTACKER, 0x18, 0);
+    ws_wait_animation(0);
+    ws_apply_damage_and_update_hp(B_ATTACKER);
+    ws_print_message(message);
+    ws_wait_message(0x40);
+    ws_animate_damage(B_ATTACKER);
+    ws_wait_hp_animation(B_ATTACKER);
+    ws_wait_animation(6);
+    ws_handle_fainted_battler(B_ATTACKER, 0, 0);
+    ws_check_battle_result_and_switch(0);
+    ws_clear_word_bits(A_FLAGS, 0x1100120);
+    ws_end_sequence();
+}
+static gptr s8d_say[M8D_LAST - M8D_FIRST], s8d_hit, s8d_hit_sword, s8d_stat[8][2][3], s8d_added[8], s8d_hurts[5], s8d_row_hurts[5], s8d_heal, s8d_cured, s8d_steel[3], s8d_cant[3];
 static void g8d_build_scripts(void)
 {
     g8d_build_cut_scripts();
@@ -1110,6 +1788,7 @@ static void g8d_build_scripts(void)
     }
     static const u16 hurts[5] = { M8D_WILDFIRE_HURTS, M8D_VINE_LASH_HURTS, M8D_CANNONADE_HURTS, M8D_VOLCALITH_HURTS, M8D_TRAP_HURTS };
     for (int k = 0; k < 5; k++) { gptr start = ws_begin(); build_weather_hurts(MSG(hurts[k])); s8d_hurts[k] = ws_end(start); }
+    for (int k = 0; k < 5; k++) { gptr start = ws_begin(); build_row_hurts(MSG(hurts[k])); s8d_row_hurts[k] = ws_end(start); }
     { gptr start = ws_begin(); build_end_heal(MSG(M8D_HEALED)); s8d_heal = ws_end(start); }
     for (int k = 0; k < 3; k++) {   /* a move announced, its PP used, then stopped: blocked, failed, no effect */
         gptr start = ws_begin();
@@ -1120,11 +1799,29 @@ static void g8d_build_scripts(void)
     }
     static const u8 hurt_battlers[3] = { B_DEFENDER, B_ATTACKER, B_SCRIPT };
     for (u32 i = 0; i < 3; i++) { gptr start = ws_begin(); build_hazard_hurts(MSG(M8D_STEEL_BITES), hurt_battlers[i]); s8d_steel[i] = ws_end(start); }
-    { gptr start = ws_begin(); ws_refresh_status_icon(B_SCRIPT); build_say(MSG(M8D_CURED)); s8d_cured = ws_end(start); }
+    { gptr start = ws_begin(); ws_refresh_status_icon(B_NAMED); build_say(MSG(M8D_CURED)); s8d_cured = ws_end(start); }
+}
+/* One that fell to a Max Move is gone before the move's effect is said, so "An electric current runs across the battlefield!" stood for more than a second
+ * over the bare floor where it had lain, beside a small trainer. The picture goes to the one the text is of, or who brought the terrain or the weather.
+ * COLO_TURN_VIEWS=0: as before */
+static int g8d_fell;
+static void g8d_after_fall(gptr out)
+{
+#if COLO_XD
+    extern void colo_result_shot(gptr out, int away);
+    extern void colo_result_bar_next(gptr out);
+    if (!g8d_fell || !out || dmh_off("COLO_TURN_VIEWS")) return;
+    g8d_fell = 0;
+    colo_result_shot(out, 0);
+    colo_result_bar_next(out);
+#else
+    (void)out;
+#endif
 }
 static void g8d_say(gptr out, u32 key)
 {
     build_scripts();
+    g8d_after_fall(out);
     gptr was = fightFloorGetStatus(0, 0, 0x4B, 0);
     if (out) fightFloorSetStatus(0, 0, 0x4B, 0, out);
     if (key >= M8D_FIRST && key < M8D_LAST) run(s8d_say[key - M8D_FIRST]);
@@ -1312,9 +2009,21 @@ static void g8d_stat(gptr who, u32 stat, int by)
     fightFloor_SetDefensePokemonPtr(0, defender);
     fightFloorSetStatus(0, 0, 0x4B, 0, script);
 }
+/* Whether a status that a G-Max Move brings takes: not on one that has one already, not against its type, nor its ability (its side's, the terrain's).
+ * The games say nothing then, for it is no status move (Showdown's trySetStatus says "immune" for those alone). XD's own command, which an effect that is
+ * certain goes through, said "It doesn't affect ..." right after the move's damage: G-Max Volt Crash at Joltik. */
+static int g8d_added_takes(gptr who, u32 effect)
+{
+    if (effect == 7) return g6_ability_of(who) != AB_OWN_TEMPO_6;
+    Battler t; read_battler(who, &t);
+    if (t.status || (effect == 5 && has_type(&t, TYPE_ELECTRIC) && colo_mechanic(M_ELECTRIC_PARALYSIS)) ||
+        (effect == 2 && (has_type(&t, TYPE_POISON) || has_type(&t, TYPE_STEEL)))) return 0;
+    const u32 ab = g6_status_ability(who, effect, g6_ability_of(who));
+    return effect == 1 ? ab != AB_INSOMNIA_6 && ab != 72 /* Vital Spirit */ : effect == 2 ? ab != AB_IMMUNITY_6 : effect == 5 ? ab != AB_LIMBER_6 : 1;
+}
 static void g8d_added(gptr who, u32 effect)
 {
-    if (!who || !alive(who) || fightOutPokemonCheckFightOut(who) != 1 || effect >= 8 || !s8d_added[effect]) return;
+    if (!who || !alive(who) || fightOutPokemonCheckFightOut(who) != 1 || effect >= 8 || !s8d_added[effect] || !g8d_added_takes(who, effect)) return;
     extern void fightFloor_SetDefensePokemonPtr(gptr floor, gptr pokemon);
     gptr defender = fightTargetGetPtrAsNowFightType(0x12, 0), script = fightFloorGetStatus(0, 0, 0x4B, 0);
     fightFloor_SetDefensePokemonPtr(0, who);
@@ -1354,6 +2063,7 @@ static void g8d_terrain(gptr out, u32 terrain)
     g6.terrain = (u8)terrain;
     g6.terrain_turns = g7i_terrain_extender(out) ? 8 : 5;
     build_scripts();
+    g8d_after_fall(out);
     if (terrain == G6_TERRAIN_PSYCHIC) run(g7_say(M7_PSYCHIC_TERRAIN));
     else if (terrain < 5 && say[terrain]) run(g6_say(say[terrain]));
     g7i_seeds();
@@ -1389,6 +2099,9 @@ static void g8d_max_effect(gptr attacker, gptr defender)
 }
 static void g8d_move_ends(gptr attacker)
 {
+#if COLO_XD
+    dc_result(0, 0);
+#endif
     /* a Dynamaxed Pokemon can't flinch (Showdown's dynamax onTryAddVolatile): one a move made flinch isn't, before it
      * moves (the game's check, _fightSeqAttackPokemonJoutaiCheck) */
     for (int i = 0; i < SLOTS; i++) if (g8.b[i].on && has_joutai(g8.b[i].out, 0x11)) end_joutai(g8.b[i].out, 0x11);
@@ -1404,7 +2117,9 @@ static void g8d_move_ends(gptr attacker)
         u32 move = gd.move;
         g8d_give_back();
         (void)move;
+        g8d_fell = defender && !alive(defender);
         g8d_max_effect(attacker, defender);
+        g8d_fell = 0;
     }
     g8d_give_back();
     gd.user = 0;
@@ -1525,6 +2240,7 @@ static void g8d_gmax_effect(gptr attacker, gptr defender, u32 g)
             if (!m || m->trap_turns) continue;
             m->trap_turns = (u8)(a.hold == G4_EXTEND_TRAPPING ? 7 : 4 + GSrand() % 2);
             m->trap_by = attacker;
+            g8d_trap_rows[m - g8.b] = g == G8G_SANDBLAST ? 50328 : 50083;
             any = 1;
         }
         if (any) g8d_say(attacker, g == G8G_SANDBLAST ? M8D_QUICKSAND : M8D_FIERY_VORTEX);
@@ -1589,6 +2305,17 @@ static void g8d_gmax_effect(gptr attacker, gptr defender, u32 g)
 }
 
 /* ---- the turn's end ---- */
+/* one of the hurts that G-Max moves leave (k: s8d_hurts'). Sword has a picture of its own for three of them, eg773_0003_turn, eg765_0009_turn and
+ * eg770_0839_turn: the rows 50000 + the number of its Max Move. Sandblast's and Centiferno's say what Sand Tomb and Fire Spin say, and hurt as these do
+ * (50328, 50083). Wildfire's is nowhere in its files, so it stays the common hit; COLO_GMAX_TURNS=2 has Fire Spin's there. 0: all as before */
+static void g8d_hurts(gptr out, int k, u32 row, s32 change)
+{
+    const char* e = getenv("COLO_GMAX_TURNS");
+    if (k == 0 && e && *e == '2') row = 50083;
+    mvfx_hurt_row = row && !dmh_off("COLO_GMAX_TURNS") && mvfx_turn_has(row) ? row : 0;
+    run_hp_script(out, (mvfx_hurt_row ? s8d_row_hurts : s8d_hurts)[k], change);
+    mvfx_hurt_row = 0;
+}
 /* each Pokemon's (g6_turn_end_battler, with Sea of Fire's): G-Max Wildfire, Vine Lash, Cannonade, Volcalith hurt a sixth
  * of the most HP before Dynamax each Pokemon not of their type; the binding of Sandblast and Centiferno an eighth */
 static void g8d_turn_end_battler(gptr out)
@@ -1602,8 +2329,8 @@ static void g8d_turn_end_battler(gptr out)
         if (!g8.field[side][k] || !b.hp || has_type(&b, types[k]) || b.ability == AB_MAGIC_GUARD) continue;
         build_scripts();
         fightFloorSetStatus(0, 0, 0x4B, 0, out);
-        static const u8 hurt[4] = { 0, 1, 2, 3 };
-        run_hp_script(out, s8d_hurts[hurt[k]], -divided(-(s32)b.base_hp, 6));
+        static const u16 rows[4] = { 0, 50773 + 20, 50765 + 20, 50770 + 20 };
+        g8d_hurts(out, k, rows[k], -divided(-(s32)b.base_hp, 6));
     }
     G8DMon* m = g8d_mon(out);
     if (m && m->trap_turns) {
@@ -1613,7 +2340,7 @@ static void g8d_turn_end_battler(gptr out)
             if (--m->trap_turns) {
                 build_scripts();
                 fightFloorSetStatus(0, 0, 0x4B, 0, out);
-                run_hp_script(out, s8d_hurts[4], -divided(-(s32)b.base_hp, g6_band_bound(m->trap_by) ? 6 : 8));
+                g8d_hurts(out, 4, g8d_trap_rows[m - g8.b], -divided(-(s32)b.base_hp, g6_band_bound(m->trap_by) ? 6 : 8));
             }
         }
     }
@@ -1650,6 +2377,7 @@ static void g8d_switch_out(gptr out)
     G8DMon* m = g8d_mon(out);
     if (!m) return;
     if (m->on) g8d_end(m, "switch");
+    g8d_late_hp(m);
     m->chi = 0; m->trap_turns = 0; m->terror = 0; m->terror_by = m->trap_by = 0; m->guard_turn = m->guard_last = 0;
     for (int i = 0; i < SLOTS; i++) {   /* (G-Max Terror's hold ends as its user leaves; the binding as its binder does) */
         if (g8.b[i].terror_by == out) { g8.b[i].terror = 0; g8.b[i].terror_by = 0; }
@@ -1660,13 +2388,17 @@ static void g8d_hp_set(gptr target, s32 to)
 {
     if (to > 0 || !g8d_on()) return;
     G8DMon* m = g8d_active_mon(target);
+#if COLO_XD
+    /* (its end sets its HP to 0: its bar opens before that. A blow on one target alone opens it only now, and it stood there with 0 at once) */
+    if (m) mvfx_bar(target, g4.hp_flags);
+#endif
     if (m) g8d_end(m, "faint");
     if (m) { m->chi = 0; m->trap_turns = 0; m->terror = 0; }
 }
 void colo_gen8_battle_over(void)
 {
     for (int i = 0; i < SLOTS; i++) if (g8.b[i].on) g8d_end(&g8.b[i], "battle_end");
-    for (int i = 0; i < SLOTS; i++) { g8.b[i].down = 0; g8.b[i].down_model = 0; }
+    for (int i = 0; i < SLOTS; i++) { g8d_late_hp(&g8.b[i]); g8.b[i].down = 0; g8.b[i].down_model = 0; }
     if (g8d_down_cried) { g8d_down_cried = 0; g8s_cry_gain = 0; }
     dxh_reset();
 }
@@ -1760,7 +2492,7 @@ void colo_gen8_dynamax_chosen(gptr out, int is_move)
 int colo_gen8_dynamax_wanted(gptr out) { G8DMon* m = out && g8d_on() ? g8d_mon(out) : 0; return m && m->wanted; }
 void colo_gen8_dynamax_want(gptr out) { G8DMon* m = out && g8d_on() ? g8d_mon(out) : 0; if (m && g8d_can(out)) m->wanted = 1; }
 
-/* ---- for the bridge (host/xd/harness.inc) ---- */
+/* ---- for the battle driver (host/xd/harness.inc) ---- */
 int colo_bridge_dynamax_on(void) { return g8d_on(); }
 /* a Pokemon out: Dynamaxed (1), its turns left, whether it is Gigantamax (or would be), its most HP before */
 int colo_bridge_dynamax_state(gptr out, u32* turns_left, int* gmax, u32* base_max)
@@ -1812,7 +2544,7 @@ int colo_bridge_dynamax_conditions(int side, u32 turns[5])
 }
 /* the terrain on the field (G6_TERRAIN_*: 0 none, 1 electric, 2 grassy, 3 misty, 4 psychic) and its turns left */
 u32 colo_bridge_terrain(u32* turns) { *turns = g6.terrain ? g6.terrain_turns : 0; return g6.terrain; }
-/* the bridge's targets for a Max Move: one foe */
+/* the driver's targets for a Max Move: one foe */
 int colo_bridge_max_single(gptr out, u32 move, int as_if)
 {
     if (!g8d_on() || !out || !move || g6_national(move & 0xFFFF) == N8_STRUGGLE) return 0;

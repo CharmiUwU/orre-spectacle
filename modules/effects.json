@@ -1,11 +1,11 @@
 {
   "id": "effects",
-  "name": "Shared cameras, particles and sounds",
-  "version": "11g",
+  "name": "Shared cameras, particles, models and sounds",
+  "version": "11n",
   "settings": {
-    "COLO_DYNAMAX_FX": "@/moves-fx-13.bin",
-    "COLO_DYNAMAX_PTCL": "@/moves-ptcl-13.bin",
-    "COLO_ZMOVES_FX": "@/zfx-ordinary-4.bin",
+    "COLO_DYNAMAX_FX": "@/moves-fx-15.bin",
+    "COLO_DYNAMAX_PTCL": "@/moves-ptcl-15.bin",
+    "COLO_ZMOVES_FX": "@/zfx-ordinary-12.bin",
     "COLO_BATTLE_POLISH": "1"
   }
 }

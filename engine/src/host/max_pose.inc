@@ -10,8 +10,10 @@ static struct {
     s32 previous;
     f32 actor_height, target_height;
     f32 center[3];
+    f32 low;            /* the lowest joint that carries a part of it, then (the floor, if that was under it) */
     gptr root, nodes[512];
     int n,ready,logged;
+    f32 moved[3];       /* how far its last drawing was moved back (host/max_points.inc finds its joints by it) */
 } max_pose[DX_RUNS];
 
 static void max_pose_start(int r, const char *key)
@@ -27,6 +29,7 @@ static void max_pose_start(int r, const char *key)
     }
 }
 
+static void max_pose_anew(int r) { max_pose[r].ready=0; }     /* (it has been turned: its middle is taken again) */
 static void max_pose_trigger(gptr out, u32 section, const char *key, int frame)
 {
     gptr seq = out ? fightOutPokemon_GetSequencePtr(out) : 0;
@@ -41,6 +44,13 @@ static void max_pose_trigger(gptr out, u32 section, const char *key, int frame)
     G8D_LOG("Max pose: %s section %u at frame %d\n",key,section,frame);
 }
 
+static int mvfx_varied(gptr secs, int which, u32 nat);      /* (host/moves_fx.inc: of two attacks, the one that looks at the target) */
+static int max_pose_attack(gptr user, int physical)
+{
+    const gptr seq = user ? fightOutPokemon_GetSequencePtr(user) : 0, motions = dxh_model_of_seq(seq) ? rd32(seq + 0x9C) : 0;
+    return !motions || dmh_off("COLO_MOVES_FX_PICKS") ? physical ? 2 : 1 : mvfx_varied(motions, physical ? 0 : 1, 0);
+}
+
 static void max_pose_update(int r, gptr user, gptr target, int frame)
 {
     const XdMaxPose* cue = max_pose[r].cue;
@@ -49,7 +59,7 @@ static void max_pose_update(int r, gptr user, gptr target, int frame)
     if (frame <= prev) return;
     const int *hit = target && g8d_active(target) ? cue->giant : cue->contact;
     if (prev < cue->launch && frame >= cue->launch)
-        max_pose_trigger(user, max_pose[r].category == PHYSICAL ? 2 : 1, cue->key,frame);
+        max_pose_trigger(user, max_pose_attack(user, max_pose[r].category == PHYSICAL), cue->key,frame);
     /* Buffets in Flutterby, Quake-like follow-throughs, and the second
      * impact of One Blow can be widely spaced. Coalesce a skipped interval
      * to a single reaction on this retrace, independent of damage rolls. */
@@ -81,6 +91,17 @@ static int max_pose_tree(gptr ptr,gptr *nodes,int n,int depth)
     return n;
 }
 extern void __real_HSD_JObjDispAll(void* jobj,void* view,u32 flags,u32 mode);
+/* How far a body is off the ground: its lowest joint that carries a part of it, over where that was as the move began, and no more than its middle has risen.
+ * The middle by itself rises and sinks too with a body that rears up or crouches on its feet, and the drawing went the other way: a giant sank into the floor
+ * (Centiskorch by 11 % of its height, which cut it open for four pictures of G-Max Centiferno; Machamp 16, Orbeetle 24, a Camerupt that strikes 68) or hung over it
+ * (Meowth 14). COLO_MAX_POSE_FLOOR=0: as it was. */
+static f32 max_pose_aloft(int r,gptr model,f32 middle)
+{
+    f32 low;
+    if(dmh_off("COLO_MAX_POSE_FLOOR"))return middle;
+    if(!isfinite(max_pose[r].low) || !colo_model_lowest(model,&low))return 0.f;
+    return fmaxf(0.f,fminf(middle,low-max_pose[r].low));
+}
 static int max_pose_center(void* jobj,void* view,u32 flags,u32 mode)
 {
     for(int r=0;r<DX_RUNS;++r) {
@@ -103,15 +124,18 @@ static int max_pose_center(void* jobj,void* view,u32 flags,u32 mode)
         if(!isfinite(c[0]+c[1]+c[2]))continue;
         if(!max_pose[r].ready){
             memcpy(max_pose[r].center,c,sizeof c);
+            max_pose[r].low=colo_model_lowest(model,&max_pose[r].low) ? fmaxf(max_pose[r].low,rdf32(model+0x1c)) : NAN;
             max_pose[r].ready=1;
             return 0;
         }
         f32 length=0;
         for(int k=0;k<3;k++){
             off[k]=c[k]-max_pose[r].center[k];
+            if(k==1)off[k]=max_pose_aloft(r,model,off[k]);
             length+=off[k]*off[k];
         }
         const f32 limit=max_pose[r].actor_height*.105f;
+        memset(max_pose[r].moved,0,sizeof max_pose[r].moved);
         if(length<limit*limit || !isfinite(length))return 0;
         length=sqrtf(length);
         f32 over=length-limit;
@@ -121,6 +145,7 @@ static int max_pose_center(void* jobj,void* view,u32 flags,u32 mode)
                     max_pose[r].cue->key,(double)length,max_pose[r].previous,(double)(length*(1.f-factor)));
             max_pose[r].logged=1;
         }
+        for(int k=0;k<3;k++)max_pose[r].moved[k]=factor*off[k];
         u32 xyz[MAX_POSE_JOINTS][3];
         for(int i=0;i<n;i++)for(int k=0;k<3;k++){
             gptr p=max_pose[r].nodes[i]+0x50+16*k;

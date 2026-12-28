@@ -2,7 +2,7 @@
 
 **Preview 4** gives every Mega form its own motion as the shell breaks open. The camera follows the new form through the reveal, the cry plays, and the Pokémon settles into its battle stance. Play both stories in the [original Orre Launcher 0.7.1](https://github.com/chasem-dev/orre-launcher/releases/tag/v0.7.1). This offline preview is for **Apple silicon Macs with Metal**. Start a new game with each private card on a first install.
 
-[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.4/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files)
+[Download the campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-spectacle-preview.4/Shadow-Stones-Spectacle.zip) · [Get the full 11g builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) · [See the required game files](https://github.com/CharmiUwU/orre-spectacle/blob/11g-preview.2/docs/GAME.md#prepare-local-files)
 
 ## What you’ll encounter
 
@@ -51,9 +51,9 @@ Keep your verified full 11g Preview 2 kit. Close the game, back up both private 
 
 Back up your cards and set up both US games in Orre. Use full revision 0 GameCube ISOs. You need Git, Node.js 22 or later, npm, Python 3.12, Xcode Command Line Tools, FFmpeg and vgmstream-cli. Downloads during setup require internet access. Gameplay runs offline.
 
-The full build also needs your own **Ultra Sun, Battle Revolution (PAL), Sword, Scarlet, Legends Z-A and Legends Arceus** data. See the [input table](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#prepare-local-files) for exact folders, regions, base games and updates. Game files, executable builds, keys and music are excluded from the download.
+The full build also needs your own **Ultra Sun, Battle Revolution (PAL), Sword, Scarlet, Legends Z-A and Legends Arceus** data. See the [input table](https://github.com/CharmiUwU/orre-spectacle/blob/11g-preview.2/docs/GAME.md#prepare-local-files) for exact folders, regions, base games and updates. Game files, executable builds, keys and music are excluded from the download.
 
-Extract the full **11g Preview 2 gameplay ZIP** and follow [Prepare local files and Build](https://github.com/CharmiUwU/orre-spectacle/blob/main/docs/GAME.md#build) through the verify step. Keep the default selection of all modules. You can use the optional `theme` field in your input JSON to supply your own Battle Bond track. Stop after verification. Already have a verified full Preview 2 folder containing `Orre-11g.git` and `mods`? You can reuse it.
+Extract the full **11g Preview 2 gameplay ZIP** and follow [Prepare local files and Build](https://github.com/CharmiUwU/orre-spectacle/blob/11g-preview.2/docs/GAME.md#build) through the verify step. Keep the default selection of all modules. You can use the optional `theme` field in your input JSON to supply your own Battle Bond track. Stop after verification. Already have a verified full Preview 2 folder containing `Orre-11g.git` and `mods`? You can reuse it.
 
 ## 2. Build the two campaigns
 

@@ -1,0 +1,29 @@
+# port: the camera's search for the record of the present floor ends with the records. cameraInit makes one for each floor of the disc,
+# once at the start. The added battle stages (host/xd/stages.c) join the floors' table later, so on such a stage the search found nothing
+# and went on behind the records, a row for each added stage. A word there that was the floor's number by chance would have been taken for
+# its record, and the camera's height, distance, turn and lens written into another owner's memory. An added stage has no record, as before.
+--- a/src/game/pxdvs/app/camera/camera.cpp
++++ b/src/game/pxdvs/app/camera/camera.cpp
+@@ -246,12 +246,13 @@
+ FloorModuleInterface _floorModuleCamera;
+ CameraWork* pCamWork = &_cameraWork;
+ static FloorCamera* _pFloorCamera;
++static u32 _nFloorCamera;       /* port: how many records it has (cameraInit); the floors' table can have more */
+ 
+ #define CAMERA_EPS 0.0000001f
+ 
+ static inline FloorCamera* _cameraGetFloorCamera() {
+     u32 floor = GSfloorGetCurrent();
+-    for (u32 i = 0; i < *floordata_number; i++) {
++    for (u32 i = 0; i < _nFloorCamera; i++) {
+         if (floor == _pFloorCamera[i].floorID) {
+             return &_pFloorCamera[i];
+         }
+@@ -1390,6 +1391,7 @@
+     _cameraSetTarget(0, 100);
+     pCamWork->targetOfs = target;
+     _pFloorCamera = (FloorCamera*)GSmemAllocClr(*floordata_number * sizeof(FloorCamera));
++    _nFloorCamera = *floordata_number;
+     for (u32 i = 0; i < *floordata_number; i++) {
+         _pFloorCamera[i].state = 0;
+         _pFloorCamera[i].floorID = floordata[i].floorID;

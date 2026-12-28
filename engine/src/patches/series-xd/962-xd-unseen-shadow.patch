@@ -1,0 +1,54 @@
+# port: some of the newest models have parts that nobody sees until a motion shows them (Iron Boulder's blades of light, Dhelmise's second anchor; 56 looks
+# have such parts far outside the body): their material's alpha is 0. A shadow's picture is drawn without materials, so they were in it: a hard dark shape beside
+# the Pokemon. They are left out there as long as they are not seen (host/xd/shadow_memory.c; COLO_SHADOW_UNSEEN=1: as before).
+--- a/src/game/maximum/GSAPI/baselib/dobj.cpp
++++ b/src/game/maximum/GSAPI/baselib/dobj.cpp
+@@ -365,12 +365,20 @@
+     DObjDepth(HSD_DObjSheetRange * range, colo_arena_sheet_steps(sheet, y, near));
+     return 1;
+ }
++#endif
++
++#ifdef COLO_XD
++s32 HSD_MObjUnseen(HSD_MObj* mobj);   /* a part that nobody sees has no shadow (mobj.cpp) */
+ #endif
+ 
+ void HSD_DObjDisp(HSD_DObj* dobj, MtxPtr vmtx, MtxPtr pmtx, u32 rendermode) {
+     HSD_PObj* p;
+ #ifdef COLO_XD
+     s32 sheet = HSD_DObjSheets != 0 && DObjSheet(dobj, vmtx);
++
++    if ((rendermode & 0x4000000) != 0 && HSD_MObjUnseen(dobj->mobj)) {
++        return;
++    }
+ #endif
+ 
+     HSD_MObjSetCurrent(dobj->mobj);
+--- a/src/game/maximum/GSAPI/baselib/mobj.cpp
++++ b/src/game/maximum/GSAPI/baselib/mobj.cpp
+@@ -232,6 +232,25 @@
+     }
+ }
+ 
++#ifdef COLO_XD
++/* Port: some of the newest models carry parts that nobody sees until a motion shows them (Iron Boulder's blades of light, Dhelmise's second
++ * anchor): their material's alpha is 0. A shadow's picture (rendermode 0x4000000) is drawn without materials, and they were in it. */
++s32 colo_shadow_unseen(void);
++s32 HSD_MObjUnseen(HSD_MObj* mobj)
++{
++    u32 bits;
++
++    if (mobj == NULL || mobj->mat == NULL || mobj->mat->alpha > 0.0F) {
++        return 0;
++    }
++    bits = mobj->rendermode & RENDER_ALPHA_BITS;
++    if (bits == RENDER_ALPHA_COMPAT) {
++        bits = (mobj->rendermode & RENDER_DIFFUSE_BITS) << RENDER_ALPHA_SHIFT;
++    }
++    return bits != RENDER_ALPHA_VTX && !colo_shadow_unseen(); /* (else its corners' alpha is what counts) */
++}
++#endif
++
+ int MObjLoad(HSD_MObj* mobj, HSD_MObjDesc* desc)
+ {
+     mobj->rendermode = GC_BE32(desc->rendermode);

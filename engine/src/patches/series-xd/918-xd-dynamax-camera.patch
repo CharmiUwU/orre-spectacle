@@ -1,0 +1,155 @@
+# Battles with giants (Dynamax, Gigantamax): the camera frames the giant's real body, and a giant is never left undrawn.
+# 
+# XD's battle camera takes its distances from a Pokemon's size class and a move's recorded camera is scaled by it, so a giant 15 to
+# 200 units high and up to 230 long was a speck seen from behind the stands, a belly that fills the picture, or a foot.
+# - camera.cpp: after each frame of the game's camera, _cameraGiant asks host/gen8_dmxcam.inc for the shot that is shown (only
+# while a giant is out; else it returns at once): the same bearing, height of view, lens and movement, as near as shows the whole
+# body, inside the arena, from the side where the other Pokemon does not hide it. The shot itself goes on underneath untouched.
+# - battleCamera.cpp: colo_giant_shot says which kind of shot starts and whose it is.
+# - wazaSequenceCamera.cpp: the shot's own sizes are no longer multiplied by the giant's factor (the view is fitted instead).
+# - GSbound.cpp: a model's box with its scale has the giant's factor too, so the giant is not dropped when the box of its normal
+# size at its feet is off the picture (GSboundIsInViewFast); GSmodel.cpp: and a giant is always drawn.
+# COLO_DYNAMAX_CAMERA=0 leaves all of this out.
+diff --git a/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp b/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp
+index de52f64..8e9907f 100644
+--- a/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp
++++ b/src/game/pxdvs/GSAPI/GSbound/GSbound.cpp
+@@ -578,6 +578,7 @@ void GSboundSetAnimFrame(GSbound* b, f32 frame)
+ 
+ #ifdef COLO_XD
+ extern "C" f32 colo_scale_factor(void* model);
++extern "C" f32 colo_giant_box(void* model);
+ #endif
+ void GSboundGetMinMax(GSbound* b, Vec* min, Vec* max, bool scale, bool rot, bool trans, bool ignoreRoot)
+ {
+@@ -626,7 +627,7 @@ void GSboundGetMinMax(GSbound* b, Vec* min, Vec* max, bool scale, bool rot, bool
+ #ifdef COLO_XD
+             /* port: a battle Pokemon drawn bigger or smaller by its look's scale (host/xd/pokemonscale.c) */
+             {
+-                f32 k = colo_scale_factor(b->data);
++                f32 k = colo_scale_factor(b->data) * colo_giant_box(b->data);   /* (and a giant's: host/gen8_dmxcam.inc) */
+                 v.x *= k;
+                 v.y *= k;
+                 v.z *= k;
+diff --git a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+index 9f76ff3..d011510 100644
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -798,6 +798,8 @@ static void _modelPostUpdate(f32 dt) {
+ /* Ordinary attack cutscenes can place the rendered skeleton outside its home bounds.
+  * Only the two tracked subjects are eligible, only during a shot or displacement. */
+ extern "C" int colo_move_needs_draw(void* model);
++/* port: a giant is always drawn (host/gen8_dmxcam.inc): its wings, neck and tail reach far out of its model's box */
++extern "C" int colo_giant_drawn(void* model);
+ #endif
+ static void _modelPreUpdate(f32 dt) {
+     u32 perf;
+@@ -811,7 +813,7 @@ static void _modelPreUpdate(f32 dt) {
+             if (model->camera == 0 && (model->flags & 0x100000)) {
+                 if (GSboundIsInViewFast(&model->bound) != 0
+ #ifdef COLO_XD
+-                    || colo_move_needs_draw(model)
++                    || colo_move_needs_draw(model) || colo_giant_drawn(model)
+ #endif
+                 ) {
+                     model->flags |= 0x4000000;
+diff --git a/src/game/pxdvs/app/battleGrid/battleCamera.cpp b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+index 1bb6fb5..2453c5d 100644
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -484,6 +484,9 @@ void battleCameraStartRandom(u8 simple) {
+ }
+ 
+ extern "C" f32 colo_dynamax_giant_height(void);   /* port: host/gen8_dynamax.inc (0: no giant out) */
++/* port: host/gen8_dmxcam.inc, for the shots while a giant is out: 0 a view of the field, 1 round a Pokemon, 2 a move's,
++ * 3 a move's recorded one in its subject's space, 4 in the field's, 5 a trainer's; and the model it is about */
++extern "C" void colo_giant_shot(int kind, void* model);
+ static inline void DoPreset(GSvec* t, GSvec* a, GSvec* b, f32 time, f32 fov) {
+     f32 s = battleGridGetUnscaledDistance(true);
+     s = battleGridGetDistance(true) / s;
+@@ -618,6 +621,7 @@ static void _battleCameraStartRandom(ModelSequence* seq) {
+             }
+         }
+     }
++    colo_giant_shot(pattern < 10 || seq == 0 ? 0 : seq->hasParent != 0 ? 1 : 5, seq != 0 ? seq->model : 0);
+     switch (pattern) {
+     case 0:
+         t.z = t.y = t.x = 0.0f;
+@@ -910,6 +914,7 @@ void battleCameraStartWaza(WazaSequence* waza) {
+                 }
+                 if (waza->resource != 0 && GSresGetResource(20000, waza->resource) != 0) {
+                     u8 flags = 0;
++                    colo_giant_shot(ms->hasParent == 0 ? 5 : waza->flags & 4 ? 4 : 3, model);
+                     if (reverse) {
+                         flags = 4;
+                     }
+@@ -967,6 +972,7 @@ void battleCameraStartWaza(WazaSequence* waza) {
+                     cameraSetOffsetScale(&scale);
+                     cameraUpdate();
+                 } else {
++                    colo_giant_shot(ms->hasParent == 0 ? 5 : 2, model);
+                     if (ms->hasParent != 0) {
+                         f = waza->flags;
+                         if (f & 0x200000) {
+diff --git a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+index 2194512..2a5cfbc 100644
+--- a/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/wazaSequenceCamera.cpp
+@@ -904,6 +904,7 @@ void _wazaSequenceCameraSelectMotion(ModelSequence* modelSequence, WazaSequence*
+ extern "C" f32 colo_dynamax_camera_scale(void* model);   /* port: host/gen8_dynamax.inc (its size, or in its entrance the size it grows to) */
+ extern "C" f32 colo_scale_factor(void* model);   /* port: host/xd/pokemonscale.c */
+ extern "C" f32 colo_battle_reach(void* model);
++extern "C" int colo_giant_cameras(void);
+ void _wazaSequenceCameraCalculateParams(ModelSequence* modelSequence, int flags,
+                                         wazaSequenceCameraParams* params) {
+     Vec extent;
+@@ -1090,7 +1091,7 @@ void _wazaSequenceCameraCalculateParams(ModelSequence* modelSequence, int flags,
+             if (params->heightMin < 0.64f * reach) params->heightMin = 0.64f * reach;
+             if (params->heightMax < 1.06f * reach) params->heightMax = 1.06f * reach;
+         }
+-        if (k > 1.01f) {
++        if (k > 1.01f && !colo_giant_cameras()) {   /* (else its shot is fitted to its body as it is shown: host/gen8_dmxcam.inc) */
+             params->size *= k;
+             params->height *= k;
+             params->heightMin *= k;
+diff --git a/src/game/pxdvs/app/camera/camera.cpp b/src/game/pxdvs/app/camera/camera.cpp
+index 2179c26..bc971b8 100644
+--- a/src/game/pxdvs/app/camera/camera.cpp
++++ b/src/game/pxdvs/app/camera/camera.cpp
+@@ -365,11 +365,28 @@ static inline void _cameraSendout(_GScamera* cam, f32 fov, f32 aspect, f32 near,
+         GScameraLookAt(cam, &up, &at);
+     }
+ }
++/* port: with a giant out (Dynamax, Gigantamax) the battle's shot as it is shown is built round the giant's own body
++ * (host/gen8_dmxcam.inc). Like the send-out's lens above, only the view: the shot itself goes on underneath. */
++extern "C" f32 colo_giant_camera(GSvec* eye, GSvec* at, f32 fov, f32 aspect, int scripted);
++extern "C" u8 colo_mega_camera_scripted;
++static inline void _cameraGiant(_GScamera* cam, f32 fov, f32 aspect, f32 near, f32 far) {
++    GSvec pos, up, at;
++    GScameraGetPosition(cam, &pos);
++    GScameraGetLookAt(cam, &up, &at);
++    f32 lens = colo_giant_camera(&pos, &at, fov, aspect, colo_mega_camera_scripted);
++    if (lens > 0.0f) {
++        up.set(0.0f, 1.0f, 0.0f);
++        GScameraSetPerspective(cam, lens, aspect, near, far);
++        GScameraSetPosition(cam, &pos);
++        GScameraLookAt(cam, &up, &at);
++    }
++}
+ static inline void _cameraUpdatePerspective(_GScamera* cam) {
+     f32 fov, aspect, near, far;
+     GScameraGetPerspective(cam, &fov, &aspect, &near, &far);
+     GScameraSetPerspective(cam, pCamWork->fov, aspect, near, far);
+     _cameraSendout(cam, pCamWork->fov, aspect, near, far);
++    _cameraGiant(cam, pCamWork->fov, aspect, near, far);
+ }
+ 
+ static inline void _cameraUpdatePitch() {
+@@ -1148,6 +1165,7 @@ static void _cameraOffsetAnimeUpdate(_GScamera* cam) {
+     pCamWork->rotation.y = atan2(pos.x, pos.z);
+     _cameraUpdatePitch();
+     _cameraSendout(cam, fov, aspect, near, far);
++    _cameraGiant(cam, fov, aspect, near, far);
+ }
+ 
+ static void _cameraPadRotateUpdate(_GScamera* cam) {

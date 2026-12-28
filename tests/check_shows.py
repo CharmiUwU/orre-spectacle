@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tools.common import ROOT
 from engine.exhibitions import render
-from spectacle import MODULES, resolve
+from spectacle import MODULES, OPTIONAL, resolve
 import subprocess
 import tempfile
 from itertools import combinations
@@ -32,6 +32,10 @@ def check(kit, game, appkit=False, selection='all'):
     available=set(MODULES[1:])
     settings=record['settings']
     expected=set(resolve(selection))-{'engine'}
+    without={k for k in OPTIONAL if selection=='all' and k not in installed}
+    if without:
+        print('Built without:', ', '.join(sorted(without)), flush=True)
+        expected-=without
     require(installed == expected, 'Requested and installed selection differ')
     shows=[s for s in deck['shows'] if s['pack'] in expected]
     stages=[s for s in deck['arenas'] if s['id']<66 or 'stadiums' in expected]

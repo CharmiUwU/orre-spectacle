@@ -2,6 +2,7 @@
  * The model and particle tables are relative to this single allocation, as
  * they are in the Megas' effect player. Texture addresses must name GS RAM.
  * Audio is cached separately, so the sampled release can ring out. */
+extern void colo_gx_invalidate(gptr addr, u32 len);
 static gptr g7ash_file;
 static int g7ash_sound = -1, g7ash_revealed;
 static gptr s7ash_change;
@@ -39,6 +40,7 @@ static int g7ash_open(gptr out)
     const u8* src = G(at);
     for (u32 i = 0; i < GAME_BYTES; i++) stamp = (stamp ^ src[i]) * 16777619u;
     if (stamp != 0x4cc64d18u) goto missing;
+    colo_gx_invalidate(at, GAME_BYTES);             /* (GX may still know this memory as a copy of the screen) */
     /* The wind material has five source constants. Its K5.a occupies the
      * unused GX K1.a after conversion. The source colour keys still target
      * K5. Retarget just those keys in our validated copy, preserving K1's

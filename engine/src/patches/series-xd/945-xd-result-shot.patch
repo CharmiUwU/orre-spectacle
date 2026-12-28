@@ -1,0 +1,75 @@
+# port: the picture goes to whom a move's result is about. XD's own blow is a sequence of its target's and begins with a shot of that
+# target; the HP bar, "A critical hit!", "It's super effective!" and "was seeded!" stand over it. A move that plays one timeline of its own
+# (host/moves_fx.inc) has no such sequence, so nobody asked for the shot, and after its script the picture was the last one asked for: the
+# user's, or in a double battle the empty place where another had fainted. host/battlespeed.c asks for it; this is the request itself, the
+# game's own one for a result. COLO_RESULT_CAMERA=0: not asked for.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -350,7 +350,12 @@
+     return any;
+ }
+ 
++/* Port: the shot of whom a move's result is about, asked for while the move's script still had the camera (colo_xd_result_shot).
++ * Any other shot takes its place: they all come through here */
++static WazaSequence* colo_result_waits;
++
+ static inline void ClearCameraState(void) {
++    colo_result_waits = 0;
+     colo_battle_shot(0, 0.0f, 0);
+     battleGridResetModelVisibilityFlags();
+     cameraMoveStop();
+@@ -407,6 +412,8 @@
+ extern "C" void battleCameraStartWaza(WazaSequence* waza);
+ static WazaSequence* colo_late_shot;
+ static bool colo_late_check;
++/* Port: a shot that waited for a script has begun (host/battlespeed.c): the picture of this tick still has the eye of the one before */
++extern "C" void colo_shot_comes(void);
+ 
+ void battleCameraUpdate(void) {
+     if (colo_mega_camera_scripted) {
+@@ -420,7 +427,12 @@
+         if (late != 0 && g_mode == 2 && late == gActiveWazaSequenceCamera && wazaSequenceSysIsValidWaza(late) &&
+             late->resource == 0) {
+             battleCameraStartWaza(late);
++            colo_shot_comes();
++        } else if (colo_result_waits != 0 && wazaSequenceSysIsValidWaza(colo_result_waits)) {
++            battleCameraStartWaza(colo_result_waits);
++            colo_shot_comes();
+         }
++        colo_result_waits = 0;
+     }
+     switch (g_mode) {
+     case 2:
+@@ -460,6 +472,32 @@
+     colo_mega_seq = seq;
+     if (seq != 0) {
+         colo_mega_shot();
++    }
++}
++
++/* Port: the game's own shot for a result ("avoided the attack!": the effect 0x57 of whom it is about) without the effect
++ * (host/battlespeed.c). While a script has the camera nothing is touched: the shot begins as the script gives it back, and of
++ * several that were asked for by then the last one. already: the battle's last shot is of him, so that nobody else's waits */
++extern "C" WazaSequence* Sequence_LoadWaza(NullSequence* owner, u16 wazaID, u8 kind, u8 variation);
++void colo_xd_result_shot(NullSequence* seq, int already) {
++    WazaSequence* shot;
++    if (already) {
++        colo_result_waits = 0;
++        return;
++    }
++    if (colo_mega_camera_scripted && colo_result_waits != 0 && wazaSequenceSysIsValidWaza(colo_result_waits) &&
++        colo_result_waits->target == seq) {
++        return;
++    }
++    shot = Sequence_LoadWaza(seq, 0x57, 4, 0);
++    if (shot == 0) {
++        return;
++    }
++    if (colo_mega_camera_scripted) {
++        colo_late_shot = 0;
++        colo_result_waits = shot;
++    } else {
++        battleCameraStartWaza(shot);
+     }
+ }
+ 

@@ -1,0 +1,20 @@
+[
+ {"about": "Minior's core, asleep in Scarlet: eyes and mouth are drawn in and not seen. Its blink moves none of these bones.",
+  "looks": ["SPEC-844-0", "FORM-844-7", "FORM-844-8", "FORM-844-9", "FORM-844-10", "FORM-844-11", "FORM-844-12", "FORM-844-13"],
+  "asleep": ["scarlet", "pm0824_12_00", "20281_sleep01_loop"],
+  "bones": ["root_eyeball", "left_eyeball", "right_eyeball", "jaw", "upper_jaw", "lower_jaw"],
+  "parts": [[0, 0, 0], [0, 1, 0]]},
+ {"about": "The female Eevee and Milotic: where their own wait shuts them", "looks": ["FORM-133-32768", "FORM-329-32768"], "own": true},
+ {"about": "Mega Heatran: the lids as its own faint has them", "looks": ["FORM-511-1"], "motion": 5, "frame": 52},
+ {"about": "Orbeetle: the dark copy of its eyes that its own faint fades in", "looks": ["SPEC-906-0"], "parts": [[4, 1, 1]]},
+ {"about": "Xurkitree has no eyes: the dark copy of the light in its head", "looks": ["SPEC-866-0"], "parts": [[3, 1, 1]]},
+ {"about": "Spiritomb: its shut eye in place of the open one", "looks": ["SPEC-468-0"], "parts": [[0, 1, 0], [0, 2, 1]]},
+ {"about": "Mega Falinks: the lines that its own attacks show for eyes: joint, part, how far the picture is moved sideways and up",
+  "looks": ["FORM-950-1"],
+  "pictures": [[4, 0, -0.469, -0.125], [4, 1, 0, -0.125], [27, 0, 0, -0.328], [43, 0, 0, -0.328], [56, 0, 0, -0.5],
+               [79, 1, 0, -0.438], [87, 1, 0, -0.438]]},
+ {"about": "Guzzlord, in Sword's own blink: a row of states, ten frames each (open, half shut, shut)", "looks": ["SPEC-869-0"],
+  "sword": "pm0876_00", "frame": 22},
+ {"about": "Anorith, the same", "looks": ["LOOK-390-0"], "sword": "pm0347_00", "frame": 24},
+ {"about": "Wishiwashi's school, the same", "looks": ["FORM-816-1"], "sword": "pm0820_12", "frame": 24}
+]

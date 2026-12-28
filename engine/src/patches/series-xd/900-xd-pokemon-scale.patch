@@ -1,4 +1,4 @@
-# port: a battle Pokemon's look drawn at its scale from one table (data/runs/sizes, host/xd/pokemonscale.c, COLO_POKEMON_SCALE):
+# port: a battle Pokemon's look drawn at its scale from one table (host/xd/pokemonscale.c, COLO_POKEMON_SCALE):
 # its joint's scale (modelUpdateTransform), the size its moves are filmed and drawn at (ModelSequence::GetModelScale),
 # the battle's idle camera (box, distances and their limits), GSboundGetMinMax with the model's scale (view, a move's
 # camera centre); the battle loaders name each battle model's model id, GSmodelFree forgets it. Unset: as before.

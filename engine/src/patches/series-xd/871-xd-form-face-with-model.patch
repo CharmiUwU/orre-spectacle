@@ -1,5 +1,5 @@
 # A battle form's change (the game's Castform change script, fightSeqFightEffect's effect 0) tells the port when the new
-# model is on the field, so the HP box face changes with it, not before the script (forms job 2: Eiscue's, Cramorant's
+# model is on the field, so the HP box face changes with it, not before the script (Eiscue's, Cramorant's
 # faces changed a second or more before their models).
 diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
 index 497335d..788acd4 100644

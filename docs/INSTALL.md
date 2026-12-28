@@ -10,9 +10,16 @@ You need an **Apple silicon Mac, the original Orre Launcher and your own games**
 | Add fixed appearances to the normal Pokédex | [Pokédex packs](#pokédex-packs) |
 | Organize an existing set of 4× PNGs | [Texture packs](#texture-packs) |
 
-> **Upgrading from Preview 1**
->
-> If you saw `Invalid stadium converter revision` or `Venues failed checks`, extract the new [Preview 2 gameplay ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) into a fresh folder. The separate 03 stadium installer is also fixed. Keep your private game paths and reuse the same work directory. Choose a new output name and use its actual path in Orre. If you only installed Pokédex or texture kits, those files are unchanged.
+## Coming from 11g
+
+11n is a new edition next to 11g. Nothing of the old one is changed or needed.
+
+1. Extract the new ZIP into a fresh folder and keep your private list of game paths. No new games are needed. Only the [trainers of Pokémon Masters EX](#trainers-of-pokémon-masters-ex) need something new, and they are optional.
+2. Choose a new output name. You may point `--work` at the old cache folder: downloaded tools are used again, the conversions are made anew.
+3. Enter the new local path and the branch `spectacle-11n` in Orre, then choose **Update game**.
+4. 11n keeps its card in `~/.orre-spectacle-11n`. To go on with an 11g campaign, close the game and copy the contents of `~/.orre-spectacle-11g` there **before** the first start. Keep the old folder as your backup.
+
+The [Shadow Stones campaigns](../story-engine/README.md) are built with the full 11g Preview 2 kit. Keep that kit for them.
 
 ## Gameplay
 
@@ -31,9 +38,9 @@ Download [the official Mac ZIP](https://github.com/chasem-dev/orre-launcher/rele
 
 ### 2. Get one gameplay installer
 
-Choose the [complete gameplay ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/Orre-11g-game-source-preview.zip) or an [individual feature](../README.md#gameplay). The named ZIPs include `selection.txt`. GitHub’s automatic source archives require an explicit `--packs` choice.
+Choose the [complete gameplay ZIP](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-game-source-preview.zip) or an [individual feature](../README.md#gameplay). The named ZIPs include `selection.txt`. GitHub’s automatic source archives require an explicit `--packs` choice.
 
-Save the ZIP and [SHA256SUMS](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/SHA256SUMS) together. Compare the result of `shasum -a 256 filename.zip` with its line in the manifest, substituting your filename. Stop if they differ.
+Save the ZIP and [SHA256SUMS](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/SHA256SUMS) together. Compare the result of `shasum -a 256 filename.zip` with its line in the manifest, substituting your filename. Stop if they differ.
 
 Extract the ZIP into a folder with plenty of room for the cache, built game and compiler. Use a short path. Keep the generated folder’s full path below 240 UTF-8 bytes, without semicolons. Keep this separate from Orre and your ROMs. Open Terminal in the **extracted folder containing `spectacle.py`**. To get there, type `cd` followed by a space, drag the folder into Terminal and press Return.
 
@@ -75,15 +82,42 @@ The engine and roster are shared, so each gameplay preset needs the base set bel
 | `sword-base` and `sword` | Base and updated Sword RomFS. Pick the folder **containing** `bin/`. |
 | `scarlet-base` and `scarlet` | Base and updated Scarlet RomFS. Each contains `arc/`. |
 | `za-base` and `za` | Base and updated Legends Z-A RomFS. Each contains `arc/`. |
-| `arceus` | Legends Arceus RomFS containing `bin/` for cries |
+| `arceus` | Legends Arceus RomFS containing `bin/` |
 | `pbr-stages` | Full gameplay or 03. Directory with all eleven PAL stage archives, `bf_00.fsys` through `bf_10.fsys` |
 | `theme` | Optional for full gameplay or 08. Local audio to play from transformation until switch, faint or battle end |
+| `masters` | Optional for full gameplay, needed for 10. Folder with [your trainer models](#trainers-of-pokémon-masters-ex) |
+| `trainers` | Optional. Your own list of trainers to convert |
 
 The two ISO files must each be 1,459,978,240 bytes. For Scarlet and Z-A check for `arc/data.trpfs` and `arc/data.trpfd`. For base Sword check for `bin/archive/pokemon/`. The `hd` key is only used by the texture kits.
 
+#### Trainers of Pokémon Masters EX
+
+Skip this part if you have no such models. The full edition then keeps Michael and Wes.
+
+The converter reads the game's trainers as **PMX models**. We do not provide them. Put one folder for each trainer into a common folder. Each holds the `.pmx` file and its pictures. Keep the names of the folders: `00 Red (FRLG)` is the trainer `00_red_frlg`. [ids.json](../builders/masters-source/ids.json) has the folder name for each trainer. Enter the common folder as `masters` in `my-games.json`.
+
+Without a list of your own you get twenty pairs, among them Blue and Red, Cynthia and Lance, Ash and Leon. They are in [trainers.txt](../builders/masters-source/trainers.txt). For other trainers copy that file next to `my-games.json`, change the names and enter your copy as `trainers`:
+
+```text
+# two random trainers of this list in every battle
+random
+21_80_blue_frlg, 00_red_frlg
+91_cynthia, 111_lance
+```
+
+With the line `random` any two trainers of the list can meet. Take it away and the pairs come in their order, one line for each battle.
+
+The first name of a pair is on BLUE's side, the second on RED's. The game's own texts keep these two names.
+
+![The card before the battle: Red with Pikachu on BLUE's side, Blue with Eevee on RED's](screenshots/Trainers-Card.jpg)
+
+A side left empty keeps Michael or Wes. [trainers-all.txt](../builders/masters-source/trainers-all.txt) has the names of all 1,009 trainers we converted. Each one takes about ten seconds of processor time and 6 MB. Everybody you want to see has to be in the list when you build.
+
+After the build your pairs are in `Spectacle/Trainers.txt`. You may change this file at any time, with trainers that are already converted. The game reads it again before each exhibition. Leave the file in its folder even if you want no trainers. An empty one brings back Michael and Wes, but without the file the game does not start.
+
 ### 4. Build and verify
 
-Run these from the same extracted folder. The first run downloads additional source tools. Our clean build took 2 hours 13 minutes on a busy M4 Max. It produced a 4.4 GiB Spectacle folder and an 8.3 GiB cache. Allow extra space for Orre, the compiler, temporary files and your own games. Your figures will vary. Full stadium conversion is memory intensive, particularly the Lumiose City venues. The game and stock installations each build their own caches. Leave Terminal open while they run.
+Run these from the same extracted folder. The first run downloads additional source tools. Our clean build took about five hours on an M4 Max that was very busy with other work. An earlier test, without the trainers and the newest attack motions, took two hours with eight conversions at once and more of the Mac free. The finished Spectacle folder has 8 GB and the cache 34 GB. Allow extra space for Orre, the compiler and your own games. Your figures will vary. The builder works on several conversions at once and leaves four processor cores free. Add `--jobs 2` to `build` on a Mac with little memory. Control-C stops a build. Run the same command again with the same `--work` folder to go on from there. Full stadium conversion is memory intensive, particularly the Lumiose City venues. The game and stock installations each build their own caches. Leave Terminal open while they run.
 
 ```sh
 ../orre-python/bin/python -I -B spectacle.py build --inputs ../my-games.json --work ../orre-cache --out ../Spectacle
@@ -95,7 +129,7 @@ To combine selections, add `--packs 03,04` to **both** `plan` and `build` for st
 Verify the generated directory before browsing it in Finder. The verifier checks for extra files as well as missing ones. After `Verified`, open `../Spectacle/Catalog/index.html` to check your shows and arenas. Print your full repository path with this command.
 
 ```sh
-(cd ../Spectacle/Orre-11g.git && pwd -P)
+(cd ../Spectacle/Orre-11n.git && pwd -P)
 ```
 
 ### 5. Point Orre at the local game
@@ -104,24 +138,24 @@ Select **XD → Settings → Manage game → Game source**. An easy shortcut is 
 
 | Field | Value |
 |---|---|
-| Game repository | Paste the full local path printed above. It ends with `Spectacle/Orre-11g.git`. |
-| Branch, tag or commit on the Game row | `spectacle-11g` |
+| Game repository | Paste the full local path printed above. It ends with `Spectacle/Orre-11n.git`. |
+| Branch, tag or commit on the Game row | `spectacle-11n` |
 | Decomp repository | Leave empty |
 | Branch, tag or commit on the Decomp row | Leave empty |
 
-![Original Orre Launcher with an example Game repository path, spectacle-11g and blank Decomp inputs](screenshots/Orre-Game-source.jpg)
+![Original Orre Launcher with an example Game repository path, a branch name and blank Decomp inputs](screenshots/Orre-Game-source.jpg)
 
-The example path in this screenshot is illustrative. The gray Decomp URL and `master` are placeholders. The public GitHub URL points to the installer code. Orre needs the local path you just printed.
+The picture shows the edition before this one. Type `spectacle-11n` and the path that ends with `Orre-11n.git`. The path in it is an example. The gray Decomp URL and `master` are placeholders. The public GitHub URL points to the installer code. Orre needs the local path you just printed.
 
 Click **Use this source**. Wait for **Update ready** and a **Building from custom** message. Search settings for **Update game**, click that button and wait for **Ready to play**. The version at the top should now say **Game custom** followed by a short revision. Your revision may differ from ours.
 
-![Play page showing Game custom, the spectacle-11g source and Ready to play after the rebuild](screenshots/Orre-Custom.jpg)
+![Play page showing Game custom and Ready to play after the rebuild](screenshots/Orre-Custom.jpg)
 
 Keep the **entire Spectacle folder** in place. The repository reads its generated data from neighboring folders. The cache is separate and can be removed after the build exits if you need the space.
 
 ### 6. Play
 
-Press **Play**. Give XD time to load the expanded roster and cries. In the **Spectacle 11g** dialog, choose **Opening battle** and **Venue**. The complete edition shows 59 exhibitions and 97 stadiums. Try **Malicious Moonsault + Guardian of Alola** at **66 · Battle Royal Dome**.
+Press **Play**. Give XD time to load the expanded roster and cries. In the **Spectacle 11n** dialog, choose **Opening battle** and **Venue**. The complete edition shows 59 exhibitions and 97 stadiums. Try **Malicious Moonsault + Guardian of Alola** at **66 · Battle Royal Dome**.
 
 - **Watch battle** plays the selected show and continues through the list. Exhibitions never save.
 - **Play XD** starts the campaign with a separate card.
@@ -131,7 +165,7 @@ Press **Play**. Give XD time to load the expanded roster and cries. In the **Spe
 
 ![Exhibition picker with battle and arena selectors](screenshots/Picker.png)
 
-Spectacle uses a private card under `~/.orre-spectacle-11g`. Keep it backed up. The original launcher's save editor, trades and online features use the regular game. Return to the stock source for those features.
+Spectacle uses a private card under `~/.orre-spectacle-11n`. Keep it backed up. The original launcher's save editor, trades and online features use the regular game. Return to the stock source for those features.
 
 ## Pokédex packs
 
@@ -173,7 +207,7 @@ In our three-set test Orre indexed **22,429** replacements from 22,580 PNGs. The
 
 This works for both types of stock kit and skips the file dialogs. Use a named release ZIP. Open Terminal in the extracted folder containing `stock.py`. Paths in the JSON file are relative to that file or absolute. Keep the file outside the installer folder.
 
-1. Check the ZIP against [SHA256SUMS](https://github.com/CharmiUwU/orre-spectacle/releases/download/11g-preview.2/SHA256SUMS). Check the extracted files and list the inputs.
+1. Check the ZIP against [SHA256SUMS](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/SHA256SUMS). Check the extracted files and list the inputs.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -212,10 +246,12 @@ After **Verified**, copy the folders to Orre following [Pokédex packs](#pokéde
 |---|---|
 | A tool or module is missing | Run the gameplay commands with `../orre-python/bin/python`. Check `command -v git node npm ffmpeg vgmstream-cli`. |
 | The builder reports a missing input | Compare `plan` with the keys in `my-games.json` and check the [directory layout](#input-checklist). |
-| A build stopped midway | Keep `orre-cache` and retry with a new `--out` path. Use a fresh cache after a checksum failure. |
+| A build stopped midway | Keep `orre-cache` and start the same command again. Finished conversions are used again. Use a fresh cache after a checksum failure. |
+| The Mac becomes slow or runs out of memory | Add `--jobs 2` to `build`. |
 | Orre rejects the source | Use the full local repository path, the exact branch and blank Decomp fields. Keep the install path short and avoid semicolons. |
 | File dialogs do not open | Use the [Terminal instructions](#build-a-stock-kit-in-terminal) from a named ZIP. |
 | The picker is missing | Select XD, check which source Orre is using and wait for the rebuild to complete. A stock Pokédex folder alone keeps normal battle behavior. |
+| The trainers are still Michael and Wes | Check that `my-games.json` names the folder as `masters` and that both names of a line in `Spectacle/Trainers.txt` have a folder in `Spectacle/mods/trainers/masters`. |
 | A stock pack is absent | Set up Colosseum, check the folder depth and click **Reload**. For Ash, the path inside the packs folder ends in `orre-ash/658-ash-greninja/pokemon.json`. |
 | Compiled size warning | Remove overlapping copies and load fewer Pokémon packs. |
 

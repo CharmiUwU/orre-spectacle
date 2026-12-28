@@ -1,0 +1,41 @@
+# port: a battle's shadows are laid on the arena's floor alone where the arena's shadow-taking model has a second surface far
+# under a see-through floor (the rooms of the Elite Four and the Champion, rows 70 to 74). The game lays a shadow on every mesh
+# of that model, near or far: each body's shadow lay a second time on the bowl under the floor and showed through it, far from
+# the body (host/xd_zcam.inc colo_arena_under_floor; COLO_ARENA_SHADOW=0: on both, as before).
+--- a/src/game/pxdvs/GSAPI/GSmodel/shadow.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/shadow.cpp
+@@ -205,6 +205,11 @@
+     void* class_info;
+     HSD_DObj* next;
+     HSD_MObj* mobj;
++#ifdef COLO_XD
++    void* pobj;   /* port: (the rest of it, as in parse.cpp, for the flags) */
++    void* aobj;
++    u32 flags;
++#endif
+ };
+ 
+ #ifdef __MWERKS__
+@@ -1214,6 +1219,10 @@
+     return (jobj->flags & 0x4020) == 0;
+ }
+ 
++#ifdef COLO_XD
++/* port: 1 for a mesh of a battle's arena that lies far under its see-through floor: no shadow is laid on it (host/xd_zcam.inc) */
++extern "C" int colo_arena_under_floor(u32 flags);
++#endif
+ static void _modelShadowSetShadowFlag(HSD_JObj* jobj, void** data, int unused)
+ {
+     s32 valid;
+@@ -1226,6 +1235,11 @@
+     }
+     for (dobj = jobj->dobj; dobj != 0; dobj = dobj->next) {
+         if (dobj->mobj != 0) {
++#ifdef COLO_XD
++            if (enable && colo_arena_under_floor(dobj->flags)) {
++                continue;
++            }
++#endif
+             if (enable) {
+                 dobj->mobj->flags |= 0x4000000;
+             } else {

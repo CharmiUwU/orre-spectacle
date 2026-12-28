@@ -1,0 +1,10 @@
+{
+ "moves": {"166": "status", "294": "status", "354": "special"},
+ "self": [294],
+ "shots": {
+  "166": [
+   [60, 61, {"Target": "DEF", "Node": "eff_front01", "RatioX": 0.55, "RatioY": 0.5, "Length": 4.0, "RotateX": -5.0, "RotateY": 45.0}],
+   [190, 191, {"Target": "ATK", "Node": "eff_front01", "RatioX": 0.58, "RatioY": 0.74, "Length": 5.0, "RotateY": 45.0}]
+  ]
+ }
+}

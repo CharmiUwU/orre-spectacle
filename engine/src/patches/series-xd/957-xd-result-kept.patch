@@ -1,0 +1,34 @@
+# port: with four on the field the camera is given back a tick after a move's timeline is over (host/move_doubles.inc, mvd_closes: XD queues a picture's
+# models a tick before it). By then the last action of a turn has freed every loaded sequence, the shot of whom the result is about with them: after a hit
+# without a text (Rapid Spin, Gyro Ball) the picture went to the user for a sixth of a second, under the bar of the one it struck. The shot that waits is kept.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -425,6 +425,9 @@
+ static bool colo_late_check;
+ /* Port: a shot that waited for a script has begun (host/battlespeed.c): the picture of this tick still has the eye of the one before */
+ extern "C" void colo_shot_comes(void);
++
++/* Port: this one waits for the end of the script that has the camera: it is not freed with the others (wazaSequenceSysFreeAllWaza) */
++s32 colo_xd_shot_waits(WazaSequence* seq) { return seq != 0 && seq == colo_result_waits; }
+ 
+ void battleCameraUpdate(void) {
+     if (colo_mega_camera_scripted) {
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
+@@ -1180,6 +1180,7 @@
+ }
+ 
+ s32 colo_xd_aura_is(WazaSequence* seq);
++s32 colo_xd_shot_waits(WazaSequence* seq);   /* (battleCamera.cpp) */
+ void wazaSequenceSysFreeAllWaza() {
+     NullSequence* seq;
+     for (seq = g_Sequences; seq != 0; seq = seq->m_next) {
+@@ -1187,7 +1188,7 @@
+         WazaSequence* waza = seq->m_list;
+         while (waza != 0) {
+             WazaSequence* next = waza->m_next;
+-            if (!colo_xd_aura_is(waza)) {
++            if (!colo_xd_aura_is(waza) && !colo_xd_shot_waits(waza)) {
+                 delete waza;
+             }
+             waza = next;

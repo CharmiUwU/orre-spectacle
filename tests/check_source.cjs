@@ -10,13 +10,13 @@ const game = src('game-version');
 const port = src('port');
 const resolver = src('game-source');
 const release = src('xd-release.json');
-const repository = path.join(battle, 'Orre-11g.git');
+const repository = path.join(battle, 'Orre-11n.git');
 const capture = async (cmd, args, cwd, env) =>
   cp.execFileSync(cmd, args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const run = async (cmd, args, opts) => capture(cmd, args, opts.cwd, opts.env);
 
 async function check() {
-  const override = resolver.normalizeOverride({port: {repository, ref: 'spectacle-11g'}}, release);
+  const override = resolver.normalizeOverride({port: {repository, ref: 'spectacle-11n'}}, release);
   const source = await resolver.resolve(override, {capture, release});
   assert.equal(source.game, 'xd');
   assert.equal(source.repository, repository);

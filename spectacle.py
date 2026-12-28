@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,28 +13,69 @@ import tempfile
 if sys.version_info < (3, 11):
     sys.exit('Use Python 3.11 or later.')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tools.common import ROOT, PINS, copy_dir, files, git, require, seal, sha, source, verify, write_json
+from tools import stages
+from tools.common import CONVERTERS, ROOT, PINS, clone, copy_dir, files, input_digest, require, seal, sha, source, stop_with_us, verify, write_json
 
-MODULES = ('engine','roster','effects','stadiums','z','max','ordinary','mega','bond','items')
+VERSION = '11n'
+
+MODULES = ('engine','roster','effects','stadiums','z','max','ordinary','mega','bond','items','trainers')
 HD = ('hd-xd','hd-pbr','hd-usum')
 STOCK = ('stock-ash','stock-special','stock-regional','stock-mega')
 LATER = ('stock-max','stock-later','stock-variants','stock-za')
-HEADER_INPUTS = ('sword-data','rooms','motion','max-forms')
+HEADER_STAGES = ('move-tables','move-programs','newest-rush')
+# The trainers of Pokemon Masters EX need the player's own models. Without them the complete edition keeps Michael and Wes.
+OPTIONAL = {'trainers': 'masters'}
+# Packs made by the private stages: {pack: {file or folder in the pack: (stage, its file or folder), or a list of them that come together}}
+MADE = {
+    'roster': {
+        'pokemon-newest-3.bin': ('newest-rush','pokemon-newest.bin'),
+        'pokemon-newest-forms-3.bin': ('newest-rush','pokemon-newest-forms.bin'),
+        'pokemon-scale-11.txt': ('newest-roster','pokemon-scale.txt'),
+        'names-2.tsv': ('newest-roster','names.tsv'),
+        'portraits-newest-3.bin': ('newest-faces','portraits.bin'),
+        'result-faces-1.bin': ('newest-faces','result-faces.bin'),
+        'sleep-eyes-4.bin': ('newest-small','sleep-eyes.bin'),
+        'substitute-1.pkx': ('newest-small','substitute.pkx'),
+    },
+    'effects': {
+        'moves-fx-15.bin': ('attack-join','moves-fx.bin'),
+        'moves-ptcl-15.bin': ('attack-join','moves-ptcl.bin'),
+        'zfx-ordinary-12.bin': ('attack-join','zfx-ordinary.bin'),
+    },
+    'ordinary': {'moves-table-15.bin': ('attack-join','moves-table.bin')},
+    'z': {'z-body-6.bin': ('z-newest','z-body.bin'), 'trainer-z5.bin': ('z-newest','trainer-z.bin')},
+    'mega': {'mega-evolution-5.bin': ('z-newest','mega-evolution.bin')},
+    'max': {'max-assets': ('11g-max','max-assets'), 'wideuse-2.bin': ('11g-max','wideuse-2.bin'),
+            'dmax-cloud-1.bin': ('newest-small','dynamax-cloud.bin')},
+    'trainers': {'masters': [('masters-models','trainers'),('masters-faces','trainers')], 'masters/hands.bin': ('masters-models','hands.bin'),
+                 'masters/mouths.bin': ('masters-tracks','mouths.bin')},
+}
+
+
+def parts(pack):
+    """[(file or folder in the pack, stage, its file or folder)]"""
+    return [(name,*row) for name,rows in MADE.get(pack,{}).items() for row in (rows if isinstance(rows,list) else [rows])]
+
+
 EXTRAS = HD + STOCK + LATER + ('headers',) + ('move-audio','theme','pbr-models','usum-models','z-body','sword-data','rooms','z-effects','gmax-models','max-forms','motion','switch-models','later-tables','za-models','previews','roster-tables','voices','battle-forms')
 INPUTS = {
-    **{key:('usum','colo') for key in STOCK}, 'headers': ('xd','colo','sword','scarlet'),
-    'stock-max':('colo','sword'),
-    **{k:('colo','sword-base','scarlet-base','scarlet') for k in LATER[1:3]},
-    'stock-za':('colo','za-base','za'),
-    'battle-forms':('scarlet-base','scarlet'),'voices':('arceus','scarlet-base','scarlet','sword-base'),'roster-tables':('colo',),'previews':('xd',),'za-models':('za',),'later-tables':(), 'switch-models':('sword-base','scarlet-base','scarlet','za-base'), 'pbr-models':('pbr',), 'usum-models':('usum',), 'engine': ('xd','sword'),
-    'roster': ('colo','usum','pbr','sword-base','scarlet-base','scarlet','arceus','za-base','za'),
-    'move-audio': ('usum','sword','scarlet','za'),
-    'effects': ('usum',), 'stadiums': ('xd','usum','pbr-stages','sword','scarlet','za-base'),
-    'motion': ('sword','scarlet'), 'max-forms': ('sword','colo'), 'gmax-models': ('sword',), 'z-effects': ('usum',), 'rooms': ('xd',), 'sword-data': ('sword',), 'z-body': ('xd','usum','pbr'), 'z': ('xd','usum','pbr'), 'max': ('sword','colo','xd'), 'ordinary': ('usum','sword','scarlet','za'), 'mega': ('usum',),
-    'bond': ('usum',), 'items': ('usum',), 'theme': ('theme',), **{key:('hd',) for key in HD},
+    'engine': tuple(sorted({'xd',*stages.games(HEADER_STAGES)})),
+    **{pack:tuple(stages.games([stage for _,stage,_ in parts(pack)])) for pack in MADE},
+    'stadiums': ('xd','usum','pbr-stages','sword','scarlet','za-base'),
+    'bond': ('usum',), 'items': ('usum',), 'theme': ('theme',),
+    **{key:('hd',) for key in HD}, **{key:('usum','colo') for key in STOCK},
+    'stock-max': ('colo','sword'), 'stock-za': ('colo','za-base','za'),
+    **{key:('colo','sword-base','scarlet-base','scarlet') for key in LATER[1:3]},
+    # parts that other recipes use
+    'previews': ('xd',), 'rooms': ('xd',), 'later-tables': (), 'roster-tables': ('colo',),
+    'pbr-models': ('pbr',), 'usum-models': ('usum',), 'za-models': ('za',), 'gmax-models': ('sword',),
+    'switch-models': ('sword-base','scarlet-base','scarlet','za-base'), 'battle-forms': ('scarlet-base','scarlet'),
+    'voices': ('arceus','scarlet-base','scarlet','sword-base'), 'sword-data': ('sword',), 'motion': ('sword','scarlet'),
+    'max-forms': ('sword','colo'), 'move-audio': ('usum','sword','scarlet','za'), 'z-effects': ('usum',), 'z-body': ('xd','usum','pbr'),
 }
+INPUTS['headers'] = INPUTS['engine']
 DEPS = {'engine': ('roster',),'effects':('roster',),'stadiums':('roster',),'z':('effects',),
-        'max':('effects',),'ordinary':('effects',),'mega':('roster',),'bond':('roster',)}
+        'max':('effects',),'ordinary':('effects',),'mega':('roster',),'bond':('roster',),'trainers':('roster',)}
 
 
 def resolve(spec, data_only=False):
@@ -67,10 +107,19 @@ def resolve(spec, data_only=False):
     return [key for key in MODULES+EXTRAS if key in wanted]
 
 
+def without_optional(packs, spec, paths):
+    """The complete edition leaves out what needs an input the player does not have. A pack asked for by its name stays."""
+    named={MODULES[int(k)] if k.isdigit() and int(k)<len(MODULES) else k for k in (x.strip().lower() for x in spec.split(','))}
+    out=[k for k in packs if k in OPTIONAL and OPTIONAL[k] not in paths and k not in named]
+    if 'trainers' in out:
+        print('Trainers of Pokémon Masters EX: only with a folder of their models as the input "masters". Michael and Wes stay.',flush=True)
+    return [k for k in packs if k not in out]
+
+
 def read_config(path):
     raw=json.loads(path.read_text())
     require(isinstance(raw,dict), 'Inputs must be a JSON object of local paths.')
-    allowed=set(PINS)|{n for req in INPUTS.values() for n in req}|{'theme'}
+    allowed=set(PINS)|{n for req in INPUTS.values() for n in req}|{'theme','trainers'}
     require(set(raw)<=allowed, f'Unknown input names: {sorted(set(raw)-allowed)}')
     values={}
     for key,v in raw.items():
@@ -117,18 +166,17 @@ def check_input(key, path):
                 'pbr needs the extracted PAL Battle Revolution files directory')
     elif key=='theme':
         require(path.is_file(),'theme must be a local audio file')
+    elif key=='trainers':
+        require(path.is_file(),'trainers must be a text file with a pair of trainers on each line')
+    elif key=='masters':
+        require(path.is_dir() and any(p.suffix.lower()=='.pmx' for p in path.glob('*/*')),
+                'masters needs the folder that holds one folder with a .pmx file for each trainer')
     elif key=='hd' or key in PINS:
         require(path.is_dir(), f'{key} must be a directory')
 
 
-def full_effects(packs):
-    return 'effects' in packs and set(packs).intersection({'z','max','ordinary'})!={'z'}
-
-
 def required_inputs(packs):
-    inputs=set().union(*(INPUTS[k] for k in packs))
-    if full_effects(packs):inputs.update(('sword','scarlet','scarlet-base','za'))
-    return sorted(inputs)
+    return sorted(set().union(*(INPUTS[k] for k in packs)))
 
 
 def plan(packs):
@@ -141,10 +189,6 @@ def plan(packs):
 def settings(key, folder):
     metadata=json.loads((ROOT/'modules'/f'{key}.json').read_text())
     metadata['requires']=list(DEPS.get(key,()))
-    if key=='effects' and (folder/'z-audio.bin').is_file():
-        metadata['name']='Z effects, cameras and sound'
-        metadata['settings'].pop('COLO_DYNAMAX_PTCL')
-        metadata['settings']['COLO_DYNAMAX_FX']='@/z-audio.bin'
     if key=='bond' and not (folder/'ash-theme.bin').exists():
         metadata['settings'].pop('XD_ASH_THEME',None)
     if key=='stadiums':
@@ -157,41 +201,19 @@ def settings(key, folder):
     write_json(folder/'pack.json',metadata)
 
 
-def input_digest(path):
-    """Hash the filenames and contents of a supplied game, once per invocation."""
-    if path.is_file():return sha(path)
-    if not path.is_dir():raise ValueError('Expected a game folder')
-    import concurrent.futures
-    entries=[]
-    for child in sorted(path.rglob('*')):
-        if child.is_symlink():return None
-        if child.is_file():entries.append(child)
-    digest=hashlib.sha256()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        for pos in range(0,len(entries),256):
-            chunk=entries[pos:pos+256]
-            for file,hexsum in zip(chunk,pool.map(sha,chunk)):
-                digest.update(file.relative_to(path).as_posix().encode()+b'\0'+bytes.fromhex(hexsum))
-    return digest.hexdigest()
-
-
-def cache_key(key, paths, packs=(), digests=None):
+def cache_key(key, paths, digests=None):
     roots=[ROOT/'builders'/key, ROOT/'tools', ROOT/'modules']
     if key in ('rooms','stadiums'):return None
-    full=key=='effects' and full_effects(packs)
-    reusable=full or key in ('roster','max-forms','max','motion','ordinary','sword-data')
+    reusable=key in ('max-forms','motion','sword-data')
     if reusable:
         # Include transitive helpers. The same module works in different feature ZIPs.
         roots=[ROOT/'builders', ROOT/'tools',ROOT/'modules']
-    elif key=='effects':
-        roots.extend(ROOT/'builders'/name for name in ('usum','z-effects','z-body','z'))
     if key=='roster-tables':roots.append(ROOT/'builders/later-tables')
-    if key in ('bond','mega','z','z-body','z-effects'): roots += [ROOT/'builders/usum',ROOT/'builders/theme']
+    if key in ('bond','z-body','z-effects'): roots += [ROOT/'builders/usum',ROOT/'builders/theme']
     source_ids={p.relative_to(ROOT).as_posix():sha(p) for root in roots for k,p in files(root)
                 if '__pycache__' not in k}
     source_ids['spectacle.py']=sha(Path(__file__))
     required=set(INPUTS[key])
-    if full:required.update(required_inputs(['effects']))
     if key=='bond' and 'theme' in paths:required.add('theme')
     inputs={}
     if digests is None:digests={}
@@ -206,12 +228,27 @@ def cache_key(key, paths, packs=(), digests=None):
     return hashlib.sha256(json.dumps([key,source_ids,inputs,PINS],sort_keys=True).encode()).hexdigest()
 
 
-def build_data(key, ctx, paths, digests=None):
+def collect(key, target, made):
+    """Put a pack together from finished stages."""
+    for name,stage,rel in parts(key):
+        src=made.path(stage)/rel
+        require(src.exists(),f'{stage} did not produce {rel}')
+        if src.is_dir():
+            for inner,file in files(src):clone(file,target/name/inner)
+        else:clone(src,target/name)
+
+
+def build_data(key, ctx, paths, digests=None, made=None):
     target=Path(ctx['mods'])/key
+    if key in MADE and made is not None:
+        collect(key,target,made)
+        settings(key,target)
+        seal(target)
+        return
     work=Path(ctx['work'])
     script=ROOT/'builders'/key/'build.py'
     require(script.is_file(), f'No verified ROM recipe yet for {key}. Nothing was installed.')
-    token=cache_key(key,paths,ctx.get('packs',()),digests)
+    token=cache_key(key,paths,digests)
     cache=work/'cache'/key/str(token)
     if token and cache.is_dir():
         verify(cache)
@@ -233,44 +270,52 @@ def invoke(script,ctx):
     with tempfile.TemporaryDirectory(dir=ctx['work']) as tmp:
         job=Path(tmp)/'job.json'
         write_json(job,ctx)
-        subprocess.run([sys.executable,'-I','-B',script,job],check=True,cwd=ROOT)
+        CONVERTERS.run(script,job)
+
+
+def wanted_stages(packs):
+    """The private stages behind a selection, in building order."""
+    names=[stage for pack in packs for _,stage,_ in parts(pack)]
+    if {'engine','headers'}.intersection(packs):names.extend(HEADER_STAGES)
+    return stages.needed(dict.fromkeys(names))
 
 
 def missing_recipes(packs):
-    needed=set(packs)-set(HD)-set(STOCK)-set(LATER)-{'engine','headers'}
+    needed=set(packs)-set(HD)-set(STOCK)-set(LATER)-set(MADE)-{'engine','headers'}
     if set(LATER).intersection(packs):needed.update(('stock-later','later-tables'))
     if 'stock-max' in packs:needed.add('gmax-models')
     if set(LATER[1:]).intersection(packs):needed.add('switch-models')
     if 'stock-za' in packs:needed.add('za-models')
-    if {'engine','headers'}.intersection(packs):needed.update(HEADER_INPUTS)
-    if 'move-audio' in packs or full_effects(packs):
-        needed.update(('ordinary','effects','z-effects','max-audio','gmax-models','motion'))
+    behind=wanted_stages(packs)
+    for name in behind:
+        if name in stages.FIRST:needed.update(stages.FIRST[name][0])
+        else:needed.add(name)
+    if 'move-audio' in packs or '11g-effects' in behind:
+        needed.update(('ordinary','effects','z-effects','z-body','particles','move-audio','max-audio','gmax-models','motion'))
         if not (ROOT/'builders/regular-audio/switch.py').is_file():
             needed.add('regular-audio')
-    if 'effects' in packs:needed.update(('z-effects','z-body'))
-    if full_effects(packs):needed.update(('particles','move-audio'))
-    if 'roster' in packs:
+    if '11g-roster' in behind:
         needed.update(('roster-core','later-tables','roster-tables','voices','pbr-models',
                        'usum-models','switch-models','za-models','battle-forms','stock'))
     if set(STOCK).intersection(packs):needed.add('stock')
+    if {'engine','headers'}.intersection(packs):needed.add('rooms')
     if set(packs).intersection({'engine','stadiums'}):needed.add('previews')
     return sorted(k for k in needed if not (ROOT/'builders'/k/'build.py').is_file())
 
 
-def generate_headers(ctx,paths,digests=None):
+def generate_headers(ctx,paths,digests,made):
+    """Collect the tables the game is compiled with. They are read from the player's games and stay on this Mac."""
     from tools.engine import GENERATED
     generated=Path(ctx['generated'])
     generated.mkdir(exist_ok=True,parents=True)
-    for key in HEADER_INPUTS:
-        folder=Path(ctx['mods'])/key
-        if not folder.exists():
-            build_data(key,ctx,paths,digests)
-        else:verify(folder)
-        for name in GENERATED:
-            src=folder/name
-            if src.exists():
-                require(not (generated/name).exists(),'Two recipes provided '+name)
-                shutil.copyfile(src,generated/name)
+    build_data('rooms',ctx,paths,digests)
+    shutil.copyfile(Path(ctx['mods'])/'rooms/gmm_rooms.inc',generated/'gmm_rooms.inc')
+    for stage in HEADER_STAGES:
+        folder=made.path(stage)
+        for name,place in json.loads((folder/'places.json').read_text()).items():
+            require(GENERATED.get(name)==place,f'{stage} made an unknown table {name}')
+            require(not (generated/name).exists(),'Two recipes provided '+name)
+            shutil.copyfile(folder/name,generated/name)
     names={x.name for x in generated.iterdir()}
     require(names==set(GENERATED),'Unexpected engine inputs '+str(sorted(names^set(GENERATED))))
 
@@ -288,6 +333,9 @@ def run(args):
         print('Verified',verify(args.folder.resolve(strict=True)),'files.')
         return
     packs=resolve(args.packs,args.cmd=='extract')
+    path=args.inputs.resolve(strict=True) if args.cmd!='plan' else None
+    paths=read_config(path) if path else {}
+    packs=without_optional(packs,args.packs,paths)
     needed=plan(packs)
     if getattr(args,'with_cries',False):
         require(args.packs=='stock-full','Adding cries requires --packs stock-full.')
@@ -297,9 +345,8 @@ def run(args):
     if pending:print('Unfinished converters:',', '.join(pending),flush=True)
     if args.cmd=='plan': return
     require(not pending,'Selection needs unfinished converters. No files were installed.')
-    path=args.inputs.resolve(strict=True)
-    paths=read_config(path)
     if 'bond' in packs and 'theme' in paths: check_input('theme',paths['theme'])
+    if 'trainers' in packs: check_input('trainers',paths.setdefault('trainers',stages.TRAINERS))
     out=args.out.absolute()
     require(not out.exists() and not out.is_symlink(),'Choose a new output folder. Existing files are never overwritten.')
     out=out.resolve()
@@ -327,27 +374,28 @@ def run(args):
         ctx['packs']=packs
         ctx['with_cries']=getattr(args,'with_cries',False)
         digests={}
-        if 'max' in packs:
-            build_data('max-forms',ctx,paths,digests)
+        made=stages.Stages(paths,work,getattr(args,'jobs',None),digests=digests)
+        made.prepare(wanted_stages(packs))
         for key in packs:
-            if key=='max-forms' and 'max' in packs:continue
             if key in ('headers','engine','previews')+STOCK+LATER:continue
             if key in HD:
                 from tools.textures import prepare
                 prepare(paths['hd'],locations['textures'],key[3:])
-            else:build_data(key,ctx,paths,digests)
+            else:build_data(key,ctx,paths,digests,made)
         if set(STOCK).intersection(packs):
             invoke(ROOT/'builders/stock/build.py',ctx)
         if set(LATER).intersection(packs):
             invoke(ROOT/'builders/stock-later/build.py',ctx)
         if {'engine','headers'}.intersection(packs):
-            generate_headers(ctx,paths,digests)
+            generate_headers(ctx,paths,digests,made)
         if set(packs).intersection({'previews','stadiums','engine'}):
             invoke(ROOT/'builders/previews/build.py',ctx)
+        if 'trainers' in packs:
+            shutil.copyfile(paths['trainers'],stage/'Trainers.txt')
         if 'engine' in packs:
             from tools.engine import assemble
             assemble(ctx)
-        write_json(stage/'selection.json',{'version':'11g','packs':packs,'with_cries':ctx['with_cries'],'pins':{k:p for k,(_,p) in PINS.items()}})
+        write_json(stage/'selection.json',{'version':VERSION,'packs':packs,'with_cries':ctx['with_cries'],'pins':{k:p for k,(_,p) in PINS.items()}})
         seal(stage)
         count=verify(stage)
         require(not out.exists() and not out.is_symlink(), 'Destination already exists')
@@ -368,9 +416,13 @@ def main():
         if cmd!='plan':
             for k in ('inputs','out','work'):
                 p.add_argument('--'+k,type=Path,required=True)
+            p.add_argument('--jobs',type=int,help='Conversions at once. The default leaves four cores free.')
+    stop_with_us()
     try:run(parser.parse_args())
     except (ValueError, OSError, subprocess.CalledProcessError) as e:
         parser.error(str(e))
+    except KeyboardInterrupt:
+        sys.exit('\nStopped. Finished parts are kept in the work folder. Run the same command to go on.')
 
 
 if __name__=='__main__':main()

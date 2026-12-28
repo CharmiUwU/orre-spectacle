@@ -1,6 +1,6 @@
 /* Revival Blessing. XD swaps its FightPokemon records when a member comes
  * out, so the request's party position becomes a stable *entry* before any
- * switches. A legacy client, an automatic turn or a called move picks the
+ * switches. A choice without a member, an automatic turn or a called move picks the
  * first eligible party position when the move resolves. */
 enum { SP11_REVIVE_CHECK = 192, SP11_REVIVE_APPLY, SP11_REVIVE_MSG = 0xE080 };
 extern u8 fightPokemonCheckValid(gptr fp);
@@ -87,3 +87,4 @@ static void sp11_revive_cmd(u32 pc, u32 op, gptr attacker, gptr defender)
     wr8(wsa(A_RESULT_MESSAGE), 0);
     x7_branch(pc, 1);
 }
+#include "xd_move_usum.inc"

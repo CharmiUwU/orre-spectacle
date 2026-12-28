@@ -1,0 +1,23 @@
+# port: an arena is never left out of a battle's picture. The game leaves out a model whose box is not in the picture
+# (GSboundIsInViewFast), but the box of an added room can be wrong: Treasure Eatery's goes from -3.4e38 to 4.6e34, and in
+# every shot that looks away from the field's middle the whole room was missing, black behind the floor
+# (host/xd_zcam.inc colo_arena_drawn; floorInitMap has the arena's models on layer 0).
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -896,6 +896,8 @@
+ extern "C" int colo_move_needs_draw(void* model);
+ /* port: a giant is always drawn (host/gen8_dmxcam.inc): its wings, neck and tail reach far out of its model's box */
+ extern "C" int colo_giant_drawn(void* model);
++/* port: nor is an arena (its models are on layer 0) left out of a battle's picture (host/xd_zcam.inc) */
++extern "C" int colo_arena_drawn(void* model);
+ #endif
+ static void _modelPreUpdate(f32 dt) {
+     u32 perf;
+@@ -910,6 +912,7 @@
+                 if (GSboundIsInViewFast(&model->bound) != 0
+ #ifdef COLO_XD
+                     || colo_move_needs_draw(model) || colo_giant_drawn(model)
++                    || (model->layers[0] == 0 && colo_arena_drawn(model))
+ #endif
+                 ) {
+                     model->flags |= 0x4000000;

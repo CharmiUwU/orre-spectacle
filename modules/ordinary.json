@@ -1,8 +1,9 @@
 {
   "id": "ordinary",
-  "name": "Ordinary move animations",
-  "version": "11g",
+  "name": "Move animations of all generations",
+  "version": "11n",
   "settings": {
-    "COLO_MOVES_FX": "@/moves-table-13.bin"
+    "COLO_MOVES_FX": "@/moves-table-15.bin",
+    "COLO_MOVES_FX_KEEP": "112,169,185,287,294"
   }
 }

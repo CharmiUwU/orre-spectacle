@@ -1,0 +1,69 @@
+{
+ "ultra_sun": {
+  "why": "moves that no later game than Ultra Sun has: they play by its script, and only what they are aimed at stands in the tables of Sword's",
+  "moves": [357, 358, 363, 373, 376, 377, 378, 381, 382, 386, 391, 426, 429, 431, 443, 445, 448, 449, 456, 464, 465, 466, 477, 481, 485, 498, 507, 516, 531, 537,
+   547, 563, 569, 593, 600, 617, 621, 665, 671, 672, 686, 690]
+ },
+ "no_script": {
+  "why": "rows of the move table without a script of their own: the turn before the strike (10000 and the move), the other types of a move (20000 and more)",
+  "moves": [888, 911, 920, 10507, 20888, 20911, 40913]
+ },
+ "goes_on": {
+  "why": "Ultra Sun: a way home that begins as the turn to the other one does takes that turn away again; for this move the turn goes on after it",
+  "moves": [169]
+ },
+ "timelines": {
+  "why": "Scarlet spreads these over several timelines: they keep the choreography of a single battle",
+  "moves": [851, 860, 865, 906, 907, 30906]
+ },
+ "aim": {
+  "why": "what a move without a script of Sword's is aimed at, where the lists of builders/motion do not say it: 5 both foes, 7 itself, 0 one",
+  "both": [377, 445, 464, 485, 547, 563, 920],
+  "itself": [381, 456, 569, 837, 842, 849, 850, 852, 908, 10905],
+  "one": [30906]
+ },
+ "goal": {
+  "why": "the scripts' number 2 is the middle of the move's targets; for these moves that is the foes' side, not the field",
+  "turns": [196, 586, 599],
+  "views": [314, 616, 807]
+ },
+ "back": {
+  "why": "who is out of sight comes back at the second tick instead of the first, the script's: the user of 880 under the last bounce",
+  "880": [140, 75]
+ },
+ "each": {
+  "why": "effect sets (tick, group) that play once at every target. Spikes, Toxic Spikes, Stealth Rock and Air Cutter lie between the two foes and reach both of them in the scripts; the foes of this game stand three times as far apart for their size. The pot of 752 comes once for all, only the cups stand at everyone",
+  "more": {"191": [[43, 1]], "390": [[43, 1]], "446": [[60, 15], [60, 18]], "314": [[70, 6]]},
+  "less": {"752": [[3, 1]]}
+ },
+ "sets": {
+  "why": "moves whose script starts other effect sets in a double battle or places them elsewhere. 304, 691 and 786 have one set more there, which the pack of effects has for every battle",
+  "moves": [57, 113, 115, 312, 323, 330, 366, 578, 605, 618, 619, 822, 825]
+ },
+ "views": {
+  "why": "script: moves whose script has other views for a double battle. whole: moves on several targets that stay with the script's view of all of them and never close in on one",
+  "script": [359, 366, 383, 513, 605, 618, 619, 691, 784, 811, 822, 825],
+  "whole": [435, 436, 545, 555, 570, 664, 687]
+ },
+ "own_views": {
+  "why": "own views. A row: first and last tick, whose (0 the user, 1 the target; 2 moves the view before it), point of the body, easing, flags, then lens, eye and aim in centimetres from the body, or the script and the ticks of the command that has them (-1: seen from the front instead of from behind)",
+  "50073": [[0, 0, 1, 15, 0, 0, 30, [200, 50, 400], [0, 20, 0]], [112, 112, 0, 15, 0, 0, 30, [200, 50, 400], [0, 20, 0]]],
+  "501": [[0, 0, 0, 0, 0, 8, 0, [0, 110, 480], [0, 90, 0]], [0, 123, 0, 0, 8, 8, 0, [300, 110, 550], [50, 90, 0]]],
+  "219": [[0, 0, 0, 0, 0, 8, 0, [150, 110, 480], [0, 60, 0]]],
+  "50020": [[0, 0, 1, 15, 0, 0, "ew020", 20, 35, 1]],
+  "50328": [[0, 0, 1, 5, 0, 1, "ew328_turn", 0, 0, -1], [0, 131, 1, 5, 8, 1, "ew328_turn", 0, 131, -1]],
+  "50174": [[0, 0, 1, 5, 0, 1, 0, [450, 180, 300], [0, 50, 0]], [22, 67, 1, 5, 8, 1, "ew174_only_turn", 22, 67, 1]],
+  "50035": [[0, 0, 1, 15, 0, 8, 0, [256, -25, 685], [0, 0, 0]]],
+  "50765": [[0, 0, 1, 5, 9, 0, "eg765_0009_turn", 0, 0, 1], [1, 74, 2, 0, 0, 0, "eg765_0009_turn", 1, 74, 1]],
+  "50773": [[0, 0, 1, 5, 9, 0, "eg773_0003_turn", 0, 0, 1], [1, 74, 2, 0, 0, 0, "eg773_0003_turn", 1, 74, 1]],
+  "50770": [[0, 0, 1, 15, 0, 0, 0, [100, 50, 350], [0, 20, 0]]]
+ },
+ "battle_view": {
+  "why": "the second script of Spectral Thief names no view: the battle's own stays on",
+  "moves": [20712]
+ },
+ "sides": {
+  "why": "own views of 219 and 501 that are of the middle of the user's side (0), from this tick",
+  "219": [0, 0], "501": [0, 0]
+ }
+}

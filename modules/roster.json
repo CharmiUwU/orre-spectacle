@@ -1,10 +1,15 @@
 {
   "id": "roster",
-  "name": "Roster, forms and sizes",
-  "version": "11g",
+  "name": "Newest Pokémon models, forms, pictures and sizes",
+  "version": "11n",
   "settings": {
-    "COLO_POKEMON_PACKS": "@/expansion-mega7-v2-bounds-ash3.bin",
-    "COLO_POKEMON_SCALE": "@/pokemon-scale-5.txt",
-    "XD_HARNESS_NAMES": "@/names.tsv"
+    "COLO_POKEMON_PACKS": "@/pokemon-newest-3.bin",
+    "COLO_POKEMON_PACKS_ADDON": "@/pokemon-newest-forms-3.bin",
+    "COLO_PICTURES_HD": "@/portraits-newest-3.bin",
+    "COLO_POKEMON_SCALE": "@/pokemon-scale-11.txt",
+    "COLO_SLEEP_EYES": "@/sleep-eyes-4.bin",
+    "COLO_RESULT_FACES": "@/result-faces-1.bin",
+    "COLO_SUBSTITUTE_MODEL": "@/substitute-1.pkx",
+    "XD_HARNESS_NAMES": "@/names-2.tsv"
   }
 }

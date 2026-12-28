@@ -1,0 +1,73 @@
+# XD and the newest games' models (host/xd/gxfifo.c): (1) a move's afterimages (blurEffect: up to 20 images of the attacker a frame, one for
+# each step of its motion) wrote 5 MB of drawing commands with a model of the newest games, past the main layer's buffer: XD then left the
+# whole pass out of the frame. colo_xd_blur_step says how many steps one image stands for, by what the model takes to draw (1: as XD has
+# it, every one of XD's own models); its alpha is what those images add up to. colo_xd_afterimages tells the motions' cross-fade
+# (host/motion_blend.inc) that these are not the battler itself. (2) colo_xd_fifo_used: what each layer's buffer held, for the log.
+diff --git a/src/game/pxdvs/GSAPI/GSgfxM/layer.cpp b/src/game/pxdvs/GSAPI/GSgfxM/layer.cpp
+--- a/src/game/pxdvs/GSAPI/GSgfxM/layer.cpp
++++ b/src/game/pxdvs/GSAPI/GSgfxM/layer.cpp
+@@ -1032,6 +1032,7 @@
+     BuildRenderListPass((GSgfxLayerPass)0);
+     BuildRenderListPass((GSgfxLayerPass)1);
+ }
++extern "C" void colo_xd_fifo_used(const char* name, s32 id, s32 pass, u32 used, u32 size);   /* host/xd/gxfifo.c */
+ extern "C++" {
+ void GSgfxLayer::SendFifoToRenderer(_gsgfxLayerFifo* fifo) {
+     PassFifo* f = (PassFifo*)fifo;
+@@ -1063,6 +1064,7 @@
+         f->unkAE = 0;
+     }
+     layerCalcFifoUsage(f);
++    colo_xd_fifo_used(name, (s32)id, f == &passes[1], f->unkB4, f->size);
+     if (f->unkAE == 1) {
+         GSlogWrite("fifo overflow in [%s]: %s pass", name, curPass == 0 ? "opaque" : "xluc");
+         return;
+diff --git a/src/game/pxdvs/app/effects/blur.cpp b/src/game/pxdvs/app/effects/blur.cpp
+--- a/src/game/pxdvs/app/effects/blur.cpp
++++ b/src/game/pxdvs/app/effects/blur.cpp
+@@ -87,6 +87,9 @@
+     return out;
+ }
+ 
++extern "C" s32 colo_xd_blur_step(GSmodel* model, s32 count);   /* host/xd/gxfifo.c */
++extern "C" void colo_xd_afterimages(s32 drawn);
++
+ blurEffect::~blurEffect() {
+     Stop();
+     if (m_useFB != 0) {
+@@ -118,6 +121,7 @@
+         if ((*(s32*)&layer->id) == 2 && pass == 0) {
+             if (GSmodelIsAnimating(m_model)) {
+                 s32 count = (s32)(GC_FUSED(20.0f, m_strength) + 0.5f);
++                const s32 step = colo_xd_blur_step(m_model, count);
+                 if (count != 0) {
+                     static u8 pedesc[12] = {0x13, 0x00, 0x00, 0xFF, 0x01, 0x04, 0x05, 0x0F, 0x01, 0x07, 0x00, 0x07};
+                     f32 rate;
+@@ -148,15 +152,23 @@
+                         i = 1;
+                         inv = 1.0f / (f32)count;
+                         half = 0.5f * rate;
++                        colo_xd_afterimages(1);
+                         while (start + half < frame) {
+                             f32 t = (f32)i * inv;
+-                            start += rate;
+-                            i++;
+-                            GSmodelSetMaterialAlpha(m_model, 0.5f * t * t);
++                            f32 alpha = 0.5f * t * t;
++                            if (step > 1) {
++                                f32 through = 1.0f;
++                                for (s32 k = 0; k < step; k++) through *= 1.0f - alpha;
++                                alpha = 1.0f - through;
++                            }
++                            start += rate * (f32)step;
++                            i += step;
++                            GSmodelSetMaterialAlpha(m_model, alpha);
+                             GSmodelForceAnimTransformUpdate(m_model);
+                             GSmodelDrawModel(m_model, layer, pass);
+-                            GSmodelAdvanceAnimation(m_model, 1.0f);
++                            GSmodelAdvanceAnimation(m_model, (f32)step);
+                         }
++                        colo_xd_afterimages(0);
+                         GSmodelResetMaterialAlpha(m_model);
+                         GSmodelResetRenderFlags(m_model);
+                         GSmodelResetPEdescr(m_model);

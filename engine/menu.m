@@ -47,7 +47,7 @@ int orre11_menu(void)
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         [NSApp activateIgnoringOtherApps:YES];
         NSAlert *dialog = [[[NSAlert alloc] init] autorelease];
-        dialog.messageText = @"Spectacle 11g";
+        dialog.messageText = @"Spectacle 11n";
         dialog.informativeText = @"Watch a staged exhibition, or play XD on a private card. Exhibitions continue to the next battle automatically and never write a save.";
         NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 482, 317)] autorelease];
         orre11_label(view, [NSString stringWithFormat:@"Opening battle  ·  %u exhibitions", orre11_count()],

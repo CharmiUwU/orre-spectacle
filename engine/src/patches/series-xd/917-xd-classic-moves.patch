@@ -1,0 +1,141 @@
+# xd: the game's own 354 moves in the moves table (host/moves_classic.inc, COLO_MOVES_FX): (1) the effects by number that are a move's, at the end of a turn or before one, ask for a row of it first; (2) a user that a row's first turn of Fly or Bounce has put out of sight stays so, where the game's own leaves it hanging over the field, and comes back for the game's own animation or to faint; (3) after a row WS_EFFECT_WAIT waits for what the game itself has started since, too (a stat change, the turn's weather went by unwaited for after any row, the later moves' as well): a row counts as the last animation started; (4) which kind of animation a move has. Without a row nothing changes
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -633,6 +633,10 @@
+ void fightFloor_SetDefPokemonAndAtkFightWazaTargetId(void* floor, FightOutPokemon* pokemon);
+ 
+ u16 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon* fop, u16 id);
++/* port: a move of the game's own playing a row of the moves table (host/moves_classic.inc) */
++extern "C" int colo_moves_fx_away(GCuptr out);
++extern "C" void colo_moves_fx_back(GCuptr out, int own);
++extern "C" void colo_waza_none_started(void);   /* wazaSequenceSys.cpp */
+ void WS_WKC_ACT(void) {
+     u16 type = (u8)fightFloor_GetFightType(0);
+     u8 done = 0;
+@@ -742,7 +746,7 @@
+             if (fightOutPokemonCheckFightOut(attacker) == 1) {
+                 u16 kie = fightOutPokemonIsJoutaiKie(attacker);
+                 if (kie != 0) {
+-                    if (kie != 0x1F) {
++                    if (kie != 0x1F || colo_moves_fx_away((GCuptr)attacker)) {   /* port: host/moves_classic.inc */
+                         fightOutPokemonSetVisibility(attacker, 0);
+                     } else {
+                         Sequence_SetStatus(fightOutPokemon_GetSequencePtr(attacker), 3);
+@@ -1105,6 +1109,7 @@
+ void Sequence_Free(void*);
+ }
+ extern "C" void colo_gen6_form_model_swapped(void* out);   /* port: host/gen9_battleforms.inc */
++extern "C" int colo_moves_fx_effect(u32 effect, GCuptr who, GCuptr attacker, GCuptr defender);   /* port: host/moves_classic.inc */
+ void fightSeqFightEffect(u8 side, u32 effect, u16 arg) {
+     Sequence* oldSeq;
+     u8 type = fightFloor_GetFightType(0);
+@@ -1115,6 +1120,12 @@
+     defender = fightTargetGetPtrAsNowFightType(0x12, 0);
+     u8 kind = UserWork[0x1601E] & 0xF;
+     u8 amount = UserWork[0x1601E] & 0xF0;
++    /* port: some of these are a move's (a trapping move's hurt, Leech Seed, Future Sight's landing): its row of the
++     * moves table plays, if it has one for this (host/moves_classic.inc) */
++    if (!(ServerStatusFlag & 0x80) && colo_moves_fx_effect(effect, (GCuptr)p, (GCuptr)attacker, (GCuptr)defender)) {
++        colo_waza_none_started();
++        return;
++    }
+     if (effect == 0x11 || (u32)(effect - 1) <= 1 || effect == 0x1A) {
+         if (effect == 1) {
+             u8 id;
+@@ -2366,6 +2377,7 @@
+             GSthreadSwitch();
+         }
+     }
++    colo_moves_fx_back((GCuptr)pokemon, 0);   /* port: out of sight since its Fly or Bounce: it faints in sight (host/moves_classic.inc) */
+     fightOutPokemonFreeAllSequenceWaza(pokemon);
+     fightOutPokemonKizetuEffect(pokemon, 0);
+     fightOutPokemonKizetuEffect(pokemon, 1);
+@@ -3577,9 +3589,11 @@
+             while ((mvw = colo_moves_fx_wait(impact)) == 1) {
+                 GSthreadSwitch();
+             }
+-            if (mvw < 0) {
++            {   /* (after a row, what the game itself has started since: a stat change, the weather at the turn's end;
++                 * nothing, and it's over at once. Twenty seconds of it are no animation: the battle goes on) */
++                u32 frames = 0;
+                 while (1) {
+-                    if (wazaSequenceSysLastWazaIsImpactPoint(impact) == 1) break;
++                    if (wazaSequenceSysLastWazaIsImpactPoint(impact) == 1 || (mvw == 0 && ++frames > 1200)) break;
+                     colo_moves_fx_probe(wazaId, (GCuptr)attacker, (GCuptr)defender, 0);
+                     GSthreadSwitch();
+                 }
+@@ -3623,7 +3637,10 @@
+         if ((ServerStatusFlag & 0x80) && wazaId != 0x90 && wazaId != 0xA4) {
+             fightSeq_CallWazaSeq(WAZA_Wait);
+         } else {
+-            if (!colo_moves_fx_start(mvkey, (GCuptr)attacker, (GCuptr)defender, UserWork[0x160a1])) {   /* Port: host/moves_fx.inc */
++            if (colo_moves_fx_start(mvkey, (GCuptr)attacker, (GCuptr)defender, UserWork[0x160a1])) {   /* Port: host/moves_fx.inc */
++                colo_waza_none_started();
++            } else {
++                colo_moves_fx_back((GCuptr)attacker, 1);
+                 colo_moves_fx_probe(wazaId, (GCuptr)attacker, (GCuptr)defender, 1);
+                 fightWazaDoEffectFunc(wazaId, (u32)attacker, (u32)defender, UserWork[0x160a1]);
+             }
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqSpAction.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqSpAction.cpp
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqSpAction.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqSpAction.cpp
+@@ -526,12 +526,17 @@
+     fightSeq_NextWazaSeq(7);
+ }
+ 
++/* port: a Ghost's curse at the turn's end: its row of the moves table, if there's one (host/moves_classic.inc) */
++extern "C" int colo_moves_fx_effect(u32 effect, GCuptr who, GCuptr attacker, GCuptr defender);
++extern "C" void colo_waza_none_started(void);
+ void WS_STATUS_EFFECT2(void) {
+     fightFloor_GetFightType(0);
+     u8* cmd = (u8*)fightSeq_GetWazaSeq();
+     FightOutPokemon* p = fightTargetGetPtrAsNowFightType(cmd[1], 0);
+     u32 kind = WS_RD32(cmd + 2);
+-    if (!(ServerStatusFlag & 0x80)) {
++    if (!(ServerStatusFlag & 0x80) && colo_moves_fx_effect(0x100 + kind, (GCuptr)p, (GCuptr)p, (GCuptr)p)) {
++        colo_waza_none_started();
++    } else if (!(ServerStatusFlag & 0x80)) {
+         if (kind == 9) {
+             fightSeqFightOutPokemonEffect(0x34, p, 0, 1);
+         }
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp b/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
+--- a/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
+@@ -433,8 +433,23 @@
+ void fightWazaWzxTypeFuncNull(void) {}
+ s32 fightWazaWzxVariationFuncNull(void) { return 0; }
+ 
++/* port: which of these a move's row names, for the moves table (host/moves_classic.inc, WZX_...): what its script's second
++ * call for the animation shows */
++void* wazaDB_GetFightWazaWzxTypeFuncPtr(u16 id);
++u32 colo_waza_wzx_kind(u32 waza) {
++    void* f = wazaDB_GetFightWazaWzxTypeFuncPtr((u16)waza);
++    if (f == 0 || f == (void*)fightWazaWzxTypeFuncNull) return 0;
++    if (f == (void*)fightWazaWzxTypeFuncNormal || f == (void*)fightWazaWzxTypeFuncNormal2) return 1;   /* another hit, another target */
++    if (f == (void*)fightWazaWzxTypeFuncTame) return 2;                                                 /* two turns */
++    if (f == (void*)fightWazaWzxTypeFuncKawarawari) return 3;                                           /* Brick Break */
++    if (f == (void*)fightWazaWzxTypeFuncVampire) return 4;                                              /* the HP it drains */
++    if (f == (void*)fightWazaWzxTypeFuncAttDefSpc) return 5;                                            /* the user's part, after */
++    if (f == (void*)fightWazaWzxTypeFuncHensin || f == (void*)fightWazaWzxTypeFuncMigawari) return 7;   /* another model */
++    return 6;                                                                                           /* all in one */
+ }
+ 
++}
++
+ static void _fightWazaWxzfightOutPokemonWazaEffectSpe(FightOutPokemon* pokemon, u16 waza, bool flag) {
+     fightOutPokemonWazaEffect(pokemon, waza, 3, flag, fightTargetDataBiosGetBuff(fightTargetDataBiosGetPtr(0x11)));
+ }
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceSys.cpp
+@@ -1163,6 +1163,9 @@
+     return true;
+ }
+ 
++/* port: a row of the moves table has started (host/moves_fx.inc): it's the last animation now, and none of the game's own */
++extern "C" void colo_waza_none_started(void) { g_LastStartedWaza = 0; }
++
+ void wazaSequenceSysFreeAllWazaExcept(NullSequence* seq, WazaSequence* except) {
+     if (isValidSequence(seq)) {
+         WazaSequence* waza = seq->m_list;

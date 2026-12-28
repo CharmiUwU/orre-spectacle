@@ -10,7 +10,7 @@ class Card(unittest.TestCase):
         temp=tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root=Path(temp.name).resolve()
-        self.card=self.root/'.orre-spectacle-11g'
+        self.card=self.root/'.orre-spectacle-11n'
         self.exe=self.root/'guard'
         (self.root/'orre11_paths.h').write_text(
             'static const char *const orre11_settings[][2] = {{"COLO_COOP","0"}};\n')

@@ -1,0 +1,81 @@
+# port: a script's camera (Ultra Sun's Z-Moves and Z dance, the Mega Evolution effect, a battle shot moved back for a tall Pokemon) that
+# stands behind the walls of a small arena sees the field, not the walls: the arena's models are drawn from the depth at which the
+# picture is inside its clear space (host/xd_zcam.inc colo_arena_near; 0: nothing to clip, everything as before).
+--- a/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
++++ b/src/game/pxdvs/GSAPI/GSmodel/GSmodel.cpp
+@@ -613,13 +613,48 @@
+         HSD_ResetColorSwapTables();
+         layer->SetZCompare(zCompare);
+     }
++}
++
+ }
+ 
++/* Port: the arena (its models are on layers 0 and 4: floorInitMap) as a script's camera sees it that stands behind the
++ * arena's own walls (host/xd_zcam.inc): drawn from the depth at which the picture is inside them, everything nearer
++ * clipped. The other near plane alone would change every depth it writes, so the viewport's depth range makes up for
++ * it: the same place has the same depth as before, and the battlers and the effects still sort with the arena. */
++extern "C" {
++f32 colo_arena_near(const f32* view, f32 fov);
++void GScameraGetPerspective(GScamera* camera, f32* fov, f32* aspect, f32* near, f32* far);
++f32* HSD_CObjGetViewingMtxPtr(HSD_CObj* cobj);
++void HSD_CObjSetNear(HSD_CObj* cobj, f32 near);
++}
++static f32 _modelArenaClip(GScamera* camera, GSgfxLayer* layer) {
++    f32 fov, aspect, near, far, clip;
++
++    if (layer->id != 0 && layer->id != 4) {
++        return 1.0f;
++    }
++    GScameraGetPerspective(camera, &fov, &aspect, &near, &far);
++    clip = colo_arena_near(HSD_CObjGetViewingMtxPtr(camera->cobj), fov);
++    if (clip <= near || clip >= far) {
++        return 1.0f;
++    }
++    HSD_CObjSetNear(camera->cobj, clip);
++    GScameraLoadProjection(camera, layer);
++    HSD_CObjSetNear(camera->cobj, near);
++    layer->hw.fogNear = near;
++    return near * (far - clip) / (clip * (far - near));
++}
++static void _modelDepthRange(f32 range) {
++    *(volatile u8*)0xCC008000 = 0x10;   /* XF 0x101C: the viewport's depth scale (its offset, the far end, stays) */
++    *(volatile u16*)0xCC008000 = 0;
++    *(volatile u16*)0xCC008000 = 0x101C;
++    *(volatile f32*)0xCC008000 = 16777215.0f * range;
+ }
+ 
+ static void _modelRenderModelSub(GSgfxLayer* layer, GSgfxLayerPass pass, _GSmodel* model) {
+     GScamera* camera;
+     u8 zCompare;
++    f32 depthRange;
+ 
+     modelUpdateTransform(model);
+     zCompare = layer->hw.fogEnable != 0;
+@@ -646,12 +681,16 @@
+         HSD_JObj* jobj;
+ 
+         GScameraLoadProjection(camera, layer);
++        depthRange = _modelArenaClip(camera, layer);
+         layer->hw.clipMode = 0;
+         layer->dirty[0].raster |= 0x4;
+         layer->dirty[0].groups |= 0x2;
+         layer->dirty[1].raster |= 0x4;
+         layer->dirty[1].groups |= 0x2;
+         layer->FlushState();
++        if (depthRange < 1.0f) {
++            _modelDepthRange(depthRange);
++        }
+         HSD_StateInvalidate(-1);
+         GSlightSetupLights(camera->cobj);
+         modelShadowPrepare(model, true);
+@@ -676,6 +715,9 @@
+         GXWGFifo.u16 = 0x1005;
+         GXWGFifo.u32 = 0;
+ #endif
++        if (depthRange < 1.0f) {
++            _modelDepthRange(1.0f);
++        }
+         modelShadowPrepare(model, false);
+         layer->InvalidateState();
+         model->token = layer->tokenMark();

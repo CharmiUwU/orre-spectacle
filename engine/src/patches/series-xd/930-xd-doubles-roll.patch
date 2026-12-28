@@ -1,0 +1,21 @@
+# xd: a move on several of a battle of two against two finds out for all of them at once who will be hit, for they feel it together (host/move_doubles.inc, colo_move_roll): the number drawn for a further target is the one it was told with; a battle of one against one, an online battle and COLO_MOVES_FX unset draw as before
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -4236,6 +4236,7 @@
+ 
+ extern "C" {
+ u8 fightSeqGuardCheck(u8 arg, s32 flag);
++s32 colo_move_roll(s32 drawn, GCuptr defender, u32 move);   /* Port: host/move_doubles.inc */
+ }
+ extern "C" {
+ void WS_HITCHECK(void) {
+@@ -4315,7 +4316,7 @@
+             if (colo_gen4_rules() && (u8)wazaCheckDarkWaza(waza) != 1) {   /* port: Generation 4's hit rate (host/gen4.c) */
+                 hit = colo_gen4_accuracy(attacker, defender, waza, zokusei);
+             }
+-            if ((s32)((u16)HSD_Rand() % 100 + 1) > (s32)hit) {
++            if (colo_move_roll((s32)((u16)HSD_Rand() % 100 + 1), (GCuptr)defender, waza) > (s32)hit) {   /* Port: host/move_doubles.inc */
+                 u8 prev;
+                 if (fightWazaCheckWriteJoutaiDataId(fw, 0x40) == 2) {
+                     fightWazaWriteJoutaiDataId(fw, 0x40, 0);

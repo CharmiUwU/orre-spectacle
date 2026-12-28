@@ -1,0 +1,23 @@
+# A battle on each line: the trainer on the left, the trainer on the right. After the last line the first one comes again.
+# A side left empty keeps the game's own hero. # begins a remark. All names: builders/masters-source/trainers-all.txt
+random  # every battle takes two of these trainers at random; take this line away to see the pairs one after the other
+21_80_blue_frlg,00_red_frlg
+91_cynthia,245_marnie
+264_ash_ketchum,158_diantha
+257_raihan,296_iono
+116_dawn,304_larry
+125_guzma,253_opal
+303_poppy,10_crasher_wake
+282_ball_guy,294_grusha
+106_elesa,336_miriam
+251_allister,165_professor_rowan
+91_cynthia,111_lance
+264_ash_ketchum,247_leon
+110_misty,15_brock1_normal
+126_may,19_brendan
+130_serena,03_calem
+118_lillie,123_selene
+243_gloria,246_bede
+289_nemona,293_penny
+120_lusamine,127_wallace
+133_silver,140_giovanni

@@ -1,7 +1,7 @@
 /* Sword's ba50 attack clips for the six move scripts that explicitly name
  * them. Use only the already loaded G-Max actor with the matching hierarchy.
- * Parent order and every local transform are checked against the owner's PKX
- * before baking. Like the XD throw, poses are transient at HSD draw time. */
+ * Parent order and every local transform are checked against the pack's
+ * model first. Like the XD throw, poses are transient at HSD draw time. */
 enum { XDW_ENTRIES=6, XDW_JOINTS=192, XDW_TICKS=360 };
 typedef struct {
     char key[24];

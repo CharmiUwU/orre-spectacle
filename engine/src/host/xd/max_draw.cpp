@@ -11,10 +11,15 @@ namespace gx { void flushBatch(); void glcInvalidate(); void rendererEfbSize(int
 extern "C" void GXGetViewportv(float*);
 extern "C" float GXPC_GetWidescreen(void);
 extern "C" int xdmax_polish(void);
+extern "C" int colo_backdrop_on(void);
 namespace {
 struct UmScene { float view[3][4]; };
 struct UmVertex { float clip[4],color[4],uv[6]; };
 static float proj[7],vp[6],cm;
+// The whirl laid over the finished arena, before the Pokemon; and how high the
+// lowest thing under the ceiling is over the eye, in cm, less a little.
+static bool skyOver;
+static float roofOver;
 static bool grade;
 static void um_clip(float *p,const float *v){
     const float w=-v[2];
@@ -209,7 +214,7 @@ static void flash(const float* color,float depth=0.f){
 /* Camera channel 333 is a background key. Put a stepped veil behind XD's
    opaque actors, then render the storm and props into the same depth range. */
 static void mx_background(const UmScene& scene,const float* back,bool trainer){
-    if(!grade || back[3]<=.001f)return;
+    if(!grade || back[3]<=.001f || colo_backdrop_on())return; /* (now the whole stage is darkened: host/xd/backdrop.inc) */
     const float size=trainer?150.f:2290.f;
     const float* z=scene.view[2];
     const float range=fmaxf(size*.2f,-z[3]+fmaxf(0.f,-size*z[1]));
@@ -218,7 +223,18 @@ static void mx_background(const UmScene& scene,const float* back,bool trainer){
     for(int i=0;i<4;i++)flash(color,range+size*(.23f+.19f*i*i));
 }
 }
-extern "C" int xd_max_draw_impl(const float* view,float unit,int t,int which,const float* back,const float* fade,const float* lens){
+// Once, soon after the start (host/xd_throw.inc, xd_max_run_fifo): the files,
+// the textures and the three programs. Left to the first draw, they stop the
+// picture in which the first giant is called.
+extern "C" void xd_max_ahead_impl(void){
+    gx::flushBatch();gx::glcInvalidate();
+    init();
+    glBindVertexArray(0);glActiveTexture(GL_TEXTURE0);
+    gx::glcInvalidate();
+}
+// part: 0 all of it, 1 only the whirl (over the finished arena, before the
+// Pokemon), 2 all but the whirl.
+extern "C" int xd_max_draw_impl(const float* view,float unit,int t,int which,const float* back,const float* fade,const float* lens,const float* ball,int part){
     if(unit<=0 || t<0 || t>=1036 || (unsigned)which>1)return 0;
     gx::flushBatch();
     // The particle pass can follow a texture projection. Use the same
@@ -240,20 +256,31 @@ extern "C" int xd_max_draw_impl(const float* view,float unit,int t,int which,con
     UmScene scene={};memcpy(scene.view,view,sizeof scene.view);
     if(getenv("XD_THROW_LOG") && (t<2 || t%100==0))fprintf(stderr,"[XD Max] draw t%d side %d projection %.2f %.2f %.6f %.6f vp %.1f %.1f eye %.1f %.1f %.1f\n",t,which,proj[1],proj[3],proj[5],proj[6],vp[4],vp[5],view[3],view[7],view[11]);
     int f=which*1248+t;
-    mx_background(scene,back,t<450);
-    if(t>=450){
+    if(part!=1)mx_background(scene,back,t<450);
+    if(t>=450 && part!=2){
         // Keep the storm above the crown even at the lowest camera angle.
         // This arena has a low ceiling compared to the Sword stadium.
         UmScene sky=scene;
         for(int i=0;i<3;i++)sky.view[i][3]+=1140.f*scene.view[i][1];
+        skyOver=part==1;
+        roofOver=0.f;
+        if(skyOver && lens[4]>0.f){
+            float eye=0.f;
+            for(int i=0;i<3;i++)eye-=scene.view[i][1]*scene.view[i][3];
+            roofOver=fmaxf(0.f,lens[4]-eye-1.5f/cm);
+        }
         rb_max_storm(vfx,vsize,f,sky.view);
+        skyOver=false;
     }
+    if(part!=1){
+    // (while a trainer has it, the ball and what glows around it are drawn where the trainer's own palm is)
+    if(t<450)for(int i=0;i<3;i++)scene.view[i][3]+=view[i*4]*ball[0]+view[i*4+1]*ball[1]+view[i*4+2]*ball[2];
     if(t<=261)mx_plain(&scene,balls+1,t+262*which);
     if(grade && t>261 && t<278)mx_prop(&scene,balls+1,261+262*which,balls,t-81+414*which);
     if(t>=261 && t<=494){
         if(t>=450)for(int i=0;i<3;i++)scene.view[i][3]-=200*view[i*4+1]+2500*view[i*4+2];
         mx_shell_draw(&scene,balls,t-81+414*which,t);
-        memcpy(scene.view,view,sizeof scene.view);
+        if(t>=450)memcpy(scene.view,view,sizeof scene.view);
     }
     rb_max_particles(vfx,vsize,f,scene.view);
     if(grade && t>=900 && t<1000 && fade[0]>.5f){
@@ -261,6 +288,7 @@ extern "C" int xd_max_draw_impl(const float* view,float unit,int t,int which,con
         const float light[]={1.f,.93f,.97f,.71f*fade[3]};
         flash(light);
     } else flash(fade);
+    }
     glDepthMask(GL_TRUE);glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
     glBindVertexArray(0);glActiveTexture(GL_TEXTURE0);
     gx::glcInvalidate();

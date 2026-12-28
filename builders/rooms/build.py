@@ -52,7 +52,7 @@ def build(ctx,target):
     sys.path[:0]=[str(src/'stubs'),str(addon)]
     sys.modules.pop('sitecustomize',None)
     import sitecustomize, room_clear
-    cache=tools/sha(here/'room_clear.py')[:16]
+    cache=tools/hashlib.sha256((sha(here/'room_clear.py')+sha(here/'hsd_survey.py')).encode()).hexdigest()[:16]
     cache.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=work) as tmp, ThreadPoolExecutor(max_workers=1) as pool:
         for row,name,data in archives(ctx):

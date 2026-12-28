@@ -249,8 +249,20 @@ static void mxp_instance(const uint8_t *d,const uint8_t *m,const uint8_t *mesh,
             // actors. Keep the sky behind the giant at the stage backdrop,
             // retaining the original camera and perspective for its UVs.
             const float distance=fmaxf(100.f,-view[2][3]-view[2][1]*1145.f+560.f);
-            const float z=proj[6]/(cm*distance)-proj[5];
-            out->clip[2]=out->clip[3]*((2.f*vp[5]-1.f)+2.f*(vp[5]-vp[4])*z);
+            if(!skyOver){
+                const float z=proj[6]/(cm*distance)-proj[5];
+                out->clip[2]=out->clip[3]*((2.f*vp[5]-1.f)+2.f*(vp[5]-vp[4])*z);
+                continue;
+            }
+            // Laid over an arena with a ceiling, no Pokemon drawn yet: the
+            // nearest of that backdrop, of its own place in the air, and of the
+            // plane just under the ceiling and all that hangs from it. What
+            // stands nearer still (a post before the giant) stays before it.
+            // Each is linear in the picture as one over the distance.
+            float close=fmaxf(1.f,out->clip[3]/distance);
+            if(roofOver>0.f)close=fmaxf(close,(view[0][1]*p[0]+view[1][1]*p[1]+view[2][1]*p[2])/roofOver);
+            const float z=proj[6]/cm*close-proj[5]*out->clip[3];
+            out->clip[2]=out->clip[3]*(2.f*vp[5]-1.f)+2.f*(vp[5]-vp[4])*z;
         }
     }
     glUniform4fv(mxp.colors,2,colors);

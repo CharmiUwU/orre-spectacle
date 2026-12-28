@@ -304,6 +304,15 @@ static void zv_prepare(gptr p, u32 id, int dance)
         /* At the emblem cue these lenses see beyond the 400 x 240
          * backing. Each resource's first emitter is the matte only. */
         if (id!=698 && id!=700 && id!=719 && id!=728 && (id<723 || id>726)) return;
+    } else if (zfx.tall[0]>0) {
+        /* (a row as Ultra Sun plays it needs none of this, but the wave whose corners have joints of their own) */
+        if (pair!=628) return;
+        zv_wave.bones=0;
+        for (u32 j=0;j<rd32(p+8);j++) {
+            const gptr part=p+rd32(p+rd32(p+12)+4*j);
+            if (!strncmp((const char*)G(part),"ez_0_04_c02_bg_poisonwave01",32)) zv_bind_wave(part);
+        }
+        return;
     } else {
         if (id==695) zv_signature_light(p,id);
         if (id==697 || id==699) { zv_signature_light(p,id); return; }

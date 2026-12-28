@@ -1,0 +1,110 @@
+{
+ "battle": {
+  "why": "seen from the battle's own view from the first tick to the last",
+  "moves": [362, 367, 374, 410, 418, 420, 488, 496, 499, 518, 519, 520, 582, 584, 594, 597, 599, 609, 611, 668, 670, 685, 742, 750, 799, 810]
+ },
+ "script": {
+  "why": "newer moves that play by the camera commands of their script; the others keep the tracks of the first edition",
+  "moves": [356, 360, 365, 368, 369, 375, 384, 385, 390, 394, 396, 405, 407, 408, 413, 415, 425, 427, 428, 433, 434, 437, 439, 441, 446, 452, 453, 457,
+   458, 460, 462, 463, 470, 471, 472, 478, 480, 482, 484, 487, 491, 492, 494, 501, 502, 503, 505, 509, 510, 512, 513, 515, 521, 522, 523, 527, 528, 529,
+   530, 533, 535, 541, 542, 543, 546, 549, 550, 556, 557, 559, 564, 566, 572, 574, 576, 577, 578, 579, 580, 581, 586, 587, 589, 591, 598, 604, 607, 608,
+   612, 613, 614, 615, 616, 619, 620, 660, 662, 666, 667, 673, 676, 678, 679, 681, 682, 683, 684, 689, 692, 693, 704, 705, 708, 709, 710, 711, 712, 720,
+   744, 745, 752, 753, 754, 756, 775, 778, 784, 785, 786, 787, 788, 795, 798, 801, 802, 804, 806, 807, 808, 812, 813, 814, 817, 820, 823, 824, 826, 10601]
+ },
+ "near": {
+  "why": "the tick at which a view of both closes in on the target (-1: never, what matters comes back to the user), and to what part of the picture's height in per cent; moves without an entry take the last blow of their script",
+  "356": [44, 40], "390": [58, 30], "446": [74, 24], "564": [50, 30], "786": [98, 46], "408": [128, 46], "418": [55, 46], "582": [90, 46],
+  "594": [40, 46], "597": [60, 46], "599": [66, 36], "685": [90, 46], "750": [130, 46], "810": [130, 46], "165": [76, 46],
+  "71": [-1, 46], "72": [-1, 46], "138": [-1, 46], "202": [-1, 46], "614": [-1, 46], "60343": [-1, 46], "91": [-1, 46], "155": [-1, 46]
+ },
+ "drop": {
+  "why": "keys left out: one between two others of a tick each, a look up from afar just before the cut to a small target, a cut to the battle's view that would end an eased view as it begins",
+  "319": [[21, 21]], "543": [[96, 96]], "615": [[196, 196]], "619": [[82, 82]]
+ },
+ "start": {
+  "why": "keys that begin later: 441 follows the user only when it is out of sight, 756 comes down with the court",
+  "441": [[84, 127, 112]], "756": [[110, 230, 150]]
+ },
+ "arrive": {
+  "why": "a glide that is a cut to its end instead, on this tick",
+  "682": [[123, 148, 146]]
+ },
+ "closer": {
+  "why": "the same view once more, taken up between these two ticks: from the far view, for the wind, to the target as it is struck",
+  "784": [[19, 19, 30, 42]]
+ },
+ "both": {
+  "why": "the flight of a ball that overtakes the lens: both Pokemon for as long",
+  "682": [[102, 122]]
+ },
+ "alone": {
+  "why": "a view of the user for the wave behind it, though the target would be in the picture too",
+  "57": [[0, 0], [0, 25]], "330": [[0, 0], [0, 25]]
+ },
+ "raised": {
+  "why": "centimetres by which lens and aim stand higher, for the leap onto the wave",
+  "57": [[51, 100, 30], [171, 183, 30]], "330": [[51, 100, 30], [171, 183, 30]]
+ },
+ "target": {
+  "why": "a place in the field that belongs to the target: counted from there. The third number 1: it looks past the target on purpose; the fourth: 1 in a single battle only, 2 in both",
+  "616": [[55, 81, 0, 1], [122, 188, 1, 1]], "807": [[124, 124, 0, 2], [124, 140, 0, 2]]
+ },
+ "walled": {
+  "why": "the move's own walls stand behind the target and on one side: only from the script's side",
+  "433": [[0, 0], [20, 210]], "472": [[0, 0], [20, 210]], "478": [[0, 0], [20, 210]]
+ },
+ "still": {
+  "why": "back to both while the last bolts still strike round the target: a tiny one keeps its own view",
+  "87": [[224, 287]]
+ },
+ "pass": {
+  "why": "something flies past the lens: it stands where the source's measure has it",
+  "413": [[139, 139]], "546": [[140, 140], [141, 171]]
+ },
+ "follow": {
+  "why": "a glide along with a thing in its flight, however far round it goes",
+  "127": [[26, 101]], "338": [[27, 107]], "360": [[70, 95]], "369": [[38, 83]], "439": [[190, 233]], "676": [[76, 107]], "798": [[76, 102]]
+ },
+ "along": {
+  "why": "a place along the lane where the move's own sets stand",
+  "556": [[50, 117]]
+ },
+ "leave": {
+  "why": "the body is thrown out of the picture, which stays where it was",
+  "463": [[167, 215], [274, 298]]
+ },
+ "ground": {
+  "why": "counted from the ground, not from where the user hangs in the air by then",
+  "798": [[76, 102]]
+ },
+ "head": {
+  "why": "what hangs on the lens or over the head has to meet the face",
+  "moves": [43, 137, 462, 608, 673]
+ },
+ "body": {
+  "why": "of those, seen from the body and not from a point of the head",
+  "moves": [608]
+ },
+ "wide": {
+  "why": "the thrown ball comes into the empty picture from its side: as wide a view as the source's 16:9 has there",
+  "moves": [720]
+ },
+ "lens": {
+  "why": "a lens of 0 stays the one before it: with 35 degrees the picture of one would become one of both, too narrow for what flies between them",
+  "moves": [396, 543, 559, 806]
+ },
+ "moved": {
+  "why": "where the script has moved the target along the lane, in centimetres, from a tick on",
+  "824": [123, 1400]
+ },
+ "look": {
+  "why": "own eye and aim, in centimetres from the body, where our lane shows bare floor or an empty sky: the light the meteors come from, the roots before the drummer, the place the user has left",
+  "434": [[78, 139, [0, 50, 50], [-167, 384, 137]]],
+  "778": [[0, 35, [100, 30, 550], [0, -15, 0]], [35, 100, [100, 30, 650], [0, 130, 0]]],
+  "808": [[142, 142, [150, 0, -400], [40, 0, 0]]]
+ },
+ "place": {
+  "why": "own eye and aim in the field, in centimetres from its middle, with lens and easing: from the side, over the court, both Pokemon under its near edge",
+  "756": [[65, 110, [330, 235, -170], [0, 75, -20], 50, 3]]
+ }
+}

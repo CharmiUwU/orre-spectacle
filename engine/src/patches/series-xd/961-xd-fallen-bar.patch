@@ -1,0 +1,19 @@
+# port: the HP bar of one that has fainted closes with the end of its scene. It stood on for half a second over the next picture, the winner's.
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqBasis.cpp
+@@ -372,6 +372,7 @@
+ u16 fightOutPokemonIsJoutaiKie(FightOutPokemon* fop);
+ u8 fightOutPokemonIsUseHensinBuff(FightOutPokemon* fop);
+ void fightOutPokemonKizetuEffect(FightOutPokemon* fop, u8 mode);
++void colo_fallen_bar(void* fop);   /* port: host/battlespeed.c */
+ void fightOutPokemonSetBuffJoutaiDataId(FightOutPokemon* fop, u16 id, s32 value);
+ void fightOutPokemonSetHensinStatusAfterLevelUp(FightOutPokemon* fop);
+ void fightOutPokemonSetJoutaiMigawariHp(FightOutPokemon* fop, s32 hp);
+@@ -2372,6 +2373,7 @@
+     fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, pokemon);
+     fightOutPokemonKizetuEffect(pokemon, 2);
+     fightMenuFightOutPokemonCloseStatusMenu(pokemon, type, 0);
++    colo_fallen_bar(pokemon);   /* port: at once, not half a second later */
+     fightOutPokemonKizetuEffect(pokemon, 3);
+     fightSeqKizetuInit(pokemon);
+     fightSeq_NextWazaSeq(2);

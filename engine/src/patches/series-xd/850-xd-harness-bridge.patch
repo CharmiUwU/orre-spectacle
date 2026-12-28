@@ -1,4 +1,4 @@
-# The stream harness's bridge (host/xd/harness.inc, XD_HARNESS_PORT): VS MODE's results screen waits for the next
+# The offline battle driver (host/xd/harness.inc): VS MODE's results screen waits for the next
 # battle's start and goes round menuToolBattleMain's loop again (menuCB_BattleResult answers colo_online_results' 0xB1),
 # and the battle's arena and music are the start's (menuCB_Battle asks colo_online_floor and colo_online_bgm).
 diff --git a/src/game/menuCB_Battle.cpp b/src/game/menuCB_Battle.cpp
@@ -21,7 +21,7 @@ index a770c09..19155c0 100644
          bgm = staBGM_tunaide[work->bgmCounter];
      }
 +#ifdef COLO_XD
-+    bgm = colo_online_bgm(bgm);   /* (the stream harness's bridge: the start's music, host/xd/harness.inc) */
++    bgm = colo_online_bgm(bgm);   /* (the offline battle driver: the start's music, host/xd/harness.inc) */
 +#endif
      fightEncountDataBiosSetBgmSndId(encounter, bgm);
      if (_CB.mode != 1) {
@@ -52,7 +52,7 @@ index 2ad4ef6..ff4a646 100644
      /* online (host/xd/online.c): once the player has seen how it ended, back to the launcher */
 -    colo_online_results();
 +    {
-+        /* (the stream harness's bridge, host/xd/harness.inc: the next battle's start, then round again, 0xB1) */
++        /* (the offline battle driver, host/xd/harness.inc: the next battle's start, then round again, 0xB1) */
 +        s32 online = colo_online_results();
 +        if (online >= 0) {
 +            return online;

@@ -1,0 +1,75 @@
+# port: what of a Pokemon lies under the floor stays hidden while the light of its ball plays (send-out, recall, faint): layer 4, which it is on then,
+# cleared the depth of all drawn before it, so claws, spikes and the ground part of a body showed through the floor. COLO_BALL_LIGHT_DEPTH=0: as before.
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
+@@ -523,6 +523,42 @@
+ /* Port: the Shadow aura's hold on layer 4's depth clear ends when a sequence of the game's starts (below) */
+ extern "C" void colo_xd_aura_keep_depth(s32 keep);
+ 
++/* Port: a Pokemon that comes out of its ball, goes back into it or faints is on layer 4 as well (the sequences of the ball's light have flag 2),
++ * and the clear of the depth there let what of it lies under the floor show through it: the claws and spikes of one that has fallen, the body
++ * of a Diglett. It seemed to hover. While the light plays, the depth stays (host/xd/faint_light.c). */
++extern "C" u32 colo_sequence_keeps_depth(u32 waza, u32 kind, u32 flags);
++static _GSmodel* colo_xd_ball_models[4];   /* those whose ball's light plays; the ball thrown and its trainer may be on the layer beside them */
++static s32 colo_xd_ball_kept;
++static s32 colo_xd_ball_mark(_GSmodel* model, s32 on) {
++    s32 i, left = 0, room = -1;
++    for (i = 0; i < 4; i++) {
++        if (colo_xd_ball_models[i] == model) {
++            colo_xd_ball_models[i] = 0;
++        }
++        if (colo_xd_ball_models[i] != 0) {
++            left++;
++        } else {
++            room = i;
++        }
++    }
++    if (on && room >= 0) {
++        colo_xd_ball_models[room] = model;
++        left++;
++    }
++    return left;
++}
++static void colo_xd_layer_taken(WazaSequence* seq, _GSmodel* model) {
++    colo_xd_ball_kept = colo_sequence_keeps_depth(seq->m_wazaID, seq->m_kind, seq->m_flags) != 0;
++    colo_xd_ball_mark(model, colo_xd_ball_kept);
++    colo_xd_aura_keep_depth(colo_xd_ball_kept);   /* (0: layer 4 drawn over everything again, as the game draws it) */
++}
++static void colo_xd_layer_left(_GSmodel* model) {
++    if (colo_xd_ball_mark(model, 0) == 0 && colo_xd_ball_kept) {
++        colo_xd_ball_kept = 0;
++        colo_xd_aura_keep_depth(0);
++    }
++}
++
+ /* Port: a sequence in whose place Sword's own effect plays (host/common_fx.inc). It has no picture, sound or motion: what is left
+  * of it is its time, its camera and its events (asleep, frozen and so on), which all happen, the late ones as it ends */
+ extern "C" u32 colo_common_fx_quiet(WazaSequence* seq);
+@@ -608,7 +644,7 @@
+         if ((m_flags & 2) && g_EnableModelLayerChange) {
+             s32 layers[1] = {4};
+             GSmodelSetRenderLayer(model, 1, layers);
+-            colo_xd_aura_keep_depth(0);   /* Port: layer 4 drawn over everything again, as the game draws it */
++            colo_xd_layer_taken(this, model);   /* Port: see above */
+         }
+         if (camera) {
+             battleCameraStartWaza(this);
+@@ -635,6 +671,7 @@
+ static inline void resetWazaModelLayer(_GSmodel* model) {
+     s32 layers[1] = {2};
+     GSmodelSetRenderLayer(model, 1, layers);
++    colo_xd_layer_left(model);   /* Port: see above */
+ }
+ 
+ inline void WazaSequence::ApplyStopInline() {
+@@ -1047,8 +1084,8 @@
+     colo_xd_aura_on_layer4_count = 0;
+ }
+ void colo_xd_aura_frame_end(void) {
+-    colo_xd_aura_keep_depth(colo_xd_aura_on_layer4_count != 0 &&
+-                            !colo_xd_layer_has_other_models(4, colo_xd_aura_on_layer4, colo_xd_aura_on_layer4_count));
++    colo_xd_aura_keep_depth(colo_xd_ball_kept || (colo_xd_aura_on_layer4_count != 0 &&
++                            !colo_xd_layer_has_other_models(4, colo_xd_aura_on_layer4, colo_xd_aura_on_layer4_count)));
+ }
+ 
+ /* stopped, its generators gone: the Pokemon is hidden or doesn't show it now */

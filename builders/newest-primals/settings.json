@@ -1,0 +1,47 @@
+{
+  "pm0382_51_00": {
+    "row": "404-1",
+    "national": 382,
+    "sizes": {"body_a_01": 512, "body_b_00": 512, "body_b_01": 1024, "body_b_02": 512},
+    "raised": 200,
+    "colours": {
+      "normal": {"body_a_00": {"BaseColorLayer1": [0.02, 0.088, 0.47, 1.0], "ShadowingColorLayer1": [0.3, 0.35, 0.55, 0.0]}},
+      "shiny": {"body_a_00": {"BaseColorLayer1": [0.02, 0.021, 0.026, 1.0]}}
+    },
+    "glow": {
+      "material": "body_b_00",
+      "parts": ["_core_", "_entrails_", "_entrailstail_"],
+      "normal": [[250, 248, 215], [255, 248, 165], [255, 200, 125]],
+      "shiny": [[225, 240, 232], [242, 232, 118], [242, 150, 160]]
+    },
+    "shell": {
+      "material": "body_b_01",
+      "gone": ["_core_", "_entrails_", "_entrailstail_", "_bodyura_"],
+      "far": 600,
+      "near": 0.3,
+      "cell": 15,
+      "light": 0.8,
+      "unlit": true,
+      "camera": [0, 0.45, -1],
+      "facing": 0.7,
+      "not": ["body_a_00"]
+    },
+    "windows": {
+      "heart": {"normal": [255, 170, 90], "shiny": [240, 120, 150]},
+      "tusks": [[0.066, 0.855], [0.93, 0.86]],
+      "mouth": {
+        "at": [0.5, 0.82],
+        "base": {"normal": [238, 234, 216], "shiny": [216, 234, 236]},
+        "band": {"normal": [255, 232, 120], "shiny": [240, 228, 100]},
+        "teeth": {"normal": [250, 205, 90], "shiny": [236, 200, 80]},
+        "rim": {"normal": [154, 171, 183], "shiny": [156, 190, 189]}
+      }
+    }
+  },
+  "pm0383_51_00": {
+    "row": "405-1",
+    "national": 383,
+    "sizes": {"body_a_00": 512, "body_a_01": 512, "body_a_02": 512, "body_b_00": 512, "body_b_01": 512, "body_b_02": 512, "body_b_03": 512},
+    "shell": {"material": "body_b_02", "far": 60, "near": 0, "cell": 5, "light": 1, "outwards": true}
+  }
+}

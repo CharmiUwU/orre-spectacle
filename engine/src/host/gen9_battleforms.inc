@@ -1,4 +1,4 @@
-/* ---- the in-battle forms of four later Pokemon (forms job 2, 2026-12-14), by their abilities (host/gen9_abilities.h:
+/* ---- the in-battle forms of four later Pokemon, by their abilities (host/gen9_abilities.h:
  * Zero to Hero 279, Gulp Missile 242, Ice Face 249, Hunger Switch 259, the game's numbers: Showdown's + 1). Included at
  * the end of host/gen4.c, after host/gen9_abilities.inc. Pokemon Showdown's generation 9 is the reference (data/abilities.ts
  * zerotohero, gulpmissile, iceface, hungerswitch; data/moves.ts dive's onTryMove and aurawheel's onModifyType).
@@ -8,12 +8,13 @@
  * face and box picture from the pack (FORM entries by the 3DS games' form number: Palafin 1 Hero, Cramorant 1 Gulping
  * and 2 Gorging, Eiscue 1 Noice, Morpeko 1 Hangry). A model is made again by the game's own form check after a move and
  * at the turn's end (Castform's change: "... transformed!"; g6_form_model_change), not while the Pokemon is out of
- * sight (Dive). The Pokemon is found by its National number (its row may be any of its species' rows), never a
- * Pokemon that has transformed.
+ * sight (Dive); Eiscue's as the hit breaks its face or the hail mends it (g6_form_scene), Cramorant's at once and without
+ * the light (g9b_swap: Sword's script for it, ee035, is empty). The Pokemon is found by its National number (its row may
+ * be any of its species' rows), never a Pokemon that has transformed.
  *
  * - Palafin, Zero to Hero: the first time it leaves the field with HP (any switch: its trainer's, U-turn, Flip Turn,
  *   Baton Pass, an Eject Button, Roar...) it is its Hero Form for the rest of the battle, out or not
- *   (formeChange isPermanent); "X underwent a heroic transformation!" as it next comes out, once. It comes out already
+ *   (formeChange isPermanent); its text (M9A_ZERO_TO_HERO) as it next comes out, once. It comes out already
  *   in that form (its model is made as the Hero's). HP is the same in both forms (base 100).
  * - Cramorant, Gulp Missile: Surf that hits (Showdown: onSourceTryPrimaryHit, before the hit; here after it) or Dive's
  *   first turn changes it from its own form: Gulping (Arrokuda) above half its HP, Gorging (Pikachu) at half or less.
@@ -26,8 +27,8 @@
  * - Morpeko, Hunger Switch: at every turn's end (Showdown's residual, late) it changes Full Belly <-> Hangry Mode; it
  *   comes out in Full Belly Mode. Aura Wheel is Electric in Full Belly Mode and Dark in Hangry Mode (its Speed raise is
  *   the move's own effect: the launcher plays it as Flame Charge's).
- * The harness's bridge gets each form's name of its own (M9B_BRIDGE_*), the battle shows the plain species name. ---- */
-/* (their numbers and the bridge's names: host/gen9_battleforms.h) */
+ * The battle driver gets each form's name of its own (M9B_BRIDGE_*), the battle shows the plain species name. ---- */
+/* (their numbers and the driver's names: host/gen9_battleforms.h) */
 
 /* the forms' stats (G6Form: HP Atk Def SpA SpD Spe; types as their own, unchanged): Palafin-Hero and Eiscue-Noice. Gulping,
  * Gorging and Hangry have their species' stats, so they have no row here (their stats stay the Pokemon's own) */
@@ -56,7 +57,7 @@ static const G6Form* g9b_form_of(gptr out)
 /* the form it is in for the whole battle, out or not (Palafin's Hero, Eiscue's Noice: G6Mon), else -1 */
 static int g9b_lasting(gptr pokemon, u32 species)
 {
-    if (g7ash_lasting(pokemon, species)) return 1;
+    if (g7ash_lasting(pokemon, species) || g7_busted(pokemon, species) || g7_completed(pokemon, species)) return 1;   /* (Ash-Greninja, Mimikyu's Busted Form, Zygarde Complete) */
     u32 n = g9b_national(species);
     if (n != N9B_PALAFIN && n != N9B_EISCUE) return -1;
     G6Mon* mon = pokemon ? g6mon_of_copy(pokemon, 0) : 0;
@@ -82,11 +83,11 @@ static void g9b_set(gptr out, u32 form, const char* why)
 
 /* ---- the battle's state: each slot's Pokemon (Zero to Hero: the one that left), the weather last seen (Ice Face), the
  * one whose HUD face waits for its new model (face_out, its old form) ---- */
-static struct { G6Mon* slot[SLOTS]; u32 weather; u8 started; gptr face_out; u8 face_old; gptr surf_by; u16 surf_hp; } g9b;
+static struct { G6Mon* slot[SLOTS]; u32 weather; u8 started; gptr face_out; u8 face_old; gptr surf_by; u16 surf_hp; gptr struck, spat; u8 spat_form; } g9b;
 static void g9b_battle_start(void)
 {
     memset(&g9b, 0, sizeof g9b);
-    memset(&g9f_shell, 0, sizeof g9f_shell);   /* (job 1's Tera Shell memory, host/gen6_mega.inc: not the last battle's) */
+    memset(&g9f_shell, 0, sizeof g9f_shell);   /* (Tera Shell's memory, host/gen6_mega.inc: not the last battle's) */
 }
 
 /* the HUD face (colo_fight_out_form_face): the form of the model on the field. One whose form changed and whose model the
@@ -115,11 +116,35 @@ static void g9b_face_preload(gptr out)
  * the HUD shows its face now */
 void colo_gen6_form_model_swapped(gptr out)
 {
+    if (out && (figthOutPokemonGetPokemonDataId(out) & 0xFFFF) == 385) g6m_refresh_hud(out);   /* (Castform's of this weather, or its own again: g6m_active_form) */
     if (!out || g9b.face_out != out) return;
     g9b.face_out = 0;
     g6m_refresh_hud(out);
 }
 
+
+/* Cramorant with its prey, and without it again: its model changes between two pictures, where it stands or under water, as in the
+ * newest games (Sword's script for the catch, ee035, is empty; the spit's ends with the other model in place). 0: not a Cramorant's, or
+ * nothing to change: the game's own check goes on. spits: beaten or not, and the picture is of it */
+static int g9b_swap(gptr out, u32 species, int spits)
+{
+#if COLO_XD
+    extern u32 colo_form_swap(gptr out, u32 filmed);   /* host/xd/form_scene.c */
+    G6Volatile* v = out ? g6vol(out) : 0;
+    if (!v || g9b_national(species) != N9B_CRAMORANT || !(alive(out) || spits) || v->form == v->form_shown || !colo_pack_form_model(species & 0xFFFF, 1)) return 0;
+    const u8 was = v->form_shown;
+    v->form_shown = v->form;
+    g9b_face_wait(out, was);
+    g9b_face_preload(out);
+    if (!fightOutPokemonGetJoutaiMigawariHp(out) && !colo_form_swap(out, (u32)spits)) { v->form_shown = was; g9b.face_out = 0; return 0; }
+    g9b.face_out = 0;
+    g6m_refresh_hud(out);
+    return 1;
+#else
+    (void)out; (void)species; (void)spits;
+    return 0;
+#endif
+}
 
 /* Zero to Hero: it left the field with HP */
 static void g9b_left(gptr out, gptr pokemon)
@@ -261,7 +286,8 @@ static void g9b_move_starts(gptr attacker, u32 move)
 {
     (void)attacker; (void)move;
     g9b_iced = 0;   /* (a hit Ice Face took is the last move's) */
-    g9b.surf_by = 0;
+    g9b.surf_by = g9b.struck = g9b.spat = 0;
+    g6_relic_sung = 0;
     if (g9b.face_out) { gptr o = g9b.face_out; g9b.face_out = 0; if (alive(o)) g6m_refresh_hud(o); }   /* (a change script that never put its model out) */
 }
 /* nothing has stopped it (flinch, sleep, freeze, full paralysis, confusion: colo_gen4_move_proceeds): Dive's first turn
@@ -269,20 +295,52 @@ static void g9b_move_starts(gptr attacker, u32 move)
 static void g9b_move_proceeds(gptr attacker)
 {
     u32 move = attacker ? fightOutPokemonGetUseWazaDataId(attacker) & 0xFFFF : 0;
+    if (move) g6_stance_change(attacker, move);   /* (host/gen6_abilities.inc) */
     if (attacker && g6_national(move) == N9B_SURF) { Battler b; read_battler(attacker, &b); g9b.surf_by = attacker; g9b.surf_hp = (u16)b.hp; return; }
     if (!attacker || g6_national(move) != N9B_DIVE || g9b_hidden(attacker)) return;   /* (its first turn only) */
     g9b_catch(attacker, "Dive");
 }
 /* the spit, at the attacker: a quarter of its most HP (Rough Skin's script, the ability's name), then Defense down one or
  * paralysis; Cramorant its own form again */
+#if COLO_XD
+/* Rough Skin's script in XD: flags (0x36), the burst on the one hurt (0x46) and the wait for it (0x0b), then from here the damage
+ * (0x0c), the words and the faint: where it goes on when the prey's own scene has shown the hit */
+enum { SPIT_HURT = 18, SPIT_FLAGS = 0x00100100 };
+static void g9b_spat(gptr cramorant)
+{
+    g9b_set(cramorant, 0, "spat its prey");
+    g9b_swap(cramorant, figthOutPokemonGetPokemonDataId(cramorant) & 0xFFFF, 1);   /* (the hit it spits for can have been its last) */
+}
+#endif
+/* the prey flies at it and strikes, Cramorant without it from then on (host/xd/spit_scene.c); 1: shown, now or before its fall */
+static int g9b_spit_seen(gptr cramorant, gptr attacker, u32 form)
+{
+#if COLO_XD
+    extern u32 colo_spit_scene(gptr spitter, gptr target, u32 prey, void (*spat)(gptr));
+    extern u32 colo_xd_species(u32 species);
+    if (g9b.spat == cramorant) return 1;
+    return !(rd32(wsa(A_FLAGS)) & 0x80) && !fightOutPokemonGetJoutaiMigawariHp(cramorant) && rd8(S_ROUGH_SKIN + SPIT_HURT) == 0x0C &&
+           colo_spit_scene(cramorant, attacker, form == G9B_GORGING ? 25u : colo_xd_species(926), g9b_spat);
+#else
+    (void)cramorant; (void)attacker; (void)form;
+    return 0;
+#endif
+}
 static void g9b_spit(gptr cramorant, gptr attacker, u32 form)
 {
     Battler a; read_battler(attacker, &a);
-    gptr waza = pokemonGetStatus(attacker, 0, 0xD9, 0);
+    gptr waza = pokemonGetStatus(attacker, 0, 0xD9, 0), hurt = S_ROUGH_SKIN;
+#if COLO_XD
+    if (g9b.spat == cramorant) { colo_xd_mega_camera(fightOutPokemon_GetSequencePtr(attacker)); colo_xd_mega_camera(0); }   /* (one shot of it: the picture is still of the place where Cramorant fell) */
+    if (g9b_spit_seen(cramorant, attacker, form)) hurt = S_ROUGH_SKIN + SPIT_HURT;
+#endif
     if (a.ability != AB_MAGIC_GUARD) {
         u32 was = wazaGetStatus(waza, 0, 0x2D, 0);
         wazaSetStatus(waza, 0, 0x2D, 0, (u32)-divided(-(s32)a.base_hp, 4));
-        run(S_ROUGH_SKIN);
+#if COLO_XD
+        if (hurt != S_ROUGH_SKIN) wr32(wsa(A_FLAGS), rd32(wsa(A_FLAGS)) | SPIT_FLAGS);
+#endif
+        run(hurt);
         wazaSetStatus(waza, 0, 0x2D, 0, was);
         read_battler(attacker, &a);
     }
@@ -311,6 +369,39 @@ static void g9b_spit(gptr cramorant, gptr attacker, u32 form)
     }
     g9b_set(cramorant, 0, "spat its prey");
 }
+/* one a move of `attacker`'s has hit, with prey in its beak: which (0: none, or it cannot spit) */
+static u32 g9b_spits(gptr cramorant, gptr attacker)
+{
+    if (!attacker || attacker == cramorant || !g9b_own(cramorant, N9B_CRAMORANT, AB9_GULP_MISSILE) || g9b_hidden(cramorant)) return 0;
+    G6Volatile* v = g6vol(cramorant);
+    const u32 move = fightOutPokemonGetUseWazaDataId(attacker) & 0xFFFF, form = g9b.spat == cramorant ? g9b.spat_form : v ? v->form : 0;
+    if (!form || g9_status_move(move) || !alive(attacker) || fightOutPokemonCheckFightOut(attacker) != 1) return 0;
+    if (logging()) colo_log("gen9: forms2: Cramorant %08x spits its %s at %08x%s\n", cramorant, form == G9B_GORGING ? "Pikachu" : "Arrokuda", attacker,
+                            alive(cramorant) ? "" : g9b.spat == cramorant ? ", which it did before its fall" : ", beaten");
+    return form;
+}
+/* a move's damage to it, as the game takes its HP (g6_illusion_hit) */
+static void g9b_struck(gptr target) { g9b.struck = target; }
+/* it is about to fall (colo_gen6_before_faint): beaten by a move's hit it spits all the same, and first (Showdown's onDamagingHit
+ * comes before the faint). An attacker which that would beat as well falls after it as ever, so that who is left stays the same: only
+ * the prey strikes here then, and what it does to it comes after the hit (g9b_after_damage) */
+static void g9b_falls(gptr out)
+{
+    const int hit = g9b.struck == out;
+    g9b.struck = 0;
+    const gptr attacker = hit ? fightTargetGetPtrAsNowFightType(0x11, 0) : 0;
+    const u32 form = attacker ? g9b_spits(out, attacker) : 0;
+    if (!form) return;
+    Battler a; read_battler(attacker, &a);
+    const u32 flags = rd32(wsa(A_FLAGS)), effect = rd8(wsa(EFFECT_BYTE));
+    const gptr was = fightFloorGetStatus(0, 0, 0x4B, 0);
+    if (a.ability == AB_MAGIC_GUARD || (s32)a.hp > -divided(-(s32)a.base_hp, 4)) g9b_spit(out, attacker, form);
+#if COLO_XD
+    else if (g9b_spit_seen(out, attacker, form)) { extern void colo_spit_drops(void); colo_spit_drops(); g9b.spat = out; g9b.spat_form = (u8)form; }
+#endif
+    wr32(wsa(A_FLAGS), flags); wr8(wsa(EFFECT_BYTE), (u8)effect);
+    fightFloorSetStatus(0, 0, 0x4B, 0, was);
+}
 
 /* ---- after a hit (g9a_after_damage): Ice Face said, the Surf catch, the spit ---- */
 static int g9b_after_damage(gptr attacker, gptr defender, int took)
@@ -321,18 +412,18 @@ static int g9b_after_damage(gptr attacker, gptr defender, int took)
         g9a_say(defender, M9A_ICE_FACE);
         ran = 1;
     }
+    /* the look the hit broke, now: Ice Face's, Disguise's (said by host/gen7_abilities.inc just before) */
+    const u32 hit = defender ? figthOutPokemonGetPokemonDataId(defender) & 0xFFFF : 0;
+    if ((hit == SP_MIMIKYU || g9b_national(hit) == N9B_EISCUE) && g6_form_scene(defender)) { run(s6a_change_over); ran = 1; }
     /* (only a Surf that went ahead this turn: a fully paralyzed, flinched or sleeping Cramorant's move still ends
      * through the game's after-damage step, with the last turn's hit still marked) */
-    if (attacker != defender && g9b.surf_by == attacker && g6_national(fightOutPokemonGetUseWazaDataId(attacker) & 0xFFFF) == N9B_SURF) g9b_catch(attacker, "Surf");
-    if (took && attacker != defender && g9b_own(defender, N9B_CRAMORANT, AB9_GULP_MISSILE) && !g9b_hidden(defender)) {
-        G6Volatile* v = g6vol(defender);
-        u32 move = fightOutPokemonGetUseWazaDataId(attacker) & 0xFFFF;
-        if (v && v->form && !g9_status_move(move) && alive(attacker) && fightOutPokemonCheckFightOut(attacker) == 1) {
-            if (logging()) colo_log("gen9: forms2: Cramorant %08x spits its %s at %08x\n", defender, v->form == G9B_GORGING ? "Pikachu" : "Arrokuda", attacker);
-            g9b_spit(defender, attacker, v->form);
-            ran = 1;
-        }
+    if (attacker != defender && g9b.surf_by == attacker && g6_national(fightOutPokemonGetUseWazaDataId(attacker) & 0xFFFF) == N9B_SURF) {
+        g9b_catch(attacker, "Surf");
+        g9b_swap(attacker, figthOutPokemonGetPokemonDataId(attacker) & 0xFFFF, 0);
     }
+    const u32 prey = took ? g9b_spits(defender, attacker) : 0;
+    if (prey) { g9b_spit(defender, attacker, prey); ran = 1; }
+    g9b.struck = g9b.spat = 0;
     return ran;
 }
 
@@ -344,7 +435,9 @@ static void g9b_ice_back(gptr out)
     if (!mon || !mon->noice) return;
     mon->noice = 0;
     g9b_set(out, 0, "Ice Face back in the hail");
+    const int shown = g6_form_scene(out);
     g9a_say(out, M9A_ICE_FACE_BACK);
+    if (shown) run(s6a_change_over);
 }
 static void g9b_field(void)
 {
@@ -397,7 +490,7 @@ static void g9b_turn_end(gptr out)
     if (v) g9b_set(out, v->form ? 0 : G9B_HANGRY, "Hunger Switch");
 }
 
-/* ---- for the bridge (host/gen6_mega.inc colo_bridge_form, host/xd/harness.inc) ---- */
+/* ---- for the battle driver (host/gen6_mega.inc colo_bridge_form, host/xd/harness.inc) ---- */
 static gptr g9b_bridge_name(u32 species, u32 form)
 {
     u32 n = g9b_national(species), key = 0;

@@ -14,12 +14,12 @@
  *     its file group in every language; the battlefield's row is the template's with that floor number (and the
  *     stage's terrain, if it names one). The game's own rows keep their numbers and bytes.
  *
- * So a battle on an added stage is asked for as on any other: by its row of fight_floor_data (the bridge's "arena").
+ * So a battle on an added stage is asked for as on any other: by its row of fight_floor_data (the driver's "arena").
  * VS MODE's cards before and after the battle name an added stage by its name in the file (at the end of this file).
  * Nothing here runs without XD_STAGES.
  *
  * The file (big-endian): "XDSTAGE1", u32 count, then per stage a 0x60-byte header
- *   +0x00 char name[48]      the stage's name for the bridge's tables
+ *   +0x00 char name[48]      the stage's name
  *   +0x30 u32 template_row   the row of fight_floor_data it is a copy of
  *   +0x34 u32 terrain        tikeiDataId, or 0xFFFFFFFF for the template's
  *   +0x38 u32 rdat_n         the model archive's bytes
@@ -206,14 +206,14 @@ void colo_stages_sync(void)
  *
  * The card before a battle and the card with its result name the stage with pictures of the six VS MODE stages' names:
  * the tool menus' items 0x4B8 to 0x4C3 (one or two words each), of which menuCB_BattleBeforeAfter6_Disp shows the ones
- * for _CB.selection. The bridge asks for any other battlefield as stage 0, so the card said PYRITE COLOSSEUM for it.
+ * for _CB.selection. The battle driver asks for any other battlefield as stage 0, so the card said PYRITE COLOSSEUM for it.
  *
  * For an added stage the pictures are left out and the stage's name is drawn in their place as the card's own text is:
  * the first picture's sprite is drawn by the game's own winSpriteDraw as a sprite with a message and no picture (the
  * trainer's name message of this card, 0x4276 or as fn_8007E634 gives it for the disc's country, whose text is value
  * 0x37: toobattle_drawHeroName2), so it takes the sprite's and the window's alpha and moves as the picture does. The
  * game's 2D layers have a scale (sprite.cpp's _spriteWork, 1.0 everywhere in the game): it is set for that one draw,
- * so the name is the size of a heading, and put back. The game's own battlefields (no name here) are
+ * so the name is the size of a heading, and put back. The six stages of VS MODE (no name here) are
  * drawn as ever, and so is everything with XD_STAGES_CARD_NAMES=0. */
 enum { CARD_FIRST = 0x4B8, CARD_LAST = 0x4C3, CARD_PICTURE = 0x378, CARD_MESSAGE = 0x4276, CARD_VALUE = 0x37,
        WINDOW_MENU = 0x4, WINDOW_OFFSET = 0x8C, ITEM_PICTURE = 0x4, ITEM_X = 0x6, ITEM_Y = 0x8,
@@ -221,7 +221,7 @@ enum { CARD_FIRST = 0x4B8, CARD_LAST = 0x4C3, CARD_PICTURE = 0x378, CARD_MESSAGE
        SPRITE_COLOUR = 0x64, SPRITE_DRAWS = 0x01 | 0x02 | 0x10 };     /* tagSPRITE_WORK.flags: a picture, a shape, a Flash movie */
 /* Where and how big, measured on 1920 x 1440 frames against the pictures (PYRITE COLOSSEUM, of 640 x 480: capitals from
  * line 48 to line 82, so 34 tall with their middle at 65; the name's middle at 320 across; filled with grey 231, or
- * 252 where SMS_TEXTURE_PACKS replaces them with the upscaled ones, as the live game does). The
+ * 252 where SMS_TEXTURE_PACKS replaces them with the upscaled ones). The
  * card's text has capitals from line 1 to line 17 of its message. A sprite's place is in whole numbers of the text's
  * own size (the window sets the layer's offset at each draw, so that cannot carry a fraction), so the scale is the one
  * that puts line 17 of a message at 22 on 82: 82 / 39 = 2.10 (capitals 33.6 tall). A name longer than 560 of the 640
@@ -232,21 +232,41 @@ enum { CARD_FIRST = 0x4B8, CARD_LAST = 0x4C3, CARD_PICTURE = 0x378, CARD_MESSAGE
 #define CARD_Y 65.0f
 #define CARD_CAPITALS 9.0f                  /* from the message's top to the middle of its capitals, at the text's own size */
 #define CARD_GREY 231u                      /* the pictures' fill as the disc has them */
-#define CARD_GREY_PACKS 252u                /* and as the upscaled texture pack draws them (measured with the live game's packs) */
+#define CARD_GREY_PACKS 252u                /* and as the upscaled texture pack draws them (measured) */
 #define SPRITE_WORK 0x803D5190u             /* sprite.cpp's _spriteWork[3]: {offset x, y, scale x, y} for the menu layer, layer 7, the rest */
 
 static char card_name[49];                  /* the stage of the battle that is set up, in capitals; "" for one of the game's own */
 static gptr card_text;                      /* it as the game's text */
+
+/* The game's own battlefields outside VS MODE, most of them rooms of the story, came here as stage 0 just the same, and the card called
+ * every one of them PYRITE COLOSSEUM. Their names (\xE9 is the game's own accented e);
+ * the six stages of VS MODE keep their pictures. */
+static const struct { u8 row; const char* name; } story_rooms[] = {
+    { 5, "Outskirt Stand" }, { 7, "Phenac City" }, { 8, "Phenac Mayor's House" }, { 9, "Phenac Gym" }, { 10, "Pyrite Town Entrance" },
+    { 11, "Pyrite Building" }, { 12, "Pyrite Cave" }, { 14, "Agate Village - Area 1" }, { 15, "Agate Shrine Cave" }, { 16, "Agate Village - Area 2" },
+    { 17, "Cipher Lab Entrance" }, { 18, "Cipher Lab" }, { 19, "Mt. Battle Outside" }, { 20, "Mt. Battle Inside" }, { 21, "Mt. Battle Grass" },
+    { 22, "Mt. Battle - Area 1" }, { 23, "Mt. Battle - Area 2" }, { 24, "Realgam Tower Dome" }, { 25, "Realgam Tower Lobby" },
+    { 26, "Realgam Tower Casino" }, { 27, "Realgam Tower Lounge" }, { 34, "Snagem Hideout" }, { 35, "Phenac Stadium" }, { 39, "Orre Colosseum" },
+    { 42, "S.S. Libra Deck" }, { 43, "Cipher Key Lair Interior" }, { 44, "Cipher Key Lair Rooftop" }, { 45, "Cipher Key Lair Outside" },
+    { 46, "Citadark Isle Fort 2F" }, { 47, "Citadark Isle Magma Room" }, { 48, "Citadark Isle Fort Interior" }, { 49, "Citadark Isle Dome Front" },
+    { 50, "Citadark Isle Pier" }, { 53, "Pok\xE9" "mon HQ Lab" }, { 54, "Gateon Port" }, { 55, "Gateon Lighthouse Rooftop" }, { 56, "Kaminko's House" },
+    { 63, "Cipher Key Lair Factory Roof" },
+};
+static const char* card_name_of(u32 row)
+{
+    for (size_t i = 0; i < sizeof story_rooms / sizeof story_rooms[0]; i++) if (story_rooms[i].row == row) return story_rooms[i].name;
+    return colo_stages_name(row);
+}
 
 /* The battle that is set up is on this row of fight_floor_data (host/xd/harness.inc's h_set_up, where VS MODE's stage is set) */
 void colo_stages_card_row(u32 row)
 {
     static int on = -1;                         /* XD_STAGES_CARD_NAMES=0: the cards as they were (PYRITE COLOSSEUM for an added stage) */
     if (on < 0) { const char* e = getenv("XD_STAGES_CARD_NAMES"); on = !(e && e[0] == '0'); }
-    const char* name = on ? colo_stages_name(row) : NULL;
+    const char* name = on ? card_name_of(row) : NULL;
     size_t n = 0;
     for (; name && name[n] && n < sizeof card_name - 1; n++)
-        card_name[n] = name[n] >= 'a' && name[n] <= 'z' ? (char)(name[n] - 'a' + 'A') : name[n] > ' ' && name[n] < 0x7F ? name[n] : ' ';
+        card_name[n] = name[n] >= 'a' && name[n] <= 'z' ? (char)(name[n] - 'a' + 'A') : (name[n] > ' ' && name[n] < 0x7F) || (u8)name[n] == 0xE9 ? name[n] : ' ';
     card_name[n] = 0;
     if (!n) return;
     if (!card_text) card_text = colo_low_alloc(2 * sizeof card_name);

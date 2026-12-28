@@ -1,7 +1,7 @@
-/* Dynamax's particle effects, Sword's own (EFFECTS' delivery: MPTC version 2 records, effects/SPEC.md), played in XD:
- * a port of effects/tools/play.py (the reference player: Emitter.emit_count / shape_point / emit_one / step,
- * particle_look, uv_transform, particle_geometry, shade) and of effects/tools/scene.py's Placement for the sets'
- * places, drawn with GX in the particle pass of the battle's camera, as port_src/xd/megafx.c draws the Mega Evolution.
+/* Dynamax's particle effects, Sword's own (MPTC version 2 records), played in XD:
+ * births, shapes and steps, the look of a particle, its
+ * picture, its geometry and shade, and the sets' places,
+ * drawn with GX in the particle pass of the battle's camera, as port_src/xd/megafx.c draws the Mega Evolution.
  *
  * The host (host/gen8_dynamax.inc, host/gen8_dmxfx.inc) loads a key's file (its pictures borrowed from the game's heap,
  * at full size or half), writes each run's stage (host/gen8_dmxfx_share.h: where the trainer, the giant and its target
@@ -84,7 +84,7 @@ extern void colo_dmxfx_note(u32 what, u32 a, u32 b, u32 c);
 #define SW(r, w) (((u32*)(r))[(w)])
 #define SF(r, w) (((f32*)(r))[(w)])
 
-/* ---- the record (effects/SPEC.md 2.1) ---- */
+/* ---- the record ---- */
 enum {
     R_PARENT = 0x020, R_FIRST_CHILD = 0x022, R_CHILD_COUNT = 0x024, R_MESH = 0x026, R_TEX = 0x028, R_BILLBOARD = 0x030,
     R_FOLLOW = 0x031, R_VOLUME = 0x032, R_BLEND = 0x033, R_OUT_MODE = 0x034, R_DEPTH_TEST = 0x035, R_DEPTH_WRITE = 0x036,
@@ -92,7 +92,7 @@ enum {
     R_TEX_AIN = 0x041, R_PRIM_CIN = 0x046, R_PRIM_AIN = 0x047, R_SHADER_TYPE = 0x048, R_COLOR_TYPE = 0x049,
     R_ALPHA_TYPE = 0x04B, R_N_COLOR_KEYS = 0x04D, R_N_ALPHA_KEYS = 0x04F, R_N_SCALE_KEYS = 0x051, R_CURVE_LOOP = 0x053,
     R_CURVE_LOOP_RAND = 0x058, R_ONE_TIME = 0x05D, R_INFINITE = 0x05E, R_ROT_AXES = 0x05F, R_ROT_REV_RAND = 0x062,
-    R_SWEEP_START_RANDOM = 0x067, R_LATITUDE_DIR = 0x068, R_PRIM_EMIT = 0x069, R_WORLD_GRAVITY = 0x06A, R_FADE_EMIT = 0x06B,
+    R_ARC_TYPE = 0x066, R_SWEEP_START_RANDOM = 0x067, R_LATITUDE_DIR = 0x068, R_PRIM_EMIT = 0x069, R_WORLD_GRAVITY = 0x06A, R_FADE_EMIT = 0x06B,
     R_FADE_ALPHA = 0x06C, R_FADE_IN_ALPHA = 0x06D, R_FADE_IN_SCALE = 0x06E, R_FLUC = 0x072, R_INHERIT = 0x076,
     R_WRAP = 0x07E, R_PAT_TYPE = 0x087, R_UV_REPEAT = 0x08A, R_INV_RAND = 0x08D, R_UV_CHANNEL = 0x093,
     R_PAT_LOOP_RAND = 0x099, R_FRESNEL_ON = 0x09E, R_NEAR_ON = 0x09F, R_FAR_ON = 0x0A0, R_TEX_GAMMA = 0x0A2,
@@ -101,7 +101,7 @@ enum {
     R_TEX_PAT_NUM = 0x0E8, R_TEX_PAT_PERIOD = 0x0F4, R_TEX_PAT_RAND = 0x100, R_TEX_PAT_TABLE = 0x10C, R_RATE = 0x16C,
     R_POS_RAND = 0x170, R_EM_TRANS = 0x174, R_EM_TRANS_RAND = 0x180, R_EM_ROT = 0x18C, R_EM_ROT_RAND = 0x198,
     R_EM_SCALE = 0x1A4, R_EM_COLOR0 = 0x1B0, R_EM_COLOR1 = 0x1C0, R_RADIUS = 0x1D0, R_FORM_SCALE = 0x1DC,
-    R_SWEEP_START = 0x1E8, R_SWEEP_LONG = 0x1EC, R_SWEEP_LAT = 0x1F0, R_CALIBER = 0x1F4, R_LINE_CENTER = 0x1FC,
+    R_SWEEP_START = 0x1E8, R_SWEEP_LONG = 0x1EC, R_SWEEP_LAT = 0x1F0, R_CALIBER = 0x1F4, R_SURFACE_RAND = 0x1F8, R_LINE_CENTER = 0x1FC,
     R_LINE_LENGTH = 0x200, R_VEL_ALL = 0x204, R_VEL_DIR_SCALE = 0x208, R_VEL_DIR = 0x20C, R_VEL_DIR_ANGLE = 0x218,
     R_VEL_XZ = 0x21C, R_VEL_DIFFUSION = 0x220, R_VEL_RAND_PCT = 0x22C, R_MOMENTUM_RAND = 0x234, R_GRAVITY = 0x238,
     R_AIR_RES = 0x244, R_SIZE = 0x248, R_SIZE_RAND_PCT = 0x254, R_ADD_VEL_TO_SCALE = 0x260, R_PIVOT = 0x264,
@@ -114,22 +114,36 @@ enum {
 enum { EA_ES, EA_ER, EA_ET, EA_TR, EA_SL, EA_SS, EA_C0, EA_C1, EA_A0, EA_PL, EA_OV, EA_DV, EA_GV };
 
 /* ---- the run's state, in the port's memory ---- */
-#define DX_POOL 4096      /* particles alive at once (SPEC 0: the most a key reaches is 3,333) */
-#define DX_INST 2048      /* emitter instances (each living parent particle runs its own children's) */
+#define DX_POOL 16384     /* particles alive at once (4,096 until the effect files kept Sword's own rates) */
+#define DX_INST 4096      /* emitter instances (each living parent particle runs its own children's) */
 #define DX_SETS 64        /* sets of one key playing at once */
 #define DX_KIDS 16        /* move-795 has 15. Keep a live count for the common zero-child case. */
 typedef struct {
     s16 next, inst;
     s32 age, life;
-    f32 pos[3], vel[3], rot[3], rotv[3], size[3];
-    f32 tscale, phase[2], loopoff[5];
-    f32 uvr[3][5];           /* per slot: scroll rand xy, scale rand xy, rot rand */
+    f32 pos[3], vel[3], size[3], tscale;
+    union {
+        struct {             /* (the combiner path's) */
+            f32 rot[3], rotv[3], phase[2], loopoff[5];
+            f32 uvr[3][5];   /* per slot: scroll rand xy, scale rand xy, rot rand */
+        };
+        struct {             /* (dmxfields.inc's) its place and speed at its birth, the ground's knocks */
+            f32 pos0[3], vel0[3];
+            s32 hits;
+            u32 took;        /* what it has of its parent's: 1 the turn, 2 colours or alphas */
+            f32 turn[3], c0[4], c1[4];
+        } x;
+    };
     u8 pick[2], cell[3], flip[3], has_bm, nkid;
+    s16 strip;               /* (dmxribbon.inc) its ribbon's number + 1 */
     s16 kid[DX_KIDS];
     f32 bm[3][4];            /* the emitter's matrix at its birth (follow 1, 2) */
+    f32 rnd[4];              /* (dmxlayer.inc) its four random numbers, as Sword's: every random look comes from them */
+    f32 last[3];             /* where it was a step ago */
+    s32 mark;                /* (dmxtrail.inc) the step of its set's way at which it was let out; -1: before that had flown; -2: it stays there */
 } DxP;
 typedef struct {
-    u8 on, stopped, orphan, pad;
+    u8 on, stopped, orphan, shrinks;
     u16 rec, set;            /* its record (in the blob), its set instance */
     s16 next;                /* next in its list (a set's tops, a particle's kids, an emitter's orphans) */
     s16 parent_p;            /* its parent particle (-1 none) */
@@ -140,31 +154,84 @@ typedef struct {
     f32 acc, trans[3], rot[3];
     f32 m[3][4];             /* its matrix this frame */
     f32 om[3][4];            /* (an orphan) its dead parent's last matrix */
+    /* (dmxfields.inc) */
+    u8 ready, pass, bends, pad3; /* 1 once its first step has come; the pass it is drawn in (dxf_pass); 1: it shows the picture behind it, bent */
+    u32 seed, born, bursts;  /* the number its chances start from; its particles and its emissions so far */
+    s32 wait, due;           /* steps until it starts (a child's: its share of its parent's life); the time of its next emission */
+    f32 way;                 /* (by distance) what is left of the way since the last one */
+    f32 pm[3][4];            /* its matrix a step ago */
+    f32 left[15];            /* (an orphan that still lets out particles) what they take over: dxf_look */
+    s32 mark;                /* (an orphan, dmxtrail.inc) its dead parent's */
 } DxInst;
 typedef struct {
-    u8 on, stopped, frozen, pad;
+    u8 on, stopped, frozen, hung;   /* (hung: on the camera) */
     u16 entry;               /* its DMPL set entry (index in the key) */
     u16 pset;                /* its MPTC set */
     s16 tops;                /* its top emitter instances */
-    s16 pad2;
-    u32 rng;
+    s16 horn;                /* 1: Megahorn's light, on the user's own horn (dxq_horned) */
+    u32 rng, seed;           /* (seed: the same for all its life) */
     f32 m[3][4];             /* its place this frame */
     f32 fpos[3];             /* (frozen) where it stays */
+    f32 unit;                /* world units a Sword centimetre at its place */
+    f32 aim[3];              /* (dxq_aims) the direction a command has given it, */
+    f32 was[3];              /* and where it was a step ago */
+    u16 aimed, seen;         /* which command that was: 1 the first of its list, 0 none yet; 1: `was` holds */
+    f32 along, slim;         /* (a beam drawn by the layer) what its places are spread by along it; its width's scale by that; 0: none */
+    f32 fore;                /* (dxq_skin) by how much the depth test takes its burst nearer to the lens (dmxlayer.inc, dxl_forth): the cards that turn to it */
+    f32 round;               /* and what of it has a back: meshes, ribbons, cards that do not turn to the lens, what is strewn round the body */
+    f32 shell[2];            /* (dxq_dome) a sky that closes round its own middle: how wide, and how high over its place that is; 0: not looked at yet, below 0: it has none */
+    f32 more[3];             /* (dmxtrail.inc) what this step of its way is longer than the script's */
+    s16 way;                 /* and the way it has come: its number + 1 */
+    s32 leaves, lands;       /* the ticks at which it has left the mouth and at which it arrives */
+    u8 stays;                /* at this step: its trail stays where it is let out, and is filled (a stream's, a running body's) */
+    f32 jet;                 /* the most times over that it has let out more than the file says; 0: it has not */
 } DxSet;
+/* (dmxribbon.inc) the ways particles have come: a ribbon's points in blocks of 16, up to eight to a ribbon */
+#define DXR_STRIPS 512
+#define DXR_BLOCKS 512
+#define DXR_PER 16
+typedef struct { f32 p[3], w, a[3]; s32 mark; } DxrPoint;  /* place, width, the emitter's y axis, the step it was left at (as DxP's) */
+typedef struct { s16 blk[8], next; u8 n, head, cap, gap; } DxrStrip;       /* head: its newest point, of cap in a ring */
+/* (dmxtrail.inc) the ways that sets have flown, step by step: what was let out at a step older than the last 128 stays where it is */
+#define DXT_WAYS 48
+#define DXT_STEPS 128
+typedef struct {
+    f32 p[3], s, e;          /* where the set was then; how long its way was up to there, and by how much longer than the script's */
+    f32 goes[2];             /* how far what was let out there comes along: 0 not at all, 1 all the way (a piece; a ribbon's point) */
+    f32 at[2][3], by[2][3];  /* where it has come to since, and by what in the last step */
+    s32 seg[2];              /* between which two steps of the way that is */
+} DxtMark;
+typedef struct {
+    u32 of;                  /* whose it is: 1 + run * DX_SETS + set; 0: nobody's */
+    s32 n, first, flew;      /* its last step, the first that counts (a set put somewhere else begins anew), the last at which it flew */
+    f32 flown, floor;        /* how far it has flown, by the script; how high the floor is under it */
+    DxtMark mark[DXT_STEPS]; /* (step k at k % DXT_STEPS) */
+} DxtWay;
+static s32 dxt_now = -1;     /* the step at which the set stepped now lets out what it lets out; */
+static s32 dxt_near, dxt_ends;                             /* in how many ticks it has left the mouth (0: it has), and arrives */
+static f32 dxt_fill = 1.0f;  /* (a stream, a running body) how many times as much it lets out at this step */
 typedef struct {
     s32 frame;
     u32 nsets, peak, dropped, started;
     DxSet set[DX_SETS];
     f32 view[3][4];          /* the last pass's view */
+    f32 step[3][4];          /* the view its sets were placed with: what hangs on the camera is drawn with that one */
     f32 campos[3], camright[3], camup[3], camfwd[3];
     f32 dunit;               /* the stage's unit now (world units a Sword unit): near / far fades in Sword units */
+    f32 edge[2];             /* (dmxshots.inc) half the picture's width and height at a depth of 1; 0: not known */
+    f32 lens, shot;          /* (dmxshots.inc) our lens over the script's; world units a centimetre of the script's shot has here (0: not known) */
     u8 have_view, cam_held;
+    u16 passes;              /* (bits) the passes its emitters are drawn in */
 } DxRun;
 typedef struct {
     DxP pool[DX_POOL];
     DxInst inst[DX_INST];
-    DxRun run[DX_RUNS];
-    s16 free_p, free_i;
+    DxRun run[DX_STAGES];
+    DxrStrip strip[DXR_STRIPS];
+    DxrPoint point[DXR_BLOCKS * DXR_PER];
+    DxtWay way[DXT_WAYS];
+    s16 block_next[DXR_BLOCKS];
+    s16 free_p, free_i, free_strip, free_block;
     u8 ready, pad[3];
 } DxWork;
 
@@ -176,11 +243,38 @@ static DxWork* dx_w(void)
     if (!w->ready) {
         for (i = 0; i < DX_POOL; i++) w->pool[i].next = (s16)(i + 1 < DX_POOL ? i + 1 : -1);
         for (i = 0; i < DX_INST; i++) w->inst[i].next = (s16)(i + 1 < DX_INST ? i + 1 : -1);
+        for (i = 0; i < DXR_STRIPS; i++) {
+            u32 k;
+            w->strip[i].next = (s16)(i + 1 < DXR_STRIPS ? i + 1 : -1);
+            for (k = 0; k < 8; k++) w->strip[i].blk[k] = -1;
+        }
+        for (i = 0; i < DXR_BLOCKS; i++) w->block_next[i] = (s16)(i + 1 < DXR_BLOCKS ? i + 1 : -1);
+        w->free_strip = 0; w->free_block = 0;
         w->free_p = 0; w->free_i = 0; w->ready = 1;
     }
     return w;
 }
 static u8* dx_stage(u32 run) { u8* s = colo_dmxfx_stage(); return s ? s + 4 * DX_STAGE_WORDS * run : 0; }
+
+/* 1 while a run is stepped or drawn whose particles are drawn as their own games draw them (dmxlayer.inc): a move's, and
+ * every other key whose file has the scripts' own commands (dx_scripted) */
+static u32 dx_exact;
+extern u32 colo_fx_layer_on(void);
+/* a key of the ordinary kind by its name: a move's (move-...), or one of the battle's common effects (common-...: host/common_fx.inc) */
+static u32 dx_prefix(const u8* r, const char* prefix);
+static u32 dx_ordinary_key(const u8* key) { return key && (dx_prefix(key, "move-") || dx_prefix(key, "common-")); }
+static u32 dx_is_move(u8* st)
+{
+    return SW(st, DX_W_MODE) == 3 && dx_ordinary_key((u8*)SW(st, DX_W_PLACE));
+}
+/* its file has the scripts' own commands (header flag 0x100): placements, sizes and turns are the scripts' own */
+static u32 dx_scripted(u8* st)
+{
+    u8* blob = (u8*)SW(st, DX_W_BLOB);
+    return blob && (U32(blob, 0x2C) & 0x100u);
+}
+/* ... and it is a Max Move's, the entrance's or a return's */
+static u32 dx_max_script(u8* st) { return dx_scripted(st) && !dx_is_move(st); }
 
 /* ---- small maths: 3x4 matrices, rows, translation in column 3 (as GX's) ---- */
 static void dx_ident(f32 m[3][4]) { u32 i, j; for (i = 0; i < 3; i++) for (j = 0; j < 4; j++) m[i][j] = i == j ? 1.0f : 0.0f; }
@@ -215,13 +309,23 @@ static void dx_cross(const f32* a, const f32* b, f32* o)
     o[0] = x; o[1] = y; o[2] = z;
 }
 static f32 dx_dot(const f32* a, const f32* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-/* rotation X then Y then Z (R = Rz Ry Rx: play.py euler, a GUESS of Sword's order) */
+/* rotation X then Y then Z (R = Rz Ry Rx: a guess of Sword's order) */
 static void dx_euler(f32 rx, f32 ry, f32 rz, f32 r[3][3])
 {
     f32 cx = dx_cos(rx), sx = dx_sin(rx), cy = dx_cos(ry), sy = dx_sin(ry), cz = dx_cos(rz), sz = dx_sin(rz);
     r[0][0] = cz * cy; r[0][1] = cz * sy * sx - sz * cx; r[0][2] = cz * sy * cx + sz * sx;
     r[1][0] = sz * cy; r[1][1] = sz * sy * sx + cz * cx; r[1][2] = sz * sy * cx - cz * sx;
     r[2][0] = -sy;     r[2][1] = cy * sx;                r[2][2] = cy * cx;
+}
+/* A script's turn: about z first, then x, then y (R = Ry Rx Rz). Proof: scripts that write one turn for
+ * each side of the field, which lie half a turn about y apart: ew781 (0,0,20) and (180,0,-160), ew413 (90,0,0) and
+ * (90,180,0), (-25,0,5) and (-25,180,5). Of the six orders only this one makes all three pairs the same picture. */
+static void dx_turned(const f32* rot, f32 r[3][3])
+{
+    f32 cx = dx_cos(rot[0]), sx = dx_sin(rot[0]), cy = dx_cos(rot[1]), sy = dx_sin(rot[1]), cz = dx_cos(rot[2]), sz = dx_sin(rot[2]);
+    r[0][0] = cy * cz + sy * sx * sz; r[0][1] = sy * sx * cz - cy * sz; r[0][2] = sy * cx;
+    r[1][0] = cx * sz;                r[1][1] = cx * cz;                r[1][2] = -sx;
+    r[2][0] = cy * sx * sz - sy * cz; r[2][1] = sy * sz + cy * sx * cz; r[2][2] = cy * cx;
 }
 static void dx_srt(const f32* s, const f32* rot, const f32* t, f32 m[3][4])
 {
@@ -310,7 +414,9 @@ static s32 dx_anim(u8* r, u32 target, s32 time, f32* out)
     return 0;
 }
 
-/* ---- emitters (play.py Emitter) ---- */
+/* ---- emitters ---- */
+static u32 dxl_bends(u8* blob, u32 rec);     /* (dmxlayer.inc) */
+static u32 dxf_pass(DxWork* w, u8* blob, u32 rec, s16 parent_p);
 static s16 dx_new_inst(DxWork* w, u8* blob, u32 rec, u32 set, s16 parent_p, u32* rng)
 {
     s16 i = w->free_i;
@@ -321,10 +427,12 @@ static s16 dx_new_inst(DxWork* w, u8* blob, u32 rec, u32 set, s16 parent_p, u32*
     e = &w->inst[i];
     w->free_i = e->next;
     r = dx_rec(blob, rec);
-    e->on = 1; e->stopped = 0; e->orphan = 0;
+    e->on = 1; e->stopped = 0; e->orphan = 0; e->shrinks = 0;
     e->rec = (u16)rec; e->set = (u16)set; e->next = -1; e->parent_p = parent_p;
     e->first_p = e->last_p = -1; e->orphans = -1;
-    e->time = 0; e->stop_time = 0; e->div_counter = 0; e->acc = 0.0f;
+    e->time = 0; e->stop_time = 0; e->div_counter = 0; e->acc = 0.0f; e->wait = 0; e->ready = 0; e->mark = -1;
+    e->pass = (u8)dxf_pass(w, blob, rec, parent_p);
+    e->bends = (u8)dxl_bends(blob, rec);
     for (k = 0; k < 3; k++) {
         e->trans[k] = F32(r, R_EM_TRANS + 4 * k) + F32(r, R_EM_TRANS_RAND + 4 * k) * dx_rand2(rng);
         e->rot[k] = F32(r, R_EM_ROT + 4 * k) + F32(r, R_EM_ROT_RAND + 4 * k) * dx_rand2(rng);
@@ -343,10 +451,12 @@ static void dx_free_inst(DxWork* w, s16 ii)
     e->next = w->free_i;
     w->free_i = ii;
 }
+static void dxr_drop(DxWork* w, DxP* p);     /* (dmxribbon.inc) */
 static void dx_free_particle(DxWork* w, s16 pi)
 {
     DxP* p = &w->pool[pi];
     u32 k;
+    if (p->strip) dxr_drop(w, p);
     for (k = 0; k < p->nkid; k++) if (p->kid[k] >= 0) { dx_free_inst(w, p->kid[k]); p->kid[k] = -1; }
     p->next = w->free_p;
     w->free_p = pi;
@@ -356,7 +466,7 @@ static void dx_local_matrix(DxInst* e, u8* r, f32 m[3][4])
 {
     f32 s[3], rot[3], t[3], v[3];
     u32 k;
-    for (k = 0; k < 3; k++) { s[k] = F32(r, R_EM_SCALE + 4 * k); rot[k] = e->rot[k]; t[k] = e->trans[k]; }
+    for (k = 0; k < 3; k++) { s[k] = S16(r, 0x20) >= 0 && (U8(r, 0xA5) & 128) ? 1.0f : F32(r, R_EM_SCALE + 4 * k);   /* (as dxf_local: a child's own scale is not used) */ rot[k] = e->rot[k]; t[k] = e->trans[k]; }
     if (dx_anim(r, EA_ES, e->time, v)) { s[0] = v[0]; s[1] = v[1]; s[2] = v[2]; }
     if (dx_anim(r, EA_ER, e->time, v)) { rot[0] = v[0] * 0.017453293f; rot[1] = v[1] * 0.017453293f; rot[2] = v[2] * 0.017453293f; }
     if (dx_anim(r, EA_ET, e->time, v)) { t[0] = v[0]; t[1] = v[1]; t[2] = v[2]; }
@@ -381,7 +491,7 @@ static u32 dx_emit_count(DxInst* e, u8* r)
     return n;
 }
 
-/* where a particle is born and its outward direction, in the emitter's space (SPEC 3.3, GUESS in places) */
+/* where a particle is born and its outward direction, in the emitter's space (a guess in places) */
 static void dx_shape_point(DxInst* e, u8* r, u8* blob, u32* rng, f32* pos, f32* d)
 {
     f32 R[3], ss[3], a0, sl = F32(r, R_SWEEP_LONG);
@@ -540,7 +650,8 @@ static s16 dx_emit_one(DxWork* w, DxInst* e, u8* r, u8* blob, u32* rng)
                           (U8(r, R_INV_RAND + 2 * s + 1) && dx_rand(rng) < 0.5f ? 2 : 0));
     }
     for (k = 0; k < 2; k++) p->phase[k] = dx_rand(rng) * F32(r, R_FLUC_PHASE_RAND + 4 * k) + F32(r, R_FLUC_PHASE + 4 * k);
-    p->has_bm = 0;
+    if (dx_exact) for (k = 0; k < 4; k++) p->rnd[k] = dx_rand(rng);
+    p->has_bm = 0; p->mark = -1;
     p->nkid = 0;
     p->next = -1;
     return pi;
@@ -555,8 +666,9 @@ static void dx_particle_matrix(DxInst* e, u8* r, DxP* p, f32 out[3][4])
 }
 
 static u32 dx_prefix(const u8* r, const char* prefix);
+#include "dmxfields.inc"
 
-/* one 1/60 s step of an emitter instance and its children (play.py Emitter.step) */
+/* one 1/60 s step of an emitter instance and its children */
 static void dx_step_inst(DxWork* w, DxRun* run, s16 ii, f32 world[3][4], u8* blob, u32 pset_first, u32* rng)
 {
     DxInst* e = &w->inst[ii];
@@ -564,6 +676,7 @@ static void dx_step_inst(DxWork* w, DxRun* run, s16 ii, f32 world[3][4], u8* blo
     f32 local[3][4], g[3], v[3], spin0 = F32(r, R_F_SPIN), conv3 = F32(r, R_F_CONV + 12);
     u32 n, divn, i, k;
     s16 pi, prev = -1;
+    if (dxf_on(r)) { dxf_step(w, run, ii, world, blob, pset_first, rng); return; }
     dx_local_matrix(e, r, local);
     dx_mul(world, local, e->m);
     n = dx_emit_count(e, r);
@@ -591,8 +704,8 @@ static void dx_step_inst(DxWork* w, DxRun* run, s16 ii, f32 world[3][4], u8* blo
         }
         p->inst = ii;
         for (k = 0; k < DX_KIDS && (s32)k < S16(r, R_CHILD_COUNT); k++) {
-            /* (first_child is the file's own record number: tools/fx/bake.py adds the set's first record; adding
-               pset_first again read records of other sets or past the file and crashed G-Max Terror, build 54) */
+            /* (first_child is the file's own record number, the set's first record already
+               in it; adding pset_first again would read records of other sets or past the file) */
             s16 c = S16(r, R_FIRST_CHILD) >= 0 ? dx_new_inst(w, blob, (u32)S16(r, R_FIRST_CHILD) + k, e->set, q, rng) : -1;
             if (c < 0) { run->dropped++; break; }
             p->kid[p->nkid++] = c;
@@ -609,6 +722,7 @@ static void dx_step_inst(DxWork* w, DxRun* run, s16 ii, f32 world[3][4], u8* blo
         s16 nx = p->next;
         f32 ts = p->tscale, air = F32(r, R_AIR_RES);
         extern double pow(double x, double y);
+        for (k = 0; k < 3; k++) p->last[k] = p->pos[k];
         for (k = 0; k < 3; k++) p->vel[k] += g[k] * ts;
         if (air != 1.0f) { f32 a = ts == 1.0f ? air : (f32)pow((double)air, (double)ts); for (k = 0; k < 3; k++) p->vel[k] *= a; }
         if (F32(r, R_F_RAND + 12) > 0.0f) for (k = 0; k < 3; k++) p->vel[k] += dx_rand2(rng) * F32(r, R_F_RAND + 4 * k) * 0.125f;
@@ -635,7 +749,7 @@ static void dx_step_inst(DxWork* w, DxRun* run, s16 ii, f32 world[3][4], u8* blo
         }
         p->age++;
         if (p->age >= p->life) {
-            /* its children's particles live on where it was (GUESS, SPEC 3.3): orphans of this emitter */
+            /* its children's particles live on where it was (a guess): orphans of this emitter */
             f32 pm[3][4];
             dx_particle_matrix(e, r, p, pm);
             for (k = 0; k < p->nkid; k++) {
@@ -706,6 +820,44 @@ static u32 dx_count_inst(DxWork* w, s16 ii, u32* live)
     return n;
 }
 
+/* What hangs on the lens lives in the lens's space. In the source its particles stay before the lens even where their emitter lets go of
+ * them (follow 1, 2): Glare's two bars of shadow lie 16 cm before the lens for 140 ticks while the script's lens goes a metre forward;
+ * Retaliate's frame, let out once at 92, lasts to 292 over three cuts. Here they were born into the world, and a lens on its way back
+ * from a blow left the crystals of Ice Punch behind it. So the places they were born with go along with the lens, step by step. */
+static void dx_along_inst(DxWork* w, s16 ii, f32 by[3][4])
+{
+    DxInst* e = &w->inst[ii];
+    s16 pi, o;
+    u32 k;
+    dx_mul(by, e->pm, e->pm);
+    if (e->orphan) dx_mul(by, e->om, e->om);
+    for (pi = e->first_p; pi >= 0; pi = w->pool[pi].next) {
+        DxP* p = &w->pool[pi];
+        if (p->has_bm) dx_mul(by, p->bm, p->bm);
+        if (p->strip) {                                   /* (its ribbon: the places it has come by) */
+            const DxrStrip* l = &w->strip[p->strip - 1];
+            u32 b;
+            for (k = 0; k < 8; k++) if (l->blk[k] >= 0) for (b = 0; b < DXR_PER; b++) {
+                DxrPoint* q = &w->point[l->blk[k] * DXR_PER + b];
+                dx_xform(by, q->p, q->p);
+                dx_xdir(by, q->a, q->a);
+            }
+        }
+        for (k = 0; k < p->nkid; k++) if (p->kid[k] >= 0) dx_along_inst(w, p->kid[k], by);
+    }
+    for (o = e->orphans; o >= 0; o = w->inst[o].next) dx_along_inst(w, o, by);
+}
+static u32 dx_lens_way(DxRun* run, f32 was[3][4], f32 by[3][4])   /* from where it stood at the last step to where it stands now; 0: it stands still */
+{
+    u32 i, j, k, moved = 0;
+    for (i = 0; i < 3; i++) for (j = 0; j < 4; j++) {
+        if (run->step[i][j] != was[i][j]) moved = 1;
+        by[i][j] = 0.0f;
+        for (k = 0; k < 3; k++) by[i][j] += run->step[k][i] * (j < 3 ? was[k][j] : was[k][3] - run->step[k][3]);
+    }
+    return moved;
+}
+
 /* ---- placement (scene.Placement, with XD's trainer, giant and target: host/gen8_dmxfx.inc fills the stage) ---- */
 static const f32 dx_frac[9] = { 0.0f, 0.45f, 0.7f, 0.25f, 0.9f, 0.5f, 0.5f, 0.5f, 0.5f };   /* Origin Waist upper lower Head */
 #define DX_GIANT_FROM 450
@@ -725,6 +877,8 @@ static void dx_stage_point(u8* st, u32 ow, f32 unit, const f32* v, f32* out)
     for (k = 0; k < 3; k++)
         out[k] = SF(st, ow + k) + unit * (SF(st, DX_W_EX + k) * v[0] + SF(st, DX_W_EY + k) * v[1] + SF(st, DX_W_EZ + k) * v[2]);
 }
+extern u32 colo_move_turned(void);                          /* (host/move_doubles.inc) */
+extern f32 colo_move_user_front(u32 axis);
 typedef struct { f32 p[3]; f32 ax[3][3]; f32 unit, extra; u8 cam, kind; } DxPose;   /* ax[world][local x y z] */
 static void dx_axes_stage(u8* st, DxPose* o)
 {
@@ -740,6 +894,7 @@ static void dx_who(u8* st, u32 who, f32* o, f32 ax[3][3], f32* h)
         o[k] = who ? SF(st, DX_W_TFEET + k) : SF(st, DX_W_FEET + k);
         ez[k] = who ? SF(st, DX_W_TEZ + k) : SF(st, DX_W_EZ + k);
     }
+    if (!who && dx_exact && colo_move_turned()) for (k = 0; k < 3; k++) ez[k] = colo_move_user_front(k);     /* (a double battle: turned to the middle of the others) */
     dx_cross(ey, ez, ex);
     for (k = 0; k < 3; k++) { ax[k][0] = ex[k]; ax[k][1] = ey[k]; ax[k][2] = ez[k]; }
     *h = who ? SF(st, DX_W_THEIGHT) : SF(st, DX_W_HNOW);
@@ -757,16 +912,46 @@ static u32 dm_cur_ri;   /* (the run whose sets are placed now: dx_run_step) */
 static s32 dm_group_pose(u32 ri, u32 group, s32 f, DxPose* o);
 static u32 dm_sets_in_target_units(u32 ri);
 static u32 dm_busy(u32 ri, s32 f);
-/* GMAXMOVES 2: the placements' tracks are 0x1C bytes apart (dmxpack.py packs '>hhBBBBfffhBBB3x'); this player read
-   them 0x20 apart, so every set's second and later tracks (its glides: Chi Strike's falling hand, One Blow's fist, the
-   rising roots..) were read 4, 8, 12.. bytes off. The host sets DX_W_HDR bit 27 for moves and returns only (the
-   entrance, mode 1, keeps the old reading, as approved). */
+static s32 dm_fade_left(u32 ri, s32 f);
+/* The placements' tracks are 0x1C bytes apart ('>hhBBBBfffhBBB3x'); read
+   0x20 apart, every set's second and later tracks (its glides: Chi Strike's falling hand, One Blow's fist, the
+   rising roots..) are 4, 8, 12.. bytes off. The host sets DX_W_HDR bit 27 for moves and returns only (the
+   entrance, mode 1, keeps the reading it was made with). */
 static u32 dx_trk_stride = 0x20;
-/* GMAXMOVES 2 (DX_W_HDR bit 26, moves only): a ground place's offset in the smaller of its unit and the field's
+/* (DX_W_HDR bit 26, moves only) a ground place's offset in the smaller of its unit and the field's
    (the user-target distance / Sword's 1,400; gmm_uf in gen8_dmxfx.inc); the effect's size keeps its unit */
 static u32 dx_field_unit = 0;
+/* How a run is read, before its steps and again before its drawing (there are two runs, and the last one drawn need not be
+ * the next one stepped). A file with the scripts' own commands has its tracks 0x1C bytes apart whatever its key is. */
+static void dx_run_modes(u8* st)
+{
+    const u32 hdr = SW(st, DX_W_HDR), own = dx_scripted(st);
+    dx_exact = colo_fx_layer_on() && (own || dx_is_move(st));
+    dx_trk_stride = own || ((hdr >> 27) & 1) ? 0x1C : 0x20;
+    dx_field_unit = (hdr >> 26) & 1;
+}
+/* How many of our units a centimetre of the script is, at the user or at its target, in a Max Move or a return. The host
+ * says it (a giant: our height of one / Sword's; a Pokemon of normal size: we are true to size); until it does, a target
+ * of normal size counts by its height / 120, as before. */
+static f32 dx_unit_of(u8* st, u32 who)
+{
+    const f32 h = SF(st, DX_W_THEIGHT);
+    if (!who) return SF(st, DX_W_UG);
+    if (SF(st, DX_W_TUNIT) > 0.0f) return SF(st, DX_W_TUNIT);
+    return SW(st, DX_W_TSIZE) != 62 && h > 0.0f ? h / 120.0f : SF(st, DX_W_UG);
+}
 /* one track state's place at frame f (scene.Placement.state_pos, with XD's trainer, giant and target) */
 static u32 dx_prefix(const u8* r, const char* prefix);
+/* What the scripts hang to the side of the picture stands at a share of the half width of one of 16:9. In ours, which is narrower,
+ * it keeps that share: the speech bubbles of Confide and Parting Shot hung half outside. Near the middle nothing moves (the two
+ * eyes of Spectral Thief keep their distance). x, z: the script's centimetres to the side and ahead. */
+static f32 dx_smooth(f32 t);
+static f32 dx_beside(const DxRun* run, f32 x, f32 z)
+{
+    const f32 tall = run->edge[1] * (run->lens > 0.0f ? run->lens : 1.0f), narrow = run->edge[1] > 0.0f ? run->edge[0] / run->edge[1] * (9.0f / 16.0f) : 0.0f;
+    if (!(z > 0.0f) || !(tall > 0.0f) || narrow < 0.4f || narrow >= 1.0f) return x;
+    return x * (1.0f - (1.0f - narrow) * dx_smooth((dx_abs(x) / (z * tall * (16.0f / 9.0f)) - 0.25f) * 4.0f));
+}
 static void dx_state_pos(DxRun* run, u8* st, u8* tr, s32 f, DxPose* o, const u8* set)
 {
     u32 kind = U8(tr, 4), node = U8(tr, 5), k;
@@ -792,6 +977,7 @@ static void dx_state_pos(DxRun* run, u8* st, u8* tr, s32 f, DxPose* o, const u8*
         return;
     }
     if (kind == 8) {   /* the camera's space: x right, y up, z ahead; its axes right, up, back */
+        off[0] = dx_beside(run, off[0], off[2]);
         for (k = 0; k < 3; k++) {
             o->p[k] = run->campos[k] + ug * (run->camright[k] * off[0] + run->camup[k] * off[1] + run->camfwd[k] * off[2]);
             o->ax[k][0] = run->camright[k]; o->ax[k][1] = run->camup[k]; o->ax[k][2] = -run->camfwd[k];
@@ -808,19 +994,22 @@ static void dx_state_pos(DxRun* run, u8* st, u8* tr, s32 f, DxPose* o, const u8*
         u32 who = (floor || U8(tr, 6) == 1) ? 1 : 0;
         f32 org[3], h, fr;
         if ((kind == 9 || kind == 6) && dm_group_pose(dm_cur_ri, (u32)(s32)S16(tr, 0x14), f, o)) {   /* (a move model's object) */
+            const u32 own = dx_max_script(st);      /* (its size there is its object's, plain centimetres) */
+            if (own || (dx_exact && dx_scripted(st))) ug = o->unit;     /* (an ordinary move: whose measure, dm_group_pose has said) */
             for (k = 0; k < 3; k++) o->p[k] += ug * (o->ax[k][0] * off[0] + o->ax[k][1] * off[1] + o->ax[k][2] * off[2]);
             o->unit = ug;
-            if (U8(tr, 0x16) && SW(st, DX_W_TSIZE) == 62) o->extra = 1500.0f / 120.0f;
+            if (!own && U8(tr, 0x16) && SW(st, DX_W_TSIZE) == 62) o->extra = 1500.0f / 120.0f;
             return;
         }
-        if (kind == 6) { who = 1; fr = 0.0f; }          /* (another set's place: PREVIEW GUESS, the target's ground) */
-        else if (kind == 9) { who = 1; fr = 0.5f; }     /* (a joint of a move's model: PREVIEW GUESS, the target's middle) */
+        if (kind == 6) { who = 1; fr = 0.0f; }          /* (another set's place: a guess, the target's ground) */
+        else if (kind == 9) { who = 1; fr = 0.5f; }     /* (a joint of a move's model: a guess, the target's middle) */
         else if (kind == 1 || kind == 4 || kind == 3) fr = dx_frac[node < 9 ? node : 1];
         else fr = dx_point_h(U8(tr, 7));
         dx_who(st, who, org, o->ax, &h);
-        {   /* (a normal-size target's sets in its own Sword units, its height / 120, as Sword's shots and the move
-             * models: GMAXMOVES; COLO_GMAXMOVES_UNIT=1 or 2 keeps the giant's unit) */
+        {   /* (a normal-size target's sets in its own Sword units, its height / 120, as Sword's shots and the
+             * move models; COLO_GMAXMOVES_UNIT=1 or 2 keeps the giant's unit) */
             if (who == 1 && dm_sets_in_target_units(dm_cur_ri) && SW(st, DX_W_TSIZE) != 62 && h > 0.0f) ug = h / 120.0f;
+            if (who == 1 && SF(st, DX_W_TUNIT) > 0.0f) ug = SF(st, DX_W_TUNIT);     /* (a Max Move: also at a giant) */
         }
         /* These opening plumes have ground offsets but belong to
          * the caster. Match the caster's bounded unit in either size
@@ -867,8 +1056,9 @@ static void dx_state_pos(DxRun* run, u8* st, u8* tr, s32 f, DxPose* o, const u8*
                     o->p[k] += h * (0.25f * o->ax[k][1] - 0.13f * o->ax[k][0]);
             }
         }
-        /* (scene.py: a giant who's effects x 1500 / 120: the user always, the target when a giant) */
-        if (U8(tr, 0x16) && (who == 0 || SW(st, DX_W_TSIZE) == 62)) o->extra = 1500.0f / 120.0f;
+        /* (a giant who's effects x 1500 / 120: the user always, the target when a giant) */
+        if (U8(tr, 0x16) && (who == 0 || SW(st, DX_W_TSIZE) == 62))
+            o->extra = 1500.0f / 120.0f * (who && SF(st, DX_W_TUNIT) > 0.0f ? SF(st, DX_W_UG) / SF(st, DX_W_TUNIT) : 1.0f);
         return;
     }
     if ((kind == 3 || kind == 4) && (node == 5 || node == 6)) {   /* the trainer's right hand, the ball in it */
@@ -892,9 +1082,9 @@ static void dx_state_pos(DxRun* run, u8* st, u8* tr, s32 f, DxPose* o, const u8*
             for (k = 0; k < 3; k++)
                 o->p[k] += unit * (SF(st, DX_W_EX + k) * off[0] + SF(st, DX_W_EY + k) * off[1] + SF(st, DX_W_EZ + k) * off[2]);
             o->unit = unit;
-            /* the growing giant's nodes take its size (scene.py: its height over a normal Pokemon's, 120) */
+            /* the growing giant's nodes take its size (its height over a normal Pokemon's, 120) */
             if (U8(tr, 0x16) && (node == 2 || node == 3) && mode == 1 && f >= DX_GIANT_FROM && ug > 0.0f) o->extra = h / (120.0f * ug);
-            /* (scene.py: a return's giant bones x 120, PREVIEW GUESS) */
+            /* (a return's giant bones x 120, a guess) */
             if (U8(tr, 0x16) && (node == 2 || node == 3) && mode == 2) o->extra = 120.0f;
             return;
         }
@@ -907,6 +1097,8 @@ static void dx_state_pos(DxRun* run, u8* st, u8* tr, s32 f, DxPose* o, const u8*
         o->unit = unit;
     }
 }
+#include "dmxplaces.inc"
+#include "dmxtrail.inc"
 /* the set's matrix at frame f: its track, its scale ramps, its turn */
 static void dx_set_matrix(DxRun* run, u8* st, u8* pbase, u8* ent, DxSet* s, s32 f, f32 m[3][4])
 {
@@ -915,31 +1107,80 @@ static void dx_set_matrix(DxRun* run, u8* st, u8* pbase, u8* ent, DxSet* s, s32 
     u8* scales = pbase + U32(ent, 0x40);
     f32 sc[3] = { 1.0f, 1.0f, 1.0f }, rot[3], R[3][3];
     u32 tsize = SW(st, DX_W_TSIZE);
+    const u32 script = dxq_on(st);      /* (its commands are the script's own: dmxplaces.inc) */
+    /* Grass Knot: its four bursts stand at 80 to 160 per cent of the way to the point that a blow strikes, so they climbed through the body and
+     * ended over the head behind it. The script's target falls over that knot; ours only leans back, and nobody saw what had tripped it. They
+     * stay at its feet. */
+    const u32 knot = script && tsize != 62 && dx_prefix(ent, "ew447_df_hit");
+    u32 own = 0, whose = 2, who;         /* (whose point its last place was: 0 the user's, 1 the target's, 2 nobody's) */
+    f32 far = 1.0f, flat = 1.0f;
+    f32 road[3], at = 0.0f, lies = 0.0f; /* (dmxtrail.inc) the way between the two, and where on the script's its places lie */
+    const f32 lane_cm = script && colo_move_trails() ? dxt_lane(st, road) : 0.0f;
     DxPose cur, nw;
+    s->along = s->slim = 0.0f;
+    s->more[0] = s->more[1] = s->more[2] = 0.0f; s->stays = 0;
     cur.unit = SF(st, DX_W_UG); cur.extra = 1.0f; cur.cam = 0; cur.kind = 5;
     cur.p[0] = cur.p[1] = cur.p[2] = 0.0f;
     dx_axes_stage(st, &cur);
     for (i = 0; i < nt; i++) {
         u8* tr = tracks + dx_trk_stride * i;
-        s32 a = S16(tr, 0), b = S16(tr, 2);
+        s32 a = S16(tr, 0), b = S16(tr, 2), till = f;
         if (U8(tr, 0x18) && U8(tr, 0x18) != tsize) continue;
         if (a > f && have) break;
-        if (U8(tr, 4) == 2) {   /* release: it stays where it is (LIKELY; the preview ignores it) */
+        if (script) {   /* let go later on (c110's -1): from that tick on it stays, until the next command */
+            if (U8(tr, 4) == 2) continue;
+            for (k = i + 1; k < nt; k++) {
+                u8* q = tracks + dx_trk_stride * k;
+                if (U8(q, 4) != 2 || (U8(q, 0x18) && U8(q, 0x18) != tsize)) continue;
+                if (S16(q, 0) < till) till = S16(q, 0);
+                break;
+            }
+        }
+        if (U8(tr, 4) == 2) {   /* release: it stays where it is (most likely) */
             if (!s->frozen && a <= f && have) { s->frozen = 1; s->fpos[0] = cur.p[0]; s->fpos[1] = cur.p[1]; s->fpos[2] = cur.p[2]; }
             continue;
         }
-        dx_state_pos(run, st, tr, f, &nw, ent);
-        if (have && U8(tr, 0x17) && b > a && f < b) {
+        who = U8(tr, 4) != 5 ? 2 : U8(tr, 6) == 1;
+        if (script) dxq_pos(run, st, tr, f, till, &nw, ent);
+        else dx_state_pos(run, st, tr, f, &nw, ent);
+        if (script && have && nw.kind == 5 && (U8(tr, 5) & 0x87) > 0x80) {
+            /* a command that sets not all axes: on the others it stays where it was (the ring of Shadow Claw is on the floor) */
+            f32 d[3];
+            u32 c;
+            for (k = 0; k < 3; k++) d[k] = nw.p[k] - cur.p[k];
+            for (c = 0; c < 3; c++) if (U8(tr, 5) >> c & 1) {
+                f32 too = nw.ax[0][c] * d[0] + nw.ax[1][c] * d[1] + nw.ax[2][c] * d[2] - nw.unit * F32(tr, 8 + 4 * c);
+                for (k = 0; k < 3; k++) nw.p[k] -= nw.ax[k][c] * too;
+            }
+        }
+        if (knot) {
+            f32 org[3], ax[3][3], h, up = 0.0f;
+            dx_who(st, 1, org, ax, &h);
+            for (k = 0; k < 3; k++) up += (nw.p[k] - org[k]) * ax[k][1];
+            for (k = 0; k < 3; k++) nw.p[k] += ax[k][1] * (0.2f * h - up);
+        }
+        if (lane_cm > 0.0f) lies = dxt_at(st, tr, &nw, at, have, lane_cm);
+        if (script && have && U8(tr, 0x17)) {       /* (eased, and only so much of the way: Gyro Ball's half) */
+            f32 t = dxq_share(a, b, till, U8(tr, 0x1A));
+            if (U8(tr, 0x1B)) t *= 0.01f * (f32)U8(tr, 0x1B);
+            if (knot && t > 1.0f) t = 1.0f;
+            if (lane_cm > 0.0f) lies = dxt_glide(s, ent, tr, &cur, &nw, road, at, lies, f, till);
+            for (k = 0; k < 3; k++) nw.p[k] = cur.p[k] + (nw.p[k] - cur.p[k]) * t;
+            if ((cur.kind == 9 || whose + who == 1 || dx_prefix(ent, "ew073_df_main")) && dx_is_move(st)) nw.unit = cur.unit + (nw.unit - cur.unit) * dx_clamp01(t);      /* (from the user, or a thing at it, to the target: it takes that one's measure on the way) */
+            if (cur.extra < 1.0f || nw.extra < 1.0f) nw.extra = cur.extra + (nw.extra - cur.extra) * t;     /* (what comes down from the sky grows back: dxq_pos) */
+        } else if (have && U8(tr, 0x17) && b > a && f < b) {
             f32 t = (f32)(f - a) / (f32)(b - a);
             for (k = 0; k < 3; k++) nw.p[k] = cur.p[k] * (1.0f - t) + nw.p[k] * t;
-        }
-        cur = nw;
-        have = 1;
+        } else s->more[0] = s->more[1] = s->more[2] = 0.0f;
+        cur = nw; at = lies;
+        have = 1; whose = who;
     }
+    if (script && have) dxq_sky(st, tracks, nt, tsize, &cur);
+    if (script && have && cur.extra < 1.0f) { cur.unit *= cur.extra; cur.extra = 1.0f; }     /* (its fades and its forces go by the size it is drawn in) */
     /* Power Trick's two c99 tracks coincide at the feet. DMPL lacks
      * their mirrored c118 sweeps and shared lift. Offset the two orbs
      * after the glide so they rejoin the body flash on the last beat. */
-    if (have && cur.kind == 5 && SW(st, DX_W_MODE) == 3 && dx_prefix(ent, "ew379_bullet_")) {
+    if (!script && have && cur.kind == 5 && SW(st, DX_W_MODE) == 3 && dx_prefix(ent, "ew379_bullet_")) {
         const f32 phase = f < 90 ? 0.25f * dx_clamp01((f - 60) / 30.0f)
                                  : 0.25f + 0.75f * dx_clamp01((f - 90) / 55.0f);
         const f32 side = (U16(ent, 0x3A) == 8 ? 80.0f : -80.0f) * dx_sin(DX_TAU * phase);
@@ -952,21 +1193,39 @@ static void dx_set_matrix(DxRun* run, u8* st, u8* pbase, u8* ent, DxSet* s, s32 
         u8* x = scales + 0x14 * i;
         s32 a = S16(x, 0), b = S16(x, 2);
         if (U8(x, 0x10) && U8(x, 0x10) != tsize) continue;
+        if (U8(x, 0x12)) {       /* (above 1: from that tick on, over 40 ticks, while the view goes from the user to the target) */
+            own = U8(x, 0x12);
+            if (own > 1) { far = dx_clamp01((f - (s32)own) / 40.0f); far = far * far * (3.0f - 2.0f * far); }
+        }
         if (f >= b) { for (k = 0; k < 3; k++) sc[k] = F32(x, 4 + 4 * k); }
         else if (f >= a) {
             f32 t = (f32)(f - a) / (f32)(b - a > 1 ? b - a : 1);
+            if (script) t = dxq_share(a, b, f, U8(x, 0x11));
             for (k = 0; k < 3; k++) sc[k] = sc[k] * (1.0f - t) + F32(x, 4 + 4 * k) * t;
         }
     }
     /* Teatime. The 24.64-unit pot and 18.61-unit cup use the
      * same mesh units. The pot's second c104 key is a percentage.
      * Preserve the 0.01 start and 18..36 ramp to a 2.5 multiplier. */
-    if (SW(st, DX_W_MODE) == 3 && ns == 2 && dx_prefix(ent, "ew752_pot") &&
+    if (!script && SW(st, DX_W_MODE) == 3 && ns == 2 && dx_prefix(ent, "ew752_pot") &&
         !ent[9] && F32(scales, 0x18) == 250.0f) {
         for (k = 0; k < 3; ++k)
             sc[k] = 0.01f + (sc[k] - 0.01f) * (2.49f / 249.99f);
     }
     for (k = 0; k < 3; k++) rot[k] = F32(ent, 0x44 + 4 * k) * 0.017453293f;
+    if (script) {
+        u8* lists = dxq_lists(st, pbase, s->entry);
+        if (lists) {
+            dxq_turns(lists, tsize, f, rot);
+            if (have && !s->frozen) {
+                dx_turned(rot, R);
+                dxq_arcs(lists, tsize, f, &cur, R);
+                dxq_aims(st, lists, tsize, f, s, &cur, rot);
+            }
+        }
+        s->horn = 0;
+        if (have && !s->frozen && nt && dx_is_move(st)) dxq_horned(st, ent, tracks, f, s, &cur, rot, sc);
+    }
     if (SW(st, DX_W_MODE) == 3 && cur.kind == 8 && dx_prefix(ent, "ew756_Court")) {
         /* Both c104 scales in the selected branch are 3. Group 1's
          * scale precedes its first placement. Resolve that early key
@@ -1000,6 +1259,25 @@ static void dx_set_matrix(DxRun* run, u8* st, u8* pbase, u8* ent, DxSet* s, s32 
                     dx_cross(z, x, y);
                     for (k = 0; k < 3; ++k) { cur.ax[k][0] = x[k]; cur.ax[k][1] = y[k]; cur.ax[k][2] = z[k]; }
                     sc[2] *= len / (100.0f * unit);
+                    if (dx_exact) {
+                        /* Scarlet lengthens the set along its own y ("SetLengthScale"), for a mesh is scaled in its own axes before
+                         * it is turned. The converter had put that number on z for the combiner path. Back again; what stands or
+                         * flies along the beam is spread over its present length: the game's two stand 6 m apart. */
+                        const f32 wide = sc[1];
+                        f32 way = sc[2];
+                        u32 id = 0, q;
+                        for (q = 5; key[q] >= '0' && key[q] <= '9'; ++q) id = id * 10 + key[q] - '0';
+                        /* (Blood Moon's script stretches by the distance over 6 m a mesh that is 8.8 m long: it goes on behind the
+                         * target. So do the two others of its kind; that rest is as long as the bodies are large, not as our lane) */
+                        if (id == 851 || id == 901 || id == 907) {
+                            const f32 mesh = id == 851 ? 8.5f : id == 901 ? 8.835f : 8.86f;
+                            way = (len / unit + (mesh - 6.0f) * wide) / mesh;
+                        }
+                        s->along = tail || id == 876 || id == 30906 ? way : wide * len / (600.0f * unit);
+                        s->slim = s->along > 1.e-9f ? wide / s->along : 0.0f;
+                        sc[1] = id == 30906 ? wide : way;
+                        sc[2] = wide;
+                    }
                 }
             } else if (tag == 0x6000u) {
                 /* Twin Beam charge. Rotate both starts by 400 degrees over 39 ticks. */
@@ -1007,13 +1285,49 @@ static void dx_set_matrix(DxRun* run, u8* st, u8* pbase, u8* ent, DxSet* s, s32 
             }
         }
     }
-    dx_euler(rot[0], rot[1], rot[2], R);
+    /* What the user looses and what crosses the way to the other one by its own speed: sand, gas, snow, scales (byte 0x12
+     * of its scale). In Sword the two stand 440 cm apart, and so far it flies. A set at a body counts by that
+     * body's own measure, in which our way is two to four times as long, and it ended half way. So its places are spread along its way,
+     * from where it starts to the middle of the other one; no size changes (dxl_frame). Icy Wind and Frost Breath show the user alone
+     * first: their breath leaves its mouth as thick as in the source, and its way grows while the view goes over to the target. */
+    if (own && script && have && cur.kind == 5 && SW(st, DX_W_MODE) == 3) {
+        const f32 lane = colo_move_actor_set(dm_cur_ri, 0, 6, 0.0f), unit = cur.unit * cur.extra;
+        f32 from[3], to[3], basis[3][3], z[3], h, gap, fore = 0.0f, src, ours;
+        dx_who(st, 0, from, basis, &h);
+        dx_who(st, 1, to, basis, &h);
+        z[0] = to[0] - from[0]; z[1] = 0.0f; z[2] = to[2] - from[2];
+        gap = dx_len(z);
+        if (lane > 0.0f && gap > 1.0f && unit > 1.e-7f) {
+            dx_unit(z);
+            for (k = 0; k < 3; k += 2) fore += (cur.p[k] - from[k]) * z[k];
+            src = (gap / lane) * unit - fore; ours = gap - fore;
+            if (src > 0.25f * (gap / lane) * unit && ours > src) {
+                const f32 much = 1.0f + (ours / src - 1.0f) * far;
+                s->along = sc[2] * much; s->slim = 1.0f / much;
+            }
+        }
+    }
+    if (!own && script && have && nt && cur.kind == 5 && dx_is_move(st)) {      /* (pins, seeds and snow that fly there by themselves: dmxplaces.inc) */
+        const f32 cm = dxq_flies(ent);
+        u8* lists = cm > 0.0f ? dxq_lists(st, pbase, s->entry) : 0;
+        if (cm > 0.0f) dxq_shoot(S16(tracks, 0), f, cm, lists && U16(lists, 4), sc[2], &cur, s);
+    }
+    if (script && have && cur.kind == 5 && SW(st, DX_W_MODE) == 3) {      /* (a floor that reaches the other one: broader, not higher) */
+        const f32 cm = dxq_floor(ent);
+        if (cm > 0.0f) flat = colo_move_set_floor(dm_cur_ri, U8(tracks, 6) == 1, S16(ent, 0x30), S16(ent, 0x32), cm, cur.unit * cur.extra);
+    }
+    if (script && have && nt && tsize == 62 && cur.kind == 5 && s->on && !s->frozen && dx_is_move(st)) cur.unit *= dxq_dome((u8*)SW(st, DX_W_BLOB), s, ent, tracks, scales, &cur);
+    s->unit = cur.unit;
+    s->hung = cur.cam;
+    s->fore = have && nt && dx_is_move(st) ? dxq_skin(run, tracks, nt, tsize, f, ent, &cur, s->fore) : 0.0f;
+    s->round = s->fore > 0.0f ? s->fore * colo_move_set_skin_round() : 0.0f;
+    if (script) dx_turned(rot, R); else dx_euler(rot[0], rot[1], rot[2], R);
     {
         u32 a, b;
         for (a = 0; a < 3; a++) {
             for (b = 0; b < 3; b++) {
                 f32 v = cur.ax[a][0] * R[0][b] + cur.ax[a][1] * R[1][b] + cur.ax[a][2] * R[2][b];
-                m[a][b] = v * sc[b] * cur.unit * cur.extra;
+                m[a][b] = v * (b == 2 && s->along > 0.0f ? s->along : sc[b]) * (b == 1 ? 1.0f : flat) * cur.unit * cur.extra;
             }
             m[a][3] = cur.p[a];
         }
@@ -1034,8 +1348,24 @@ static void dx_run_clear(DxWork* w, DxRun* run)
     }
     run->nsets = 0;
 }
-static u8 dx_started[DX_RUNS];
+/* When a set ends. What stands with the user ends in the scripts one to eight ticks after the shot has gone over to the target (the
+ * user itself is gone at once): Sword's two shots are 19 to 50 m apart, nobody sees it there. Our two stand nearer, and the rest of
+ * a flood lay before the lens for those ticks (Max Ooze at a small target): here it ends with the shot. */
+static s32 dx_set_end(u8* st, u8* pbase, u8* ent)
+{
+    const s32 end = S16(ent, 0x32), cut = (s32)SW(st, DX_W_CUT);
+    if (dx_exact && SW(st, DX_W_MODE) == 3 && cut > 0 && end > cut && end <= cut + 8 && S16(ent, 0x30) < cut && U8(ent, 0x38)) {
+        u8* t = pbase + U32(ent, 0x3C);
+        if (U8(t, 4) == 5 && U8(t, 6) == 0) return cut - 2;     /* (the picture goes over a step before, and what is drawn was stepped before that) */
+    }
+    return end;
+}
+static u8 dx_started[DX_STAGES];
+extern void colo_move_for(u32 run, s32 entry);              /* (host/move_doubles.inc) */
+static void dxl_start(u32 ri);
 static f32 dx_len3(f32 a, f32 b, f32 c) { f32 v[3]; v[0] = a; v[1] = b; v[2] = c; return dx_len(v); }
+extern u32 colo_dynamax_goes_home(u32 run, s32 from);       /* (host/max_points.inc) */
+extern u32 colo_dynamax_aura_past(u32 part);   /* host/gen8_dmxaura.inc */
 static void dx_run_step(DxWork* w, u32 ri)
 {
     DxRun* run = &w->run[ri];
@@ -1045,17 +1375,39 @@ static void dx_run_step(DxWork* w, u32 ri)
     u8* pbase = (u8*)SW(st, DX_W_PLACE_BASE);
     u32 n = U32(place, 0x20), i, live = 0, insts = 0, any = 0;
     s32 f = run->frame;
+    /* The upper half of DX_W_ON is the tick after the last that this run has (0: all of them; host/move_blows.inc: a part of a script whose
+     * picture stays). From there on nothing starts or ends any more, what lives lives out, and the frame stands. */
+    const s32 none = (s32)(SW(st, DX_W_ON) >> 16);
+    const u32 waits = none && f >= none;
     u8* ents = pbase + U32(place, 0x24);
     u32 tsize = SW(st, DX_W_TSIZE);
     u32 best = 0xFFFF, best_n = 0;
     f32 best_p[3] = { 0.0f, 0.0f, 0.0f }, best_s = 0.0f;
+    f32 stood[3][4], along[3][4], home[3][4];
+    u32 went, goes = 0;
+    { u32 a, b; for (a = 0; a < 3; a++) for (b = 0; b < 4; b++) { stood[a][b] = run->step[a][b]; run->step[a][b] = run->view[a][b]; } }
+    went = dx_exact && f > 0 && run->have_view ? dx_lens_way(run, stood, along) : 0;
+    if (dx_exact && SW(st, DX_W_MODE) == 2) {        /* a return: the way its light has gone home since the last step (host/max_points.inc) */
+        static f32 at[DX_STAGES][3];
+        u32 a, b;
+        for (a = 0; a < 3; a++) {
+            const f32 now = SF(st, DX_W_FEET + a);
+            for (b = 0; b < 3; b++) home[a][b] = a == b ? 1.0f : 0.0f;
+            home[a][3] = now - at[ri][a];
+            at[ri][a] = now;
+            if (home[a][3] != 0.0f && f > 0) goes = 1;
+        }
+    }
     dm_cur_ri = ri;
     /* start the sets whose frame it is */
+    if (waits) f = none - 1;
     for (i = 0; i < n && i < DX_SETS; i++) {
         u8* ent = ents + 0x50 * i;
         DxSet* s = &run->set[i];
-        if (s->on || U8(ent, 0x37) || S16(ent, 0x30) != f) continue;
+        if (waits || s->on || U8(ent, 0x37) == 1 || S16(ent, 0x30) != f) continue;
         if (U8(ent, 0x36) && U8(ent, 0x36) != tsize) continue;
+        if (dx_prefix(ent, "eg_cmn_G_Wall")) continue;     /* (a Max Raid's wall: every battle script shows it
+             only under the condition 64, a target behind one, and there are no raids here) */
         {
             u32 k, nset = U32(blob, 0x08), ps;
             for (ps = 0; ps < nset; ps++) {
@@ -1064,8 +1416,9 @@ static void dx_run_step(DxWork* w, u32 ri)
                 if (k < 48 && pse[k] == ent[k]) break;
             }
             if (ps >= nset) continue;
-            s->on = 1; s->stopped = 0; s->frozen = 0; s->entry = (u16)i; s->pset = (u16)ps; s->tops = -1;
+            s->on = 1; s->stopped = 0; s->frozen = 0; s->aimed = s->seen = 0; s->way = 0; s->jet = 0.0f; dxt_now = -1; dxt_near = 0; dxt_fill = 1.0f; s->fore = s->shell[0] = 0.0f; s->entry = (u16)i; s->pset = (u16)ps; s->tops = -1;
             s->rng = SW(st, DX_W_SEED) * 2654435761u + i * 40503u + 1u;
+            s->seed = s->rng;
             {
                 u8* pse = dx_pset(blob, ps);
                 u32 first = U16(pse, 0x30), cnt = U16(pse, 0x32), j;
@@ -1078,6 +1431,19 @@ static void dx_run_step(DxWork* w, u32 ri)
                     if (last >= 0) w->inst[last].next = e; else s->tops = e;
                     last = e;
                 }
+                /* Begun so many ticks into the effect (the second last number of the script's command 95: 2 to 255 in the
+                 * byte that is 1 for an entry without particles): Rock Slide's stones fall from 84 on and hit at 59, a storm rages
+                 * when its shot begins. It is stepped so far here, at its first place, before anybody sees it. (A giant's own: host/gen8_dmxaura.inc) */
+                const u32 past = ri >= DX_RUNS ? colo_dynamax_aura_past(U16(ent, 0x3A) & 0xFFF) : U8(ent, 0x37) > 1 ? U8(ent, 0x37) : 0;
+                if (past) {
+                    f32 m[3][4];
+                    s16 t;
+                    if (dx_exact) colo_move_for(ri, (s32)i);
+                    dx_set_matrix(run, st, pbase, ent, s, f, m);
+                    for (j = 0; j < past; j++)
+                        for (t = s->tops; t >= 0; t = w->inst[t].next) dx_step_inst(w, run, t, m, blob, first, &s->rng);
+                    if (dx_exact) colo_move_for(ri, -1);
+                }
             }
             run->started++;
         }
@@ -1089,7 +1455,7 @@ static void dx_run_step(DxWork* w, u32 ri)
         f32 m[3][4];
         s16 t;
         if (!s->on) continue;
-        if (f >= S16(ent, 0x32)) {   /* its end: removed */
+        if (f >= dx_set_end(st, pbase, ent)) {   /* its end: removed */
             t = s->tops;
             while (t >= 0) { s16 nx = w->inst[t].next; dx_free_inst(w, t); t = nx; }
             s->on = 0;
@@ -1097,12 +1463,20 @@ static void dx_run_step(DxWork* w, u32 ri)
         }
         {
             s32 stp = (s32)S16(ent, 0x34);
-            if (!s->stopped && (SW(st, DX_W_STOP) || (stp >= 0 && f >= stp))) {
+            if (!s->stopped && (waits || SW(st, DX_W_STOP) || (stp >= 0 && f >= stp))) {
                 s->stopped = 1;
                 for (t = s->tops; t >= 0; t = w->inst[t].next) dx_stop_inst(w, t);
             }
         }
+        if (dx_exact) colo_move_for(ri, (s32)i);     /* (a double battle: whose this set is, if the script plays it at every target) */
         dx_set_matrix(run, st, pbase, ent, s, f, m);
+        dxt_now = -1; dxt_near = 0; dxt_fill = 1.0f;
+        if (S16(ent, 0x30) != f) dxt_step(w, ri, i, st, blob, s, f, m);  /* (what it has left behind on its way: dmxtrail.inc) */
+        { u32 a, b; for (a = 0; a < 3; a++) for (b = 0; b < 4; b++) s->m[a][b] = m[a][b]; }
+        if (went && s->hung && S16(ent, 0x30) != f)        /* (one that has begun just now, and what it was stepped ahead, stands with today's lens) */
+            for (t = s->tops; t >= 0; t = w->inst[t].next) dx_along_inst(w, t, along);
+        if (goes && S16(ent, 0x30) != f && colo_dynamax_goes_home(ri, S16(ent, 0x30)))
+            for (t = s->tops; t >= 0; t = w->inst[t].next) dx_along_inst(w, t, home);
         {
             u8* pse = dx_pset(blob, s->pset);
             for (t = s->tops; t >= 0; t = w->inst[t].next) dx_step_inst(w, run, t, m, blob, U16(pse, 0x30), &s->rng);
@@ -1118,7 +1492,8 @@ static void dx_run_step(DxWork* w, u32 ri)
         }
         any = 1;
     }
-    run->frame++;
+    if (dx_exact) colo_move_for(ri, -1);
+    if (!waits) run->frame++;
     if (live > run->peak) run->peak = live;
     SW(st, DX_W_FRAME) = (u32)run->frame;
     SW(st, DX_W_LIVE) = live;
@@ -1130,12 +1505,19 @@ static void dx_run_step(DxWork* w, u32 ri)
     for (i = 0; i < 3; i++) SF(st, DX_W_DBG_P + i) = best_p[i];
     SF(st, DX_W_DBG_S) = best_s;
     {   /* done: no set left to start, none playing */
-        u32 later = 0;
+        u32 later = 0, last = 1;
+        s32 left = 0;
         for (i = 0; i < n && i < DX_SETS; i++) {
             u8* ent = ents + 0x50 * i;
-            if (!U8(ent, 0x37) && S16(ent, 0x30) >= run->frame && !(U8(ent, 0x36) && U8(ent, 0x36) != tsize)) later = 1;
+            if (U8(ent, 0x37) != 1 && S16(ent, 0x30) >= run->frame && !(U8(ent, 0x36) && U8(ent, 0x36) != tsize)) later = 1;
+            if (run->set[i].on && dx_set_end(st, pbase, ent) - run->frame > left) left = dx_set_end(st, pbase, ent) - run->frame;
         }
-        if (!any && !later && !dm_busy(ri, run->frame)) SW(st, DX_W_DONE) = 1;   /* (and no move model to come or alive) */
+        if (ri < DX_RUNS && dm_fade_left(ri, run->frame) > left) left = dm_fade_left(ri, run->frame);   /* (the script's white or black still opens) */
+        if (left > 0) any = 1;
+        if (left > 1) last = 0;
+        SW(st, DX_W_LEFT) = (u32)left;
+        SW(st, DX_W_LAST) = last && !later && !(ri < DX_RUNS && dm_busy(ri, run->frame + 1));
+        if (!any && !later && !(ri < DX_RUNS && dm_busy(ri, run->frame))) SW(st, DX_W_DONE) = 1;   /* (and no move model to come or alive) */
     }
 }
 
@@ -1146,40 +1528,48 @@ void colo_dmxfx_step(u32 steps)
     u32 ri, k;
     u8* st0 = colo_dmxfx_stage();
     if (!st0) return;
-    for (ri = 0; ri < DX_RUNS; ri++) if (SW(dx_stage(ri), DX_W_ON) || dx_started[ri]) break;
-    if (ri == DX_RUNS) return;
+    for (ri = 0; ri < DX_STAGES; ri++) if (SW(dx_stage(ri), DX_W_ON) || dx_started[ri]) break;
+    if (ri == DX_STAGES) return;
     if (!(w = dx_w())) return;
-    for (ri = 0; ri < DX_RUNS; ri++) {
+    for (ri = 0; ri < DX_STAGES; ri++) {
         u8* st = dx_stage(ri);
         DxRun* run = &w->run[ri];
+        u32 first = 0;
         if (!SW(st, DX_W_ON)) {
             if (dx_started[ri]) { dx_run_clear(w, run); dx_started[ri] = 0; }
             continue;
         }
+        dx_run_modes(st);
         if (!dx_started[ri]) {
             dx_run_clear(w, run);
-            run->frame = (s32)SW(st, DX_W_START);
+            run->frame = (s32)(SW(st, DX_W_START) & 0xFFFF);
+            first = SW(st, DX_W_START) >> 16 & 1;
             run->peak = run->dropped = run->started = 0;
             run->have_view = 0;
-            SW(st, DX_W_DONE) = 0;
+            run->passes = 0;
+            SW(st, DX_W_DONE) = SW(st, DX_W_LAST) = SW(st, DX_W_LEFT) = SW(st, DX_W_FREE) = 0;
             dx_started[ri] = 1;
+            if (dx_exact) dxl_start(ri);
         }
         if (SW(st, DX_W_DONE)) continue;
-        for (k = 0; k < steps && k < 8; k++) dx_run_step(w, ri);
+        /* (first: camera, bodies and HP count from the tick the move began, and one has gone by when its effects are stepped for the first time: all
+         * that is drawn from here lagged a picture behind them, so at every cut one picture had the shot before's effects, sheet and stage
+         * colour in the new view: Hydro Pump's jet across its target, Encore's dark arena bright. They catch up at once) */
+        for (k = 0; k < steps + first && k < 8; k++) dx_run_step(w, ri);
     }
 }
 
-/* ---- drawing (particle_look, uv_transform, particle_geometry; SPEC 3.6 in TEV stages) ---- */
+/* ---- drawing (in TEV stages) ---- */
 static u8 dx_u8(f32 x) { return (u8)(x <= 0.0f ? 0 : x >= 1.0f ? 255 : (u32)(x * 255.0f + 0.5f)); }
 
 /* fade: the emitter's alpha (em_color0.a, its EA track, its fade in / out on a stop) and the alpha fluctuation. For
  * alpha processes 0 / 1 (a times A0) it is folded into a0, as Sword's. For 2, 3 and 4 A0 is a THRESHOLD the texture's
  * alpha is measured against (2(a + A0 - 1), (a - A0) A1, sat(4 (a - A0)) A1: how Sword thins smoke over its life), so a
- * fade folded into it lowered the threshold: a stopped emitter's smoke turned SOLID while it faded instead of going
- * (GAMES's 'never thins'). There the fade multiplies the process's result (gmaxmoves, COLO_GMAXMOVES_FADE=0: as before) */
+ * fade folded into it lowered the threshold: a stopped emitter's smoke turned SOLID while it faded instead of
+ * going. There the fade multiplies the process's result (COLO_GMAXMOVES_FADE=0: as before) */
 typedef struct { f32 c0[3], a0, c1[3], a1, size[3], fade; } DxLook;
 static u32 dx_fade_fix = 1;
-/* (GMAXMOVES 2) the eye inside a camera-facing sprite: Sword's shots pass through smoke that its custom programs thin
+/* The eye inside a camera-facing sprite: Sword's shots pass through smoke that its custom programs thin
  * (erosion, soft particles), which the combiner cannot do; a sprite whose middle is nearer the eye than 0.7 of its
  * half-size (it then covers 2.5 times the picture or more) fades out, gone at 0.3. Moves and returns only (the host
  * sets it; COLO_GMAXMOVES_NEARFADE=0 off); polygons (billboard 3, 4) and meshes are left as they are. */
@@ -1253,7 +1643,7 @@ static void dx_look(DxInst* e, u8* r, DxP* p, DxLook* L)
     }
 }
 
-/* corner uv -> texture uv for slot s: a 2x3 matrix (uv_transform, GUESS order) */
+/* corner uv -> texture uv for slot s: a 2x3 matrix (its order is a guess) */
 static void dx_uvm(u8* r, DxP* p, u32 s, f32 out[2][3], f32* rep)
 {
     f32* u = (f32*)(r + R_UV + 80 * s);
@@ -1292,7 +1682,7 @@ static void dx_uvm(u8* r, DxP* p, u32 s, f32 out[2][3], f32* rep)
     }
 }
 
-/* the emitter's GX state (SPEC 3.6): TEV stages for the texture slots, the colour and alpha processes, the blend */
+/* the emitter's GX state: TEV stages for the texture slots, the colour and alpha processes, the blend */
 enum { CC_CPREV = 0, CC_APREV = 1, CC_C0 = 2, CC_A0 = 3, CC_C1 = 4, CC_A1 = 5, CC_TEXC = 8, CC_TEXA = 9, CC_RASC = 10,
        CC_RASA = 11, CC_ONE = 12, CC_ZERO = 15, CA_APREV = 0, CA_A0 = 1, CA_A1 = 2, CA_TEXA = 4, CA_RASA = 5, CA_KONST = 6,
        CA_ZERO = 7, TEV_PREV = 0, TEV_REG0 = 1, TEV_REG1 = 2 };
@@ -1583,7 +1973,7 @@ static void dx_done(void)
 static f32 dx_hdr_max = 2.5f;
 static u32 dx_need_passes;   /* the passes the particles of the emitter drawn now want (1 + the extra ones) */
 static u32 dx_dbg_verts;
-/* (GMAXMOVES 3) a move's or a return's particles are pulled toward the eye by this share of their distance (1: none).
+/* A move's or a return's particles are pulled toward the eye by this share of their distance (1: none).
  * Their vertices are in view space, so the picture does not move, only its depth: a particle lying on the ground (Max
  * Starfall's field) fought the stadium's own ground for the depth test, in blocks that changed every frame. */
 static f32 dx_zpull = 1.0f;
@@ -1598,6 +1988,7 @@ static void dx_emit_vertex(const f32* v, const u8* c0, const u8* c1, f32 uv[3][2
     GXTexCoord2f32(uv[2][0], uv[2][1]);
 }
 #include "dmxmodel.inc"   /* (the move models and screen commands: after dx_emit_vertex, before the pass) */
+#include "backdrop.inc"   /* (the stage darkened, coloured or taken away) */
 
 #include "dmxmesh.inc"
 static u32 dx_dbg_notes;
@@ -1678,7 +2069,7 @@ static void dx_draw_particle(DxRun* run, DxInst* e, u8* r, u8* blob, u8* tex[3],
         if (U8(r, R_NEAR_ON) || U8(r, R_FAR_ON)) {
             f32 d[3], dist, f = 1.0f;
             for (k = 0; k < 3; k++) d[k] = run->campos[k] - wp[k];
-            /* (in Sword units, as play.py's: the stage's unit, not the set's own size, which an effect on a giant
+            /* (in Sword units: the stage's unit, not the set's own size, which an effect on a giant
              * or on the growing ball takes on top: dividing by that faded them out at any distance) */
             dist = dx_len(d) / (run->dunit > 1e-6f ? run->dunit : (esc > 1e-6f ? esc : 1.0f));
             if (U8(r, R_NEAR_ON)) { f32 lo = F32(r, R_NEAR_ALPHA), hi = F32(r, R_NEAR_ALPHA + 4); f *= dx_clamp01((dist - lo) / (hi - lo > 1e-6f ? hi - lo : 1e-6f)); }
@@ -2028,6 +2419,11 @@ static void dx_demand_inst(DxWork* w, s16 ii, u8* blob, u32* dm, u32* dq)
     if (me) *dm += n * U32(me, 4); else *dq += n * 4;
     for (o = e->orphans; o >= 0; o = w->inst[o].next) dx_demand_inst(w, o, blob, dm, dq);
 }
+static void dx_take_view(DxRun* run, f32 view[3][4]);
+#include "dmxlayer.inc"
+#include "dmxpicture.inc"
+extern void HSD_CObjGetPerspective(void*, f32*, f32*);
+#include "dmxshots.inc"
 static void dx_draw_inst(DxWork* w, DxRun* run, s16 ii, u8* blob, f32 view[3][4])
 {
     DxInst* e = &w->inst[ii];
@@ -2035,6 +2431,7 @@ static void dx_draw_inst(DxWork* w, DxRun* run, s16 ii, u8* blob, f32 view[3][4]
     u8* tex[3];
     s16 pi, o;
     u32 pass;
+    if (dx_exact) { dxl_top(w, run, ii, blob, view); return; }
     if (e->first_p >= 0) {
         /* Untextured Sword locator quads carry hit marks, rays and sparks.
          * Keep their simulation and children. Their default white canvas
@@ -2121,8 +2518,8 @@ static void dx_take_view(DxRun* run, f32 view[3][4])
     run->have_view = 1;
 }
 
-static u32 dx_last_frame_drawn[DX_RUNS];
-static s32 dx_last_run_frame[DX_RUNS];   /* (GMAXMOVES 3: the run's frame at its last draw) */
+static u32 dx_last_frame_drawn[DX_STAGES];
+static s32 dx_last_run_frame[DX_STAGES];   /* (the run's frame at its last draw) */
 extern u32 colo_retrace_count(void);
 extern s32 colo_gmm_pass(u32 run, u32 mode, void* dispCam, u32 now, u32 last, const f32* campos);
 s32 colo_dmxfx_playing(void)
@@ -2131,6 +2528,7 @@ s32 colo_dmxfx_playing(void)
     u8* st0 = colo_dmxfx_stage();
     if (!st0) return 0;
     for (ri = 0; ri < DX_RUNS; ri++) if (SW(dx_stage(ri), DX_W_ON) && (SW(dx_stage(ri), DX_W_PICS) || dm_key(ri))) return 1;
+    for (ri = DX_RUNS; ri < DX_STAGES; ri++) if (SW(dx_stage(ri), DX_W_ON) && !SW(dx_stage(ri), DX_W_HIDE)) return 1;
     return 0;
 }
 /* the particle pass of a camera (port_src/xd/pbrfx.c colo_pbrfx_draw) */
@@ -2248,6 +2646,10 @@ static u32 dx_screen_emitter(DxScreenLayer* layer, DxWork* w, DxInst* e, u8* r, 
     if (e->first_p < 0) return 1;
     p = &w->pool[e->first_p];
     dx_look(e, r, p, &look);
+    if (dx_exact) {   /* (the file's colours are in linear light now; this gradient goes through the combiner) */
+        u32 k;
+        for (k = 0; k < 3; k++) { look.c0[k] = dxl_dis(look.c0[k]); look.c1[k] = dxl_dis(look.c1[k]); }
+    }
     if (ice || glow) {
         /* The screen ramps carry different warm, cold and violet tint pairs.
          * Project across the entire width and fade from a transparent edge. */
@@ -2349,6 +2751,141 @@ static void dx_magma_sky(void* cobj, DxWork* w, DxInst* e, u8* r)
     GXEnd();
 }
 
+/* The storm, the lightning and the light every giant has round it (host/gen8_dmxaura.inc): runs behind the moves', drawn before
+ * them, in the same passes; each set as far as a script leaves it there (command 38). */
+extern f32 colo_dynamax_aura_level(u32 a, u32 part);
+extern u32 colo_dynamax_storm_first(u32 a, f32 eye);
+extern void colo_dynamax_storm_view(u32 a, const f32* view, const f32* eye, f32 fov, f32 aspect);
+static u32 dx_storm_early;      /* the giants whose storm this pass has drawn before the other players' pictures, a bit each */
+static void dx_draw_auras(DxWork* w, void* dispCam, f32 view[3][4], u32 early)
+{
+    u32 ri, i, k, q, passes;
+    for (ri = DX_RUNS; ri < DX_STAGES; ri++) {
+        u8* st = dx_stage(ri);
+        DxRun* run = &w->run[ri];
+        u8 *blob = (u8*)SW(st, DX_W_BLOB), *ents;
+        const u32 now = colo_retrace_count(), hdr = SW(st, DX_W_HDR);
+        f32 cp[3];
+        s32 g;
+        if (!SW(st, DX_W_ON) || !dx_started[ri]) continue;
+        for (k = 0; k < 3; k++) cp[k] = -(view[0][k] * view[0][3] + view[1][k] * view[1][3] + view[2][k] * view[2][3]);
+        if (early) {
+            if (!colo_dynamax_storm_first(ri - DX_RUNS, cp[1])) continue;
+            dx_storm_early |= 1u << (ri - DX_RUNS);
+        } else if (dx_storm_early >> (ri - DX_RUNS) & 1) continue;
+        g = colo_gmm_pass(ri, 2, dispCam, now, dx_last_frame_drawn[ri], cp);
+        if (g == 0 || (g < 0 && dx_last_frame_drawn[ri] == now && dx_last_run_frame[ri] == (s32)run->frame)) continue;
+        dx_last_frame_drawn[ri] = now;
+        dx_last_run_frame[ri] = (s32)run->frame;
+        dx_take_view(run, view);
+        dx_run_modes(st);
+        if (SW(st, DX_W_HIDE) || !dx_exact) continue;
+        {
+            extern void HSD_CObjGetPerspective(void*, f32*, f32*);
+            f32 fov = 40.0f, aspect = 1.333f;
+            HSD_CObjGetPerspective(HSD_CObjGetCurrent(), &fov, &aspect);
+            colo_dynamax_storm_view(ri - DX_RUNS, view[0], cp, fov, aspect);
+        }
+        dx_dbg_mode = 0;
+        dx_near_fade = (hdr >> 30) & 1;
+        dx_zpull = 1.0f;
+        dx_fade_fix = 1;
+        dx_hdr_max = (f32)(hdr & 0xFFF) / 100.0f;
+        dx_new_page(ri, 0);
+        dx_swarm_span = dx_bolt_span = 0.0f;
+        run->dunit = SF(st, DX_W_VUNIT);
+        if (!dx_drawing) dx_begin();
+        dxl_begin(); dxl_ri = ri;
+        ents = (u8*)SW(st, DX_W_PLACE_BASE) + U32((u8*)SW(st, DX_W_PLACE), 0x24);
+        for (q = 0, passes = run->passes | 1u << 5; passes >> q; q++) {   /* (the low passes first, as a move's. It was the pass the last move had ended
+                                                                            * with: a giant had no storm until its first move, or after one that ends late) */
+            if (!(passes >> q & 1)) continue;
+            dxl_pass = q;
+            for (i = 0; i < DX_SETS; i++) {
+                DxSet* s = &run->set[i];
+                s16 t;
+                if (!s->on) continue;
+                dxl_level = colo_dynamax_aura_level(ri - DX_RUNS, U16(ents + 0x50 * s->entry, 0x3A) & 0xFFF);
+                if (dxl_level < 0.004f) continue;
+                for (t = s->tops; t >= 0; t = w->inst[t].next) dx_draw_inst(w, run, t, blob, view);
+            }
+        }
+        dxl_level = 1.0f;
+        dxl_leave();
+        dx_set_indexed(0);
+    }
+}
+
+/* A move's own sky round the field, before a giant (dxq_dome): the giant, its storm and its light are inside it, so it comes before those. (With the rest of its
+ * move it lay over them: of the storm the red clouds alone were left, which are a model, and of the light on the floor its gleam on the toes.) */
+static u32 dx_skies;            /* the runs whose sky this pass has drawn already, a bit each */
+static u32 dx_has_sky(DxWork* w, u32 ri)
+{
+    u32 i;
+    if (!SW(dx_stage(ri), DX_W_ON) || !dx_started[ri]) return 0;
+    for (i = 0; i < DX_SETS; i++) if (w->run[ri].set[i].on && w->run[ri].set[i].shell[0] > 0.0f) return 1;
+    return 0;
+}
+static void dx_draw_skies(DxWork* w, void* dispCam, f32 view[3][4])
+{
+    u32 ri, i, k, q, passes;
+    dx_skies = 0;
+    for (ri = 0; ri < DX_RUNS; ri++) {
+        u8* st = dx_stage(ri);
+        DxRun* run = &w->run[ri];
+        u8* blob = (u8*)SW(st, DX_W_BLOB);
+        const void* want = (void*)SW(st, DX_W_CAMERA);
+        const u32 now = colo_retrace_count(), hdr = SW(st, DX_W_HDR);
+        f32 cp[3];
+        s32 g;
+        if (!dx_has_sky(w, ri) || !SW(st, DX_W_PICS) || SW(st, DX_W_HIDE)) continue;
+        for (k = 0; k < 3; k++) cp[k] = -(view[0][k] * view[0][3] + view[1][k] * view[1][3] + view[2][k] * view[2][3]);
+        g = colo_gmm_pass(ri, SW(st, DX_W_MODE), dispCam, now, dx_last_frame_drawn[ri], cp);         /* (as colo_dmxfx_draw asks for all of it) */
+        if (g == 0 || (g < 0 && (want ? want != dispCam : dx_last_frame_drawn[ri] == now && !(g == -2 && dx_last_run_frame[ri] != (s32)run->frame)))) continue;
+        dx_run_modes(st);
+        if (!dx_exact) continue;
+        dx_skies |= 1u << ri;
+        dx_take_view(run, view);
+        dx_dbg_mode = 0;
+        dx_near_fade = (hdr >> 30) & 1;
+        dx_zpull = 1.0f - 0.002f * (f32)((hdr >> 23) & 7);
+        dx_fade_fix = !(hdr >> 31);
+        if (hdr & 0xFFF) dx_hdr_max = (f32)(hdr & 0xFFF) / 100.0f;
+        dx_new_page(ri, 0);
+        dx_swarm_span = dx_bolt_span = 0.0f;
+        run->dunit = SF(st, DX_W_UG);
+        if (!dx_drawing) dx_begin();
+        dxl_begin(); dxl_ri = ri; dxl_tell(ri, blob);
+        for (q = 0, passes = run->passes | 1u << 5; passes >> q; q++) {
+            if (!(passes >> q & 1)) continue;
+            dxl_pass = q;
+            for (i = 0; i < DX_SETS; i++) {
+                DxSet* s = &run->set[i];
+                s16 t;
+                if (s->on && s->shell[0] > 0.0f && !SW(st, DX_W_FREE)) for (t = s->tops; t >= 0; t = w->inst[t].next) dx_draw_inst(w, run, t, blob, view);
+            }
+        }
+        dxl_leave();
+        dx_set_indexed(0);
+        dx_zpull = 1.0f;
+    }
+}
+
+/* The giants' storms before the pictures of the other players of effects (port_src/xd/pbrfx.c; a Z-Move's: port_src/xd/zfx.inc, after its stage): nothing
+ * seen through has a depth, so what is drawn last lies over the rest, and the storm lay over the water ball that a giant stood in. It is a level
+ * sheet, so for an eye below it all that is below it is before it (colo_dynamax_storm_first, host/gen8_dmxaura.inc); the others come after them. */
+void colo_dmxfx_storms(void* cobj, void* dispCam)
+{
+    DxWork* w;
+    f32 view[3][4];
+    u32 ri;
+    if (!colo_dmxfx_stage() || !cobj || !colo_dmxfx_playing() || !(w = dx_w())) return;
+    for (ri = 0; ri < DX_RUNS; ri++) if (dx_has_sky(w, ri)) return;        /* (first that sky: colo_dmxfx_draw) */
+    HSD_CObjGetViewingMtx(cobj, view);
+    dx_draw_auras(w, dispCam, view, 1);
+    dx_done();
+}
+
 void colo_dmxfx_draw(void* cobj, void* dispCam)
 {
     DxWork* w;
@@ -2358,6 +2895,9 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
     if (!st0 || !cobj || !colo_dmxfx_playing() || !(w = dx_w())) return;
     colo_dmxfx_note(100, (u32)dispCam, (u32)cobj, colo_retrace_count());   /* (a test's view: the passes) */
     HSD_CObjGetViewingMtx(cobj, view);
+    dx_draw_skies(w, dispCam, view);
+    dx_draw_auras(w, dispCam, view, 0);
+    dx_storm_early = 0;
     for (ri = 0; ri < DX_RUNS; ri++) {
         u8* st = dx_stage(ri);
         DxRun* run = &w->run[ri];
@@ -2366,9 +2906,9 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
         u32 now = colo_retrace_count();
         DxScreenLayer layer = { 0 };
         if (!SW(st, DX_W_ON) || (!SW(st, DX_W_PICS) && !dm_key(ri)) || !dx_started[ri]) continue;
-        {   /* (GMAXMOVES 3: a move's or a return's run is drawn in the pass of the camera its shots hold, every
+        {   /* (a move's or a return's run is drawn in the pass of the camera its shots hold, every
              *  such pass, not only in the first pass of a retrace: the game can render a second view in the same
-             *  retrace, and the run then went missing from the frame shown - the strobe of m-1356. The host
+             *  retrace, and the run then went missing from the frame shown: it flickered. The host
              *  decides (colo_gmm_pass: -1 = the rule before) and can log the passes) */
             f32 cp[3];
             u32 k;
@@ -2378,7 +2918,7 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
             if (g == 0) continue;
             /* (g -2: the rule before, but a pass in a retrace already drawn draws again when the run's frame moved
              *  on since: on the real clock the game can update and render twice in one retrace, and the second
-             *  frame shown then had no particles and no darkening - the returns' strobe of m-1356) */
+             *  frame shown then had no particles and no darkening: the returns flickered) */
             if (g < 0 && (want ? want != dispCam : (dx_last_frame_drawn[ri] == now &&
                 !(g == -2 && dx_last_run_frame[ri] != (s32)run->frame) &&
                 !(SW(st, DX_W_MODE) == 1 && colo_xd_max_new_pass())))) continue;
@@ -2386,6 +2926,7 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
         dx_last_frame_drawn[ri] = now;
         dx_last_run_frame[ri] = (s32)run->frame;
         dx_take_view(run, view);
+        dxc_update(ri, run, st, cobj);
         if (SW(st, DX_W_HIDE)) continue;
         if (dm_key(ri)) {   /* the move's models, solid, before its particles */
             if (!dx_drawing) dx_begin();
@@ -2393,7 +2934,7 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
             dx_begin();
             dm_draw_back(ri, run, view);
         }
-        if (!SW(st, DX_W_PICS)) { if (dm_key(ri)) dm_draw_front(ri, run, view); continue; }
+        if (!SW(st, DX_W_PICS)) { dx_run_modes(st); dxp_draw(ri, run, view); if (dm_key(ri)) dm_draw_front(ri, run, view); continue; }
         if (SW(st, DX_W_MODE) == 1) {
             f32 fov=0, aspect=0;
             HSD_CObjGetPerspective(cobj,&fov,&aspect);
@@ -2402,13 +2943,12 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
         dx_dbg_mode = (SW(st, DX_W_HDR) >> 28) & 3;   /* (a test's view: 1 every particle solid white, 2 no depth test) */
         dx_near_fade = (SW(st, DX_W_HDR) >> 30) & 1;
         dx_zpull = SW(st, DX_W_MODE) == 1 ? 1.0f : 1.0f - 0.002f * (f32)((SW(st, DX_W_HDR) >> 23) & 7);
-        dx_trk_stride = ((SW(st, DX_W_HDR) >> 27) & 1) ? 0x1C : 0x20;
-        dx_field_unit = (SW(st, DX_W_HDR) >> 26) & 1;
         dx_fade_fix = !(SW(st, DX_W_HDR) >> 31);      /* (COLO_GMAXMOVES_FADE=0: the fade folded into a threshold, as before) */
         if (SW(st, DX_W_HDR) & 0xFFF) dx_hdr_max = (f32)(SW(st, DX_W_HDR) & 0xFFF) / 100.0f;
         dx_budget = ((SW(st, DX_W_HDR) >> 12) & 0x7FF) * 256u;   /* (bits 12-22; 27 is the track stride) */
         if (!dx_budget) dx_budget = 12000;
-        dx_new_page(ri, SW(st, DX_W_MODE));
+        dx_run_modes(st);
+        dx_new_page(ri, dx_exact ? 0 : SW(st, DX_W_MODE));
         dx_swarm_span = dx_bolt_span = 0.0f;
         if (dx_page) {
             u8* key = dm_key(ri);
@@ -2425,7 +2965,7 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
                 if (dx_prefix(key, "max-electric") || dx_prefix(key, "gmax-voltcrash")) dx_bolt_span = span;
             }
         }
-        {
+        if (!dx_exact) {
             u32 dm = 0, dq = 0, room;
             for (i = 0; i < DX_SETS; i++) {
                 DxSet* s2 = &run->set[i];
@@ -2439,6 +2979,10 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
             if (dx_page) dx_select_meshes();
         }
         run->dunit = SW(st, DX_W_MODE) == 1 ? 0.0f : SF(st, DX_W_UG);   /* (the entrance: its snapshot's fades, in the set's own size) */
+        if (dx_max_script(st)) {                /* (Sword's own fades: by the centimetre where the picture is) */
+            if (SF(st, DX_W_VUNIT) > 0.0f) run->dunit = SF(st, DX_W_VUNIT);
+            else if (SW(st, DX_W_MODE) == 1) run->dunit = run->frame < DX_GIANT_FROM ? SF(st, DX_W_UT) : SF(st, DX_W_UG);
+        }
         if (!dx_drawing) dx_begin();
         if (dx_dbg_mode == 4) {   /* (a test's view: a white square in the middle of the view, 20 ahead) */
             static const f32 sq[4][3] = { { -3.0f, 3.0f, -20.0f }, { 3.0f, 3.0f, -20.0f }, { 3.0f, -3.0f, -20.0f }, { -3.0f, -3.0f, -20.0f } };
@@ -2458,16 +3002,24 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
             for (q = 0; q < 4; q++) dx_emit_vertex(sq[q], wc, wc, uv0);
             GXEnd();
         }
+        if (dx_exact) { dxl_begin(); dxl_ri = ri; dxl_tell(ri, blob); dxl_lamps(w, run, ri, blob, view); }
         dx_dbg_seen = dx_dbg_front = dx_dbg_verts = 0;
         if (dx_dbg_mode == 3 && (run->frame % 60) == 0) dx_dbg_notes = 6;
+        u32 passes = dx_exact ? run->passes | 1u << 5 : 1, first = 1, q;
+        for (q = 0; passes >> q; q++) {                 /* the low passes first, each over all the sets */
+        if (!(passes >> q & 1)) continue;
+        dxl_pass = q;
         for (i = 0; i < DX_SETS; i++) {
             DxSet* s = &run->set[i];
             s16 t;
-            if (!s->on) continue;
+            if (!s->on || (SW(st, DX_W_FREE) && !s->hung) || ((dx_skies >> ri & 1) && s->shell[0] > 0.0f)) continue;
             u8* ps = dx_pset(blob, s->pset);
             for (t = s->tops; t >= 0; t = w->inst[t].next) {
                 DxInst* e = &w->inst[t];
+                if (dx_exact) { dx_draw_inst(w, run, t, blob, view); continue; }   /* (the special cases below fitted these to the picture by hand) */
                 if (dx_prefix(ps, "ew463_BG") && SW(st, DX_W_PLACE) && dx_prefix((u8*)SW(st, DX_W_PLACE), "move-463")) {
+                    if (!first) continue;
+                    if (dx_exact) dxl_leave();
                     dx_magma_sky(cobj, w, e, dx_rec(blob, e->rec));
                     continue;
                 }
@@ -2479,12 +3031,16 @@ void colo_dmxfx_draw(void* cobj, void* dispCam)
                 else dx_draw_inst(w, run, t, blob, view);
             }
         }
+        first = 0;
+        }
+        if (dx_exact) { dxl_sheet(ri, run); dxl_leave(); }
         dx_set_indexed(0);
         mc_draw(ri,st,run,view);
         xdprop_draw(ri,st,run,view);
         dx_screen_draw(&layer, cobj, blob);
         SW(st, DX_W_DBG_DRAWN) = (dx_dbg_seen > 0xFFFF ? 0xFFFF : dx_dbg_seen) << 16 | (dx_dbg_verts / 16 > 0xFFFF ? 0xFFFF : dx_dbg_verts / 16);
-        if (dm_key(ri)) dm_draw_front(ri, run, view);   /* (the move's fades and flashes over its particles) */
+        dxp_draw(ri, run, view);                        /* (streaks, trail, negative: over all of it) */
+        if (dm_key(ri)) dm_draw_front(ri, run, view);   /* (the move's fades over its particles) */
         dx_zpull = 1.0f;
     }
     dx_done();
@@ -2505,6 +3061,7 @@ extern void cameraGetTargetPos(f32* pos);
 extern void cameraGetTargetOfs(f32* ofs);
 static u8 dx_cam_held, dx_attack_saved;
 static f32 dx_cam_fov, dx_pre_eye[3], dx_pre_at[3], dx_pre_ofs[3];
+extern u8 colo_camera_given_back;   /* (patches/series-xd/947: the battle's own shot goes on, for this is its view) */
 void colo_dmxfx_camera(void)
 {
     u32 ri;
@@ -2520,13 +3077,17 @@ void colo_dmxfx_camera(void)
                 cameraSetFov(dx_cam_fov);
                 if (dx_attack_saved) {
                     /* The result message can hold this camera for a second.
-                     * Pair the battle lens with its own eye and target. */
+                     * Pair the battle lens with its own eye and target.
+                     * The flag goes first: while it is up a giant is not framed (host/gen8_dmxcam.inc), and this one
+                     * picture showed the roof, the game's own camera from a giant's feet up to its head. */
+                    colo_mega_camera_scripted = 0;
                     cameraMoveStop();
                     cameraSetType(2);
                     cameraSetTargetOfs(dx_pre_ofs);
                     cameraSetTargetPos(dx_pre_at);
                     cameraSetPosition(dx_pre_eye);
                     cameraUpdate();
+                    colo_camera_given_back = 1;
                     dx_attack_saved = 0;
                 }
                 colo_mega_camera_scripted = 0;

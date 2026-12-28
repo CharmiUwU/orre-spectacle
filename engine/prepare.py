@@ -29,9 +29,9 @@ def check_source(game):
     require(os.getenv('COLO_GAME') == 'xd', 'Select Pokémon XD in Orre.')
     require(sys.platform == 'darwin' and platform.machine() == 'arm64','Use an Apple silicon Mac.')
     origin=Path(git(game,'remote','get-url','origin'))
-    require(origin.is_absolute() and origin.name=='Orre-11g.git','Choose the absolute path to Orre-11g.git.')
-    require(git(game,'rev-parse','HEAD') == git(origin,'rev-parse','spectacle-11g'),
-            'Re-select the spectacle-11g branch in Orre and rebuild.')
+    require(origin.is_absolute() and origin.name=='Orre-11n.git','Choose the absolute path to Orre-11n.git.')
+    require(git(game,'rev-parse','HEAD') == git(origin,'rev-parse','spectacle-11n'),
+            'Re-select the spectacle-11n branch in Orre and rebuild.')
     root=origin.resolve(strict=True).parent
     require(len(os.fsencode(root))<240 and not set(';\n\r').intersection(str(root)),'Choose a shorter install path.')
     record=json.loads((game/'tools/orre11_settings.json').read_text())
@@ -53,7 +53,7 @@ def check_source(game):
     content='static const char *const orre11_settings[][2] = {\n'+''.join(settings)+'};\n'
     if not header.exists() or header.read_text()!=content:
         header.write_text(content)
-    print('Verified Spectacle 11g data for '+', '.join(record['modules']),flush=True)
+    print('Verified Spectacle 11n data for '+', '.join(record['modules']),flush=True)
 
 
 if __name__=='__main__':

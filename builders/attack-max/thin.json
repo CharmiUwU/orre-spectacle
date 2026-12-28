@@ -1,0 +1,8 @@
+{
+ "about": "Effect archives whose moves let out more particles at once than the game has room for: {archive: {number of the emitter: so many times fewer}}",
+ "eg757_0006_01_bullet_fire": {"9": 5.714, "10": 5.714},
+ "eg758_df_butterfly_many": {"1": 42.754},
+ "eg760_0052_bighit": {"10": 1.41, "11": 1.41},
+ "eg760_0052_df_ground": {"3": 1.429},
+ "eg773_c02_jimen_kusa01": {"0": 6.701, "1": 1.787}
+}

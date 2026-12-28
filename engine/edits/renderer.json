@@ -1,0 +1,1012 @@
+{
+ "ext/sms_gx/include/sms_gx/gx_pc.h": {
+  "base": "06ad7c809a0db1be85097f77825a7daa57fe651ab8838e2890e180cdcae5efc9",
+  "edits": [
+   [
+    83,
+    0,
+    "/* A texture of the game's own drawn fully clear, by the same name (and no pack image for it): a picture the\n * game should not show. Call it before the first frame. */\nvoid GXPC_BlankTexture(const char* name);\n"
+   ],
+   [
+    152,
+    0,
+    "void GXPC_Layer(int first, int n, const uint32_t* words);\n/* What the layer's own pixel programs were made from (the game's table of them holds the same number). */\nunsigned int GXPC_LayerStamp(void);\n/* Memory outside the window that stays as it is until it is named again: display lists in it may be called, and\n * they and the vertex arrays in it are not compared with what was cached of them on every use. */\nvoid GXPC_StaticMemory(const void* p, uint32_t size);\n"
+   ],
+   [
+    231,
+    0,
+    "/* Likewise the render pipelines it is known to draw with on Metal (kPipelines,\n * host/xd/pipelines.inc): each is made in the background once its program is. Without one the draw that needs it makes it. */\nvoid GXPC_SetPipelines(const void* data, size_t size);\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gl_funcs.h": {
+  "base": "4781d8c188d1bf8f9715c1513374f32b2c4e7b3ea05cae07ab8a9cfe97860bfa",
+  "edits": [
+   [
+    84,
+    0,
+    "// glmtl's own (mtl/glmtl_draw.mm; null elsewhere). With `wish`: draws with this program and the state as it is now are coming, and what\n// they need (Metal's pipeline) is made on other threads once the program is linked; one that is told so before its link is linked after\n// all others. True when nothing of what was wished for is missing any more.\ntypedef GLboolean (APIENTRYP PFNGLPREPAREDRAWSGXPROC)(GLuint program, GLboolean wish);\n"
+   ],
+   [
+    88,
+    1,
+    "    X(PFNGLPROGRAMPARAMETERIPROC, glProgramParameteri) X(PFNGLMAXSHADERCOMPILERTHREADSKHRPROC, glMaxShaderCompilerThreadsKHR) \\\n    X(PFNGLPREPAREDRAWSGXPROC, glPrepareDrawSGX)\n"
+   ],
+   [
+    222,
+    0,
+    "#define glPrepareDrawSGX gx_glPrepareDrawSGX\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_api.cpp": {
+  "base": "4f8d3224168e737c2a850925df729f6ede7ae4d121a3675c6f1f9444e0c6be3a",
+  "edits": [
+   [
+    47,
+    2,
+    "        const uint8_t b[5] = {0x61, uint8_t(v >> 24), uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)};\n        pipeWrite(b, 5);\n"
+   ],
+   [
+    64,
+    3,
+    "        const uint8_t b[6] = {0x08, reg, uint8_t(v >> 24), uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)};\n        pipeWrite(b, 6);\n"
+   ],
+   [
+    111,
+    3,
+    "        uint8_t b[5 + 4 * 16];   // (in one piece: a model loads ten matrices and their normals' for each of its lists)\n        if (n <= 16) {\n            const uint32_t head = __builtin_bswap32(((n - 1) << 16) | addr);\n            b[0] = 0x10;\n            memcpy(b + 1, &head, 4);\n            for (uint32_t i = 0; i < n; i++) {\n                const uint32_t v = __builtin_bswap32(w[i]);\n                memcpy(b + 5 + 4 * i, &v, 4);\n            }\n            pipeWrite(b, 5 + 4 * n);\n        } else {\n            GXPC_Write8(0x10);\n            GXPC_Write32(((n - 1) << 16) | addr);\n            for (uint32_t i = 0; i < n; i++) GXPC_Write32(w[i]);\n        }\n"
+   ],
+   [
+    428,
+    0,
+    "// The particle layer (gx_layer.inc): `n` of its words from `first`, in the stream like any register load.\nvoid GXPC_Layer(int first, int n, const uint32_t* words) {\n    for (int i = 0; i < n; i += 16) apiXF(uint16_t(XF_LAYER_BASE + first + i), uint32_t(n - i > 16 ? 16 : n - i), words + i);\n}\n"
+   ],
+   [
+    436,
+    0,
+    "    stretchBegins();\n"
+   ],
+   [
+    438,
+    0,
+    "    stretchEnds();\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_fifo.cpp": {
+  "base": "f243b4f9fddc4b437e0b2ac5d5444e9e7aac2a6f0fd37932dc33218427c872f9",
+  "edits": [
+   [
+    119,
+    0,
+    "// The port's own memory just below the window (0x70000000 up) has the addresses 0x30000000 up, which no window reaches:\n// the particle layer's vertex arrays and display lists lie there (GXPC_StaticMemory).\nenum : uint32_t { kLowPhys = 0x30000000u };\n"
+   ],
+   [
+    122,
+    0,
+    "    if (phys >= kLowPhys) return s_memBase - (0x40000000u - phys);\n"
+   ],
+   [
+    135,
+    1,
+    "// The first 256 MiB from the memory window's base are tracked (XD's MEM1 window is up to 176); other\n"
+   ],
+   [
+    137,
+    1,
+    "enum : uint32_t { kStampShift = 12, kStampPages = (256u << 20) >> kStampShift };\n"
+   ],
+   [
+    163,
+    0,
+    "// Memory outside the window that stays as it is from the moment it is named here until it is named again.\nstruct StaticRange {\n    uintptr_t lo = 0, hi = 0;\n    uint32_t stamp = 0;\n};\nstatic StaticRange s_static[32];\nstatic const StaticRange* staticRange(const void* p, size_t n) {\n    const uintptr_t a = reinterpret_cast<uintptr_t>(p);\n    for (const StaticRange& r : s_static)\n        if (a >= r.lo && a < r.hi && n <= r.hi - a) return &r;\n    return nullptr;\n}\nstatic void staticMemory(const void* p, size_t n) {\n    const uintptr_t a = reinterpret_cast<uintptr_t>(p);\n    const uint32_t stamp = s_writeClock.fetch_add(1, std::memory_order_relaxed) + 1;\n    StaticRange* at = nullptr;\n    for (StaticRange& r : s_static) {\n        if (r.lo < a + n && a < r.hi) r = StaticRange();   // (what lay there is gone)\n        if (!at || int32_t(r.stamp - at->stamp) < 0 || (!r.hi && at->hi)) at = &r;\n    }\n    at->lo = a;\n    at->hi = a + n;\n    at->stamp = stamp;\n}\n\n"
+   ],
+   [
+    164,
+    1,
+    "// value); false for memory outside the tracked range, unless it is static.\n"
+   ],
+   [
+    168,
+    1,
+    "    if (a >= span || a + n > span) {\n        const StaticRange* r = staticRange(p, n);\n        return r && int32_t(r->stamp - since) <= 0;\n    }\n"
+   ],
+   [
+    173,
+    0,
+    "}\n\n// ---- what the game's own memory holds, looked at\n// The game tells nobody what it writes into its memory, so for its models' lists and vertices no write stamp says that they are as they were. Their pages are looked at instead:\n// hashed the first time they are asked for in a stretch of commands (GXPC_FifoRun; the game's code stands still from its beginning to its end), and one that isn't as it was then is\n// stamped as written.\nstruct PageSeen {\n    uint64_t hash = 0;\n    uint32_t stretch = 0;\n};\nstatic PageSeen s_seen[kStampPages];\nstatic uint32_t s_stretch = 0;     // the number of the stretch that is run, 0 outside\nvoid stretchBegins() {\n    static uint32_t n = 0;\n    if (!++n) {                    // (after 2^32 of them)\n        for (PageSeen& p : s_seen) p.stretch = 0;\n        n = 1;\n    }\n    s_stretch = n;\n}\nvoid stretchEnds() { s_stretch = 0; }\n// [p, p + n) lies in whole pages of the game's memory\nstatic bool canLook(const void* p, size_t n) {\n    const uintptr_t a = reinterpret_cast<uintptr_t>(p) - reinterpret_cast<uintptr_t>(s_memBase);\n    const uintptr_t span = std::min<uintptr_t>(s_memSize, uintptr_t(kStampPages) << kStampShift) >> kStampShift << kStampShift;\n    return n && a < span && n <= span - a;\n}\nstatic void lookAt(const void* p, size_t n) {\n    const uintptr_t a = reinterpret_cast<uintptr_t>(p) - reinterpret_cast<uintptr_t>(s_memBase);\n    for (uintptr_t pg = a >> kStampShift, last = (a + n - 1) >> kStampShift; pg <= last; pg++) {\n        PageSeen& s = s_seen[pg];\n        if (s.stretch == s_stretch) continue;\n        s.stretch = s_stretch;\n        const uint64_t h = hashBytes(s_memBase + (pg << kStampShift), size_t(1) << kStampShift);\n        if (h == s.hash) continue;\n        s.hash = h;\n        s_pageStamp[pg].store(s_writeClock.fetch_add(1, std::memory_order_relaxed) + 1, std::memory_order_relaxed);\n    }\n"
+   ],
+   [
+    362,
+    0,
+    "uint32_t g_layerReg[XF_LAYER_WORDS];\n"
+   ],
+   [
+    374,
+    0,
+    "    }\n    if (addr + count <= XF_MEM_WORDS) {   // (a matrix, a light: compared and kept in one piece)\n        if (!memcmp(&g.xfMem[addr], words, size_t(count) * 4)) return;\n        onStateChange();\n        memcpy(&g.xfMem[addr], words, size_t(count) * 4);\n        markXfMemDirty();\n        return;\n"
+   ],
+   [
+    388,
+    0,
+    "            }\n        } else if (addr >= XF_LAYER_BASE && addr < XF_LAYER_BASE + XF_LAYER_WORDS) {\n            uint32_t r = addr - XF_LAYER_BASE;\n            if (r == 1) {                    // (not a state: an emitter with the words as they are is coming)\n                if (v) {\n                    onStateChange();\n                    layerPrepare(v);\n                }\n            } else if (g_layerReg[r] != v) {\n                onStateChange();\n                g_layerReg[r] = v;\n"
+   ],
+   [
+    979,
+    0,
+    "    if (phys >= kLowPhys && staticRange(physToPtr(phys), size)) return static_cast<const uint8_t*>(physToPtr(phys));\n"
+   ],
+   [
+    984,
+    0,
+    "// The lists of the game's memory (a Pokemon is a hundred to five hundred of them, each called for the picture and again for the shadow) are kept as well while a stretch of the\n// FIFO is run. SMS_GX_GAME_LISTS=0: decoded anew on every call.\nstatic bool keepGameLists() {\n    static int on = -1;\n    if (on < 0) {\n        const char* e = getenv(\"SMS_GX_GAME_LISTS\");\n        on = !(e && e[0] == '0');\n    }\n    return on && s_stretch;\n}\n"
+   ],
+   [
+    1028,
+    1,
+    "                if (staticRange(dl, sz)) callDisplayList(dl, sz);   // (the particle layer's meshes: decoded once, drawn from where they are kept)\n                else if (keepGameLists() && canLook(dl, sz)) callDisplayList(dl, sz, true);\n                else runCommands(dl, sz);\n"
+   ],
+   [
+    1138,
+    0,
+    "    uint16_t noBase = 0;  // arrays it indexes that had no address\n"
+   ],
+   [
+    1149,
+    0,
+    "    uint32_t usedFrame = 0;   // the display frame it was last called in\n"
+   ],
+   [
+    1154,
+    0,
+    "static std::vector<DlEntry*> s_dlFree;   // entries let go, for the next lists\n"
+   ],
+   [
+    1156,
+    0,
+    "static size_t dlSlot(const void* key) {   // (lookKey's ways differ above the address)\n    const uint64_t k = uint64_t(reinterpret_cast<uintptr_t>(key));\n    return size_t(((k ^ k >> 44) * 0x9E3779B97F4A7C15ull) >> 32);\n}\n"
+   ],
+   [
+    1159,
+    1,
+    "    size_t i = dlSlot(key) & mask;\n"
+   ],
+   [
+    1171,
+    1,
+    "                size_t j = dlSlot(kv.first) & m;\n"
+   ],
+   [
+    1177,
+    3,
+    "    DlEntry* e;\n    if (!s_dlFree.empty()) {\n        e = s_dlFree.back();\n        s_dlFree.pop_back();\n    } else {\n        s_dlEntries.emplace_back();\n        e = &s_dlEntries.back();\n    }\n    s_dlIndex[i] = {key, e};\n    return *e;\n}\n\n// Which of the default matrix numbers (XF's two registers of them) the present state reads: the position's unless every corner brings its own, a texture\n// coordinate's when it is made. The others hold whatever was drawn before.\nstruct MtxRead {\n    uint32_t a = ~0u, b = ~0u;\n};\nstatic MtxRead mtxRead() {\n    MtxRead m;\n    m.a = g.cpVcdLo & 1 ? 0 : 63;\n    m.b = 0;\n    const uint32_t n = std::min(g.xfReg[XFR_NUMTEXGENS] & 15, 8u);\n    for (uint32_t i = 0; i < n; i++) (i < 4 ? m.a : m.b) |= 63u << (i < 4 ? 6 + 6 * i : 6 * (i - 4));\n    return m;\n}\n// A model's list is called for the picture and again for its shadow, with another vertex format or other matrices. Each way has an entry of its own: its key is the list's\n// address with a hash of the way above it, where addresses have no bits (what the entry holds is compared all the same).\nstatic const void* lookKey(const uint8_t* data, const MtxRead& m) {\n    const int v = data[0] & 0x80 ? data[0] & 7 : 0;\n    uint64_t h = 0;\n    for (const uint32_t w : {g.cpVcdLo, g.cpVcdHi, g.cpVatA[v], g.cpVatB[v], g.cpVatC[v], g.xfReg[XFR_MATIDX_A] & m.a, g.xfReg[XFR_MATIDX_B] & m.b}) {\n        h = (h ^ w) * 0x9E3779B97F4A7C15ull;\n        h ^= h >> 29;\n    }\n    return reinterpret_cast<const void*>(uintptr_t(reinterpret_cast<uintptr_t>(data) | (h >> 48 | 1) << 48));\n}\n\n// Lists not called for ten seconds (models that have left) are let go.\nstatic void dlSweep() {\n    std::vector<std::pair<const void*, DlEntry*>> old;\n    old.swap(s_dlIndex);\n    s_dlIndex.assign(old.size(), {nullptr, nullptr});\n    const size_t m = s_dlIndex.size() - 1;\n    for (auto& kv : old) {\n        if (!kv.first) continue;\n        DlEntry& e = *kv.second;\n        if (g_displayFrames - e.usedFrame > 600) {\n            s_dlCacheBytes -= e.bytes;\n            e = DlEntry();\n            s_dlFree.push_back(&e);\n            continue;\n        }\n        size_t j = dlSlot(kv.first) & m;\n        while (s_dlIndex[j].first) j = (j + 1) & m;\n        s_dlIndex[j] = kv;\n    }\n"
+   ],
+   [
+    1183,
+    0,
+    "    s_dlFree.clear();\n"
+   ],
+   [
+    1224,
+    1,
+    "        if (!o.idxBytes) continue;\n        if (!o.base) {\n            e.noBase |= uint16_t(1u << o.slot);\n            continue;\n        }\n"
+   ],
+   [
+    1239,
+    1,
+    "static bool dlReusable(DlEntry& e, const uint8_t* data, uint32_t size, bool look, const MtxRead& mtx) {\n"
+   ],
+   [
+    1245,
+    1,
+    "    if (e.usesMtx && (((e.matA ^ g.xfReg[XFR_MATIDX_A]) & mtx.a) || ((e.matB ^ g.xfReg[XFR_MATIDX_B]) & mtx.b))) return false;\n    if (e.noBase)\n        for (int i = 0; i < 16; i++)\n            if ((e.noBase >> i & 1) && g.arrayBase[i]) return false;\n"
+   ],
+   [
+    1249,
+    1,
+    "    if (look) {   // (its pages, and its arrays', as they are now)\n        lookAt(data, size);\n        for (const DlArray& a : e.arrays) lookAt(a.base + a.lo, a.hi - a.lo);\n        bool same = unwrittenSince(data, size, e.checkedClock);\n        for (size_t i = 0; same && i < e.arrays.size(); i++)\n            same = unwrittenSince(e.arrays[i].base + e.arrays[i].lo, e.arrays[i].hi - e.arrays[i].lo, e.checkedClock);\n        if (same) return true;\n    }\n    bool unwritten = !look && trustWriteStamps() && !e.hashAlways && unwrittenSince(data, size, e.checkedClock);\n"
+   ],
+   [
+    1342,
+    1,
+    "void callDisplayList(const uint8_t* data, uint32_t size, bool look) {\n"
+   ],
+   [
+    1347,
+    1,
+    "    MtxRead mtx;   // (all of them)\n    if (look) mtx = mtxRead();\n    DlEntry& e = dlLookup(look ? lookKey(data, mtx) : data);\n    e.usedFrame = g_displayFrames;\n"
+   ],
+   [
+    1353,
+    1,
+    "    if (dlReusable(e, data, size, look, mtx)) {\n"
+   ],
+   [
+    1362,
+    2,
+    "            // (quads of the game's own go into the batch: at a wide picture some of them are carried on to its sides, extendToSides)\n            const bool inPlace = !look || (r.nverts & 3) || nidx != r.nverts / 4 * 6;\n            if (arena && nidx && inPlace &&\n                (arenaHolds(r.arena) ||\n"
+   ],
+   [
+    1374,
+    0,
+    "    if (look) {   // a model that comes out is kept bit by bit: 128 lists a frame, the others decoded as they are called\n        static uint32_t frame = 0, left = 0;\n        if (frame != g_displayFrames) {\n            frame = g_displayFrames;\n            left = 128;\n        }\n        if (!left) {\n            runCommands(data, size);\n            return;\n        }\n        left--;\n    }\n"
+   ],
+   [
+    1383,
+    0,
+    "    e.usedFrame = g_displayFrames;\n"
+   ],
+   [
+    1384,
+    2,
+    "    if (s_dlCacheBytes > (size_t(96) << 20)) {  // keep the cache bounded: without the lists of long ago, or else start over\n        flushBatch();\n        dlSweep();\n        if (s_dlCacheBytes > (size_t(72) << 20)) dlClear();\n"
+   ],
+   [
+    1412,
+    1,
+    "        if (look || used < size || !dlCompileState(e, data, size)) {\n"
+   ],
+   [
+    1415,
+    1,
+    "            e.skip = look ? 600 : ~0u;   // (the game's memory is used again for other lists)\n"
+   ],
+   [
+    1429,
+    0,
+    "        if (look && !canLook(a.base + a.lo, a.hi - a.lo)) {\n            e.runs.clear();\n            e.arrays.clear();\n            e.verts = 0;\n            e.skip = 600;\n            return;\n        }\n"
+   ],
+   [
+    1438,
+    0,
+    "    if (look) {   // (seen now, in the same stretch as they were decoded: as they were then)\n        lookAt(data, size);\n        for (const DlArray& a : e.arrays) lookAt(a.base + a.lo, a.hi - a.lo);\n        e.checkedClock = writeClock();\n    }\n"
+   ],
+   [
+    1537,
+    1,
+    "// a whole command at once: nearly always it goes into a FIFO's ring that has room for it before its end\nvoid pipeWrite(const uint8_t* bytes, uint32_t n) {\n    if (s_redirect && s_ringBase && s_redirect < s_ringEnd && n < size_t(s_ringEnd - s_redirect)) {\n        uint8_t* d = s_redirect;\n        s_redirect = d + n;\n        if (n >= 16) {                       // (a matrix: 53 or 41 bytes)\n            uint32_t i = 0;\n            for (; i + 16 <= n; i += 16) memcpy(d + i, bytes + i, 16);\n            memcpy(d + n - 16, bytes + n - 16, 16);\n        } else {\n            for (uint32_t i = 0; i < n; i++) d[i] = bytes[i];\n        }\n        return;\n    }\n    pipePut(bytes, n);\n}\n"
+   ],
+   [
+    1559,
+    0,
+    "void GXPC_StaticMemory(const void* p, uint32_t size) {\n    if (p && size) staticMemory(p, size);\n}\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_hires.cpp": {
+  "base": "22d7290493ce6fcaef02791b32da00800f42e8ddb9030870dbdbddf4ed86a6db",
+  "edits": [
+   [
+    81,
+    1,
+    "// One more pack in a single file (COLO_PICTURES_HD=file): 'HDTX', u32 count, then per picture u64 offset,\n// u32 bytes, u16 length and its name, the pictures behind (little-endian). Names starting \"hdfile:/\"; read\n// before the folders, so its pictures win over theirs.\nstruct HdRow { uint64_t off; uint32_t size; };\nstatic std::unordered_map<std::string, HdRow>& s_hdRows = *new std::unordered_map<std::string, HdRow>;\nstatic int s_hdFd = -1;\nstatic bool inHdFile(const std::string& p) { return p.compare(0, 7, \"hdfile:\") == 0; }\nstatic bool inBundle(const std::string& p) { return p.compare(0, 7, \"bundle:\") == 0 || inHdFile(p); }\nstatic bool hdRead(void* d, uint64_t off, size_t n) {\n#ifdef _WIN32\n    return false;\n#else\n    for (size_t done = 0; done < n;) {\n        ssize_t r = pread(s_hdFd, (char*)d + done, n - done, off_t(off + done));\n        if (r <= 0) return false;\n        done += size_t(r);\n    }\n    return true;\n#endif\n}\nstatic bool hdOpen(const char* path) {\n#ifdef _WIN32\n    return false;\n#else\n    s_hdFd = open(path, O_RDONLY);\n    uint8_t h[14];\n    if (s_hdFd < 0 || !hdRead(h, 0, 8) || memcmp(h, \"HDTX\", 4)) return false;\n    auto le = [](const uint8_t* p, int n) { uint64_t v = 0; while (n--) v = v << 8 | p[n]; return v; };\n    uint64_t at = 8;\n    for (uint32_t i = 0, n = uint32_t(le(h + 4, 4)); i < n && n < 1000000; i++) {\n        char name[256];\n        if (!hdRead(h, at, 14)) return false;\n        size_t len = size_t(le(h + 12, 2));\n        if (len >= sizeof name || !hdRead(name, at + 14, len)) return false;\n        s_hdRows[\"hdfile:/\" + std::string(name, len)] = {le(h, 8), uint32_t(le(h + 8, 4))};\n        at += 14 + len;\n    }\n    return true;\n#endif\n}\nstatic void* packedLoad(const std::string& p, size_t* size) {\n    if (!inHdFile(p)) return colo_bundle_load ? colo_bundle_load(p.c_str() + 7, size) : nullptr;\n    auto it = s_hdRows.find(p);\n    if (it == s_hdRows.end()) return nullptr;\n    void* d = malloc(it->second.size ? it->second.size : 1);\n    if (d && !hdRead(d, it->second.off, it->second.size)) { free(d); d = nullptr; }\n    if (d) *size = it->second.size;\n    return d;\n}\nstatic bool packedFind(const std::string& p, unsigned long long* off, unsigned long long* n) {\n    if (!inHdFile(p)) return colo_bundle_find && colo_bundle_find(p.c_str() + 7, off, n);\n    auto it = s_hdRows.find(p);\n    if (it == s_hdRows.end()) return false;\n    *off = it->second.off;\n    *n = it->second.size;\n    return true;\n}\n"
+   ],
+   [
+    87,
+    1,
+    "    void* d = packedLoad(path, &size);\n"
+   ],
+   [
+    178,
+    0,
+    "// GXPC_BlankTexture: names of the game's own textures that are drawn fully clear (no pack image either)\nstatic std::unordered_set<std::string>& s_blank = *new std::unordered_set<std::string>;\nextern \"C\" void GXPC_BlankTexture(const char* name) { s_blank.insert(name); s_skip.insert(name); }\nbool hiresBlanking() { return !s_blank.empty(); }\nbool hiresBlanked(const std::string& name) { return s_blank.count(name) != 0; }\n"
+   ],
+   [
+    243,
+    0,
+    "    const char* one = getenv(\"COLO_PICTURES_HD\");\n    if (one && *one && !(e && strcmp(e, \"0\") == 0)) {\n        if (!hdOpen(one)) logmsg(\"texture pack: cannot read %s\", one);\n        for (const auto& r : s_hdRows) indexFile(std::filesystem::path(r.first), false);\n        logmsg(\"texture pack: %zu textures in %s\", s_index.size(), one);\n    }\n"
+   ],
+   [
+    431,
+    1,
+    "        void* d = packedLoad(path, &size);\n"
+   ],
+   [
+    963,
+    1,
+    "        if (!packedFind(path, &off, &n)) return false;\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_internal.h": {
+  "base": "e40ae0c68627b9368d3f4b3434af55e2cb3f8eb91508d1520d385b31e496064e",
+  "edits": [
+   [
+    27,
+    0,
+    "    XF_LAYER_BASE  = 0x1200,  // port-only words (unused on the GameCube): the particle layer's (gx_layer.inc)\n    XF_LAYER_WORDS = 0xB0,\n"
+   ],
+   [
+    99,
+    0,
+    "extern uint32_t g_layerReg[XF_LAYER_WORDS];  // (outside State: nothing of a save)\n"
+   ],
+   [
+    131,
+    1,
+    "// GXCallDisplayList: runCommands, cached. look: a list of the game's own memory, whose writes nobody tells (only inside a stretch)\nvoid callDisplayList(const uint8_t* data, uint32_t size, bool look = false);\nvoid stretchBegins();  // GXPC_FifoRun: until stretchEnds no game code runs\nvoid stretchEnds();\n"
+   ],
+   [
+    255,
+    1,
+    "    uint32_t gen = 0;  // the arena's part it was stored in, counted on (0: not stored)\n"
+   ],
+   [
+    260,
+    1,
+    "bool arenaHolds(const ArenaRef& ref);  // it is still there\n"
+   ],
+   [
+    278,
+    0,
+    "// the same with a chain of levels made here for a texture that has none, sampled between them up to `maxLod`\nunsigned bindTextureMapMips(int map, float maxLod, float* outW, float* outH);\n"
+   ],
+   [
+    323,
+    0,
+    "bool hiresBlanking();                        // GXPC_BlankTexture was called\nbool hiresBlanked(const std::string& name);  // the texture of that pack name is drawn clear\n"
+   ],
+   [
+    369,
+    0,
+    "void shaderBindAttributes(unsigned program);                // before its link: the renderer's vertex attributes\nvoid shaderSetupProgram(unsigned program, ShaderProgram& sp, bool aside = false);  // after it, on the GL thread: bindings and uniforms\nvoid layerWarmFrame();                                          // once a frame: the particle layer's programs, made ahead\nvoid layerPrepare(uint32_t kind);                               // what an emitter with the layer's words will draw with, made ahead\n"
+   ],
+   [
+    372,
+    0,
+    "extern const void* g_pipeList;  // GXPC_SetPipelines (read by mtl/glmtl_pipes.inc)\nextern size_t g_pipeListSize;\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_platform.cpp": {
+  "base": "a7f5fb1ce124aa08680ca9ad076dce365cf1d18b818c82e0f46555cb4f633179",
+  "edits": [
+   [
+    87,
+    0,
+    "// GXPC_SkipNextPresent(3): not the next display copy but the one after it. XD copies a picture out only after the game's step for the\n// picture behind it: what is asked for in a step means the picture that this step makes. Never more than two on end.\nbool s_skipAfter = false, s_skipDue = false;\nbool leftOut() { return s_skipPresent == 2 || s_skipDue; }   // the display copy under way is not shown: the picture before it stays\n"
+   ],
+   [
+    1152,
+    5,
+    "struct Picture { int w = 0, h = 0; std::vector<uint8_t> px; };\nstatic bool readPicture(const void* xfb, Picture& p) {\n    std::vector<uint8_t>& px = p.px;\n    if (!GXPC_ReadXFB(xfb, nullptr, &p.w, &p.h)) return false;\n    px.resize(size_t(p.w) * p.h * 4);\n    GXPC_ReadXFB(xfb, px.data(), &p.w, &p.h);\n    // Strip alpha in place. The RGB cursor never passes the RGBA cursor.\n    // Batch the write so large frame captures do not lock stdio once per pixel.\n    const size_t pixels = size_t(p.w) * p.h;\n    for (size_t i = 0; i < pixels; ++i) {\n        px[3 * i + 0] = px[4 * i + 0];\n        px[3 * i + 1] = px[4 * i + 1];\n        px[3 * i + 2] = px[4 * i + 2];\n    }\n    return true;\n}\nstatic void writePicture(const Picture& p, const char* path) {\n"
+   ],
+   [
+    1159,
+    2,
+    "    fprintf(f, \"P6\\n%d %d\\n255\\n\", p.w, p.h);\n    fwrite(p.px.data(), 3, size_t(p.w) * p.h, f);\n"
+   ],
+   [
+    1163,
+    2,
+    "void dumpFrame(const void* xfb, bool left) {   // left: this one is not shown. The one before it stays, and that is what is written.\n"
+   ],
+   [
+    1176,
+    0,
+    "    static const void* shown = nullptr;   // the last one shown: its buffer has it till the second copy after it, so it is read at the first\n    static Picture stays, now;\n    static bool have = false;\n    if (!left) { shown = xfb; have = false; }\n    else if (!have && shown && shown != xfb && (every > 0 || s_capture[0])) have = readPicture(shown, stays);\n    auto write = [&](const char* path) {\n        if (left && have) writePicture(stays, path);\n        else if (readPicture(xfb, now)) writePicture(now, path);\n    };\n    if (s_capture[0] && s_capture_wait-- <= 0) { write(s_capture); s_capture[0] = 0; }\n"
+   ],
+   [
+    1179,
+    1,
+    "    write(path);\n"
+   ],
+   [
+    1227,
+    1,
+    "    const bool left = leftOut();\n    static int leftOnEnd = 0;\n    leftOnEnd = left ? leftOnEnd + 1 : 0;\n    dumpFrame(xfb, left);\n"
+   ],
+   [
+    1232,
+    1,
+    "    bool skip = left || (s_skipPresent && s_presentCost >= kSkipPresentCost);\n"
+   ],
+   [
+    1236,
+    0,
+    "    s_skipDue = s_skipAfter && leftOnEnd < 2;\n    s_skipAfter = false;\n"
+   ],
+   [
+    1245,
+    0,
+    "bool copyNotShown() { return leftOut(); }   // (gx_flash.inc: what is not shown is neither counted nor dimmed)\n"
+   ],
+   [
+    1503,
+    1,
+    "void GXPC_SkipNextPresent(int skip) {\n    if (skip == 3) s_skipAfter = true;\n    else s_skipPresent = skip;\n}\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_render.cpp": {
+  "base": "246622d24bb7a42a0fa73ee4adff9e6c3a409d3853fd57d61f539854f84c07df",
+  "edits": [
+   [
+    1318,
+    0,
+    "static void layerFree();\n"
+   ],
+   [
+    1319,
+    0,
+    "    layerFree();\n"
+   ],
+   [
+    1606,
+    2,
+    "// same VAOs), bump allocated. It has four parts, filled one after the other,\n// round and round: once a part is half full, what the next one still holds is\n// given up (its runs are stored again as they are drawn) and a fence set, so\n// that the GPU has long been done with it when it is wanted and nothing waits.\n"
+   ],
+   [
+    1609,
+    2,
+    "enum : size_t { kArenaParts = 4, kArenaPart = kArenaBytes / kArenaParts };\nstatic size_t s_arenaPos = 0;       // in the part that is filled\nstatic uint32_t s_arenaGen = 1;     // its number, counted on\nstatic bool s_arenaGivenUp = false; // the next part's runs are\nstatic GLsync s_arenaFence = 0;     // set then\n"
+   ],
+   [
+    1620,
+    1,
+    "bool arenaHolds(const ArenaRef& ref) { return ref.gen && s_arenaGen - ref.gen < kArenaParts - (s_arenaGivenUp ? 1 : 0); }\n"
+   ],
+   [
+    1624,
+    6,
+    "    if (!s_ready || need > kArenaPart / 2) return false;\n    if (!s_arenaGivenUp && s_arenaPos + need > kArenaPart / 2) {\n        flushBatch();  // (it may draw from there)\n        s_arenaGivenUp = true;\n        s_arenaFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);\n    }\n    if (s_arenaPos + need > kArenaPart) {\n        glClientWaitSync(s_arenaFence, GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000ull);\n        glDeleteSync(s_arenaFence);\n        s_arenaFence = 0;\n        s_arenaGivenUp = false;\n"
+   ],
+   [
+    1633,
+    1,
+    "    const size_t base = s_stream.size + (s_arenaGen - 1) % kArenaParts * kArenaPart;\n"
+   ],
+   [
+    1681,
+    0,
+    "static GLuint drawTarget();\n"
+   ],
+   [
+    1684,
+    3,
+    "    const GLuint target = drawTarget();  // the EFB, or the particle layer while one is open\n    if (c.fbo != target) {\n        c.fbo = target;\n        glBindFramebuffer(GL_FRAMEBUFFER, target);\n"
+   ],
+   [
+    2787,
+    0,
+    "#include \"gx_layer.inc\"\n#include \"gx_picture.inc\"\n#include \"gx_flash.inc\"\nstatic GLuint drawTarget() { return s_layerOpen ? s_layerFbo : s_efbFbo; }\n\n"
+   ],
+   [
+    2790,
+    1,
+    "    const bool layer = layerWanted() && s_bclass == PRIM_TRIS && layerOpen();\n    if (!layer) {\n        layerClose();\n        if (layerWanted()) return;  // (no layer to be had: its vertices mean nothing to the TEV)\n        if (pictureWanted()) {      // not a draw: what a move does to the whole picture so far\n            layerPicture();\n            return;\n        }\n    } else layerBefore();\n    LayerProgram* lp = layer ? layerDrawProgram() : nullptr;\n    const ShaderProgram* sp = layer ? &lp->sp : shaderForCurrentState(false, s_bclass == PRIM_LINES);\n"
+   ],
+   [
+    2793,
+    0,
+    "    if (layer) layerGlState();\n"
+   ],
+   [
+    2804,
+    0,
+    "    if (layer) used = layerTextures();\n"
+   ],
+   [
+    2807,
+    1,
+    "        if (layer) bindTextureMapMips(m, layerF(6, m), &texW[m], &texH[m]);\n        else bindTextureMap(m, &texW[m], &texH[m]);\n"
+   ],
+   [
+    2811,
+    0,
+    "    if (layer) layerUniforms(*lp);\n"
+   ],
+   [
+    2828,
+    1,
+    "    enum : size_t { kXfBlock = (256 + 96 + 256 + 128) * 4 };\n"
+   ],
+   [
+    2830,
+    1,
+    "    StreamPiece pc[6];\n"
+   ],
+   [
+    2832,
+    1,
+    "    size_t worst = kXfBlock + size_t(s_uboAlign) + 3 * 4 + s_bdata.size + s_bstride + s_bidx.size * 4 + 4;\n"
+   ],
+   [
+    2838,
+    5,
+    "        pc[np++] = {&g.xfMem[0], 256 * 4, size_t(s_uboAlign), 0};   // (one after the other: each is a whole number of words)\n        pc[np++] = {&g.xfMem[0x400], 96 * 4, 4, 0};\n        pc[np++] = {&g.xfMem[0x500], 256 * 4, 4, 0};\n        pc[np++] = {&g.xfMem[0x600], 128 * 4, 4, 0};\n"
+   ],
+   [
+    2853,
+    1,
+    "        glBindBufferRange(GL_UNIFORM_BUFFER, 0, s_stream.buf, GLintptr(s_xfOffset), GLsizeiptr(kXfBlock));\n"
+   ],
+   [
+    2859,
+    1,
+    "    bool earlyFallback = !layer && !shaderHasEarlyFragmentTests() && earlyZWritesRejected();\n"
+   ],
+   [
+    2935,
+    0,
+    "    if (layer) layerDrawn();\n"
+   ],
+   [
+    3236,
+    0,
+    "    if (layerWanted() || pictureWanted()) {  // the particle layer's: nothing of the 2D is in it\n        drawBatch();\n        resetBatch();\n        return;\n    }\n"
+   ],
+   [
+    3263,
+    0,
+    "    layerClose();\n"
+   ],
+   [
+    3296,
+    0,
+    "    layerClose();\n"
+   ],
+   [
+    3672,
+    0,
+    "        flashLimit(xfb.tex, sw, sh);  // not more than three flashes in a second\n"
+   ],
+   [
+    3759,
+    0,
+    "        layerWarmFrame();\n"
+   ],
+   [
+    3819,
+    0,
+    "}\n\nvoid GXPC_SetPipelines(const void* data, size_t size) {\n    g_pipeList = data;\n    g_pipeListSize = size;\n"
+   ],
+   [
+    4216,
+    0,
+    "extern \"C\" unsigned int GXPC_LayerStamp(void) { return kLayerStamp; }\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_shader.cpp": {
+  "base": "fda64c90727dfb7d7e9d5d3b183651aa047b901d0bc26e8d0faa0060bbde0529",
+  "edits": [
+   [
+    71,
+    0,
+    "// What the generated code does not read is 0 in a key. A second channel's lighting, a swap table or a texture that no\n// stage uses keep whatever a draw before had set, and each such leftover made a program of its own of the same source:\n// 6885 in a game's list where 2232 are different. (Only what leaves the source the same to the letter.)\nstatic void settleKey(ShaderKey& k) {\n    for (uint32_t c = 0; c < 4; c++) {  // colour 0 and 1, alpha 0 and 1\n        uint32_t& v = k.chan[c];\n        if ((c & 1) >= k.numChans) v = 0;\n        else if (!(v & 2)) v &= 1;                 // not lit: only where the material comes from\n        else if (!(v & 0x783C)) v &= ~0x780u;      // lit by no light: nothing of how they would\n    }\n    uint32_t tables = 0;\n    for (uint32_t s = 0; s < k.numStages; s++) {\n        if (k.order[s] & 0x40) tables |= 1u << ((k.alphaEnv[s] >> 2) & 3);\n        else k.order[s] &= ~0x3Fu, k.alphaEnv[s] &= ~0xCu, k.ind[s] = 0;  // no texture\n        if (((k.order[s] >> 7) & 7) < 2) tables |= 1u << (k.alphaEnv[s] & 3);\n        else k.alphaEnv[s] &= ~3u;  // no colour channel\n    }\n    for (uint32_t t = 0; t < 4; t++)\n        if (!(tables >> t & 1)) k.swap[t] = 0;\n}\n\n"
+   ],
+   [
+    104,
+    0,
+    "    settleKey(k);\n"
+   ],
+   [
+    628,
+    0,
+    "// The same for a program made outside this file (the particle layer's, gx_layer.inc).\nvoid shaderBindAttributes(unsigned p) { bindAttributes(p); }\nvoid shaderSetupProgram(unsigned p, ShaderProgram& sp, bool aside) { setupProgram(p, sp, aside); }\n\n"
+   ],
+   [
+    695,
+    0,
+    "    const auto start = std::chrono::steady_clock::now();\n"
+   ],
+   [
+    718,
+    0,
+    "    // glmtl queues each cached Metal library on its compiler workers.\n    // Querying GL_LINK_STATUS here would join every job immediately.\n    // Keep the normal driver, key and source validation. Finish the link\n    // and bind uniforms only when a draw actually needs this program.\n    const char* vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));\n    const bool queued = vendor && !strcmp(vendor, \"glmtl\");\n"
+   ],
+   [
+    749,
+    0,
+    "                settleKey(key.k);  // (one from before keys were)\n"
+   ],
+   [
+    756,
+    0,
+    "                if (queued) {\n                    ShaderProgram& sp = s_programs[key];\n                    sp.prog = p;\n                    sp.id = -1;\n                    loaded++;\n                    continue;\n                }\n"
+   ],
+   [
+    787,
+    1,
+    "    if (keep) logmsg(\"shader cache: %u programs %s, %u skipped in %.1f ms (%s)\", loaded, queued ? \"queued\" : \"loaded\", stale,\n                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(), s_cachePath.c_str());\n"
+   ],
+   [
+    853,
+    0,
+    "const void* g_pipeList = nullptr;\nsize_t g_pipeListSize = 0;\n"
+   ],
+   [
+    987,
+    0,
+    "    std::vector<size_t> place;                                  // of each listed one in keys: a list from before\n    std::unordered_map<ProgramKey, size_t, ProgramKeyHash> at;  // settleKey names many a program several times\n"
+   ],
+   [
+    1001,
+    1,
+    "        if (programKeyValid(key)) settleKey(key.k);\n        const auto known = at.emplace(key, keys.size());\n        place.push_back(known.first->second);\n        if (known.second) keys.push_back(key);\n"
+   ],
+   [
+    1009,
+    1,
+    "            if (i < place.size()) mine.push_back(place[i]);\n"
+   ],
+   [
+    1267,
+    0,
+    "    if (it != s_programs.end() && it->second.id == -1) {\n        ShaderProgram& cached = it->second;\n        GLint ok = 0;\n        glt::sync([&] {\n            glGetProgramiv(cached.prog, GL_LINK_STATUS, &ok);\n            if (ok) {\n                cached.id = 0;\n                setupProgram(cached.prog, cached);\n            } else {\n                glDeleteProgram(cached.prog);\n            }\n        });\n        if (!ok) {\n            // A damaged native blob must take the regular source compiler\n            // path, never expose an unlinked program or a stale uniform.\n            logmsg(\"shader cache: rejected Metal binary, compiling from source\");\n            s_programs.erase(it);\n            it = s_programs.end();\n        }\n    }\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/gx_texture.cpp": {
+  "base": "02125c6912b9883d9b5b6aae838b7268cb753f8b19d5b81fd2b35c1cb85aab07",
+  "edits": [
+   [
+    65,
+    0,
+    "// I8 with sides of whole tiles, as most of the move effects' large pictures are (up to 1024 x 1024, decoded in the frame that first draws them):\n// the same bytes as below, without asking at every texel.\nstatic void decodeI8(const uint8_t* p, uint32_t w, uint32_t h, uint8_t* out) {\n    const size_t line = size_t(w) * 4;\n    for (uint32_t y = 0; y < h; y += 4, out += 4 * line)\n        for (uint32_t x = 0; x < w; x += 8, p += 32)\n            for (int r = 0; r < 4; r++) {\n                uint8_t* o = out + r * line + size_t(x) * 4;\n                for (int i = 0; i < 8; i++) o[4 * i] = o[4 * i + 1] = o[4 * i + 2] = o[4 * i + 3] = p[8 * r + i];\n            }\n}\n\n"
+   ],
+   [
+    69,
+    0,
+    "    if (fmt == 1 && !(w & 7) && !(h & 3)) return decodeI8(src, w, h, out);\n"
+   ],
+   [
+    214,
+    0,
+    "    uint64_t mipHash = 0;        // the data the chain of levels made here is of (bindTextureMapMips)\n    bool madeMips = false;\n"
+   ],
+   [
+    215,
+    0,
+    "static TexEntry* s_boundEntry = nullptr;  // the entry of the last bindTextureMap that drew from the cache itself\n"
+   ],
+   [
+    751,
+    0,
+    "    s_boundEntry = nullptr;\n"
+   ],
+   [
+    855,
+    0,
+    "    // a texture drawn clear (GXPC_BlankTexture): by its pack name, with either mipmap setting\n    const bool blank = upload && hiresBlanking() &&\n                       (hiresBlanked(hiresName(ptr, fmt, w, h, mipmapped, tlut, tlutBytes, false)) ||\n                        hiresBlanked(hiresName(ptr, fmt, w, h, !mipmapped, tlut, tlutBytes, false)));\n"
+   ],
+   [
+    876,
+    0,
+    "            if (blank) std::fill(s_decodeBuf.begin(), s_decodeBuf.end(), uint8_t(0));\n"
+   ],
+   [
+    888,
+    0,
+    "        if (blank) e.hires.clear();\n"
+   ],
+   [
+    922,
+    0,
+    "    s_boundEntry = &e;\n"
+   ],
+   [
+    923,
+    0,
+    "}\n\nunsigned bindTextureMapMips(int map, float maxLod, float* outW, float* outH) {\n    const GLuint t = bindTextureMap(map, outW, outH);\n    TexEntry* e = s_boundEntry;\n    const uint32_t mode0 = g.bp[bpTexReg(BP_TX_MODE0, map)];\n    if (!e || ((mode0 >> 5) & 3) != 0 || maxLod < 0.5f) return t;  // (a level chain of its own, a replacement, or none wanted)\n    if (!e->madeMips || e->mipHash != e->dataHash) {\n        e->madeMips = true;\n        e->mipHash = e->dataHash;\n        glcActiveUnit(map);\n        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 10);\n        glGenerateMipmap(GL_TEXTURE_2D);\n    }\n    const uint32_t lod = uint32_t(std::min(maxLod, 10.0f) * 16.0f);\n    glcBindSampler(map, samplerFor((mode0 & ~0xE0u) | (6u << 5), lod << 8, 2));\n    return t;\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/mtl/glmtl_device.mm": {
+  "base": "f07645b8bb11147be5c9b829e78c5b35545f897b8cd7f06f35de4c0be80fb42e",
+  "edits": [
+   [
+    17,
+    0,
+    "#import <AppKit/AppKit.h>\n#include <unistd.h>\n\n// the port's retrace count, for the log (host/vi.c), where there is one\nextern \"C\" __attribute__((weak)) unsigned colo_retrace_count(void);\n"
+   ],
+   [
+    75,
+    0,
+    "}\n\n// A hidden window: covered by other windows, minimised, on another Space. The compositor stops taking its drawables,\n// and nextDrawable then waits up to a second for one (allowsNextDrawableTimeout), every frame. Frames of a window\n// that is not visible (NSWindow.occlusionState, looked at 4 times a second) are drawn but not presented, and after a\n// nextDrawable that had none (nil, or one that took over half a second) presents stop before it is asked again (after\n// 1 s, then 2, 4 and 8 s; at once when the window turns visible); the game's pace is its retrace timer's either way. SMS_GX_TEST_NO_DRAWABLE (a test aid, for runs\n// with no window): 1 acts as a hidden window, 2 as a visible one whose nextDrawable waits a second and has none, 3 as\n// 2 without the second's stop (each frame waits).\nint s_testNoDrawable = -1;\nbool s_hidden = false, s_starved = false;\ndouble s_visibleAt = 0, s_starvedAt = 0, s_starvedFor = 1.0;  // (the wait before nextDrawable is asked again: 1 s, doubling to 8)\nuint32_t s_skipped = 0;  // presents skipped since the last log line about them\nunsigned retraceNow() { return colo_retrace_count ? colo_retrace_count() : 0; }\nbool windowHidden(double t) {\n    if (s_testNoDrawable < 0) {\n        const char* e = getenv(\"SMS_GX_TEST_NO_DRAWABLE\");\n        s_testNoDrawable = e ? atoi(e) : 0;\n        if (s_testNoDrawable) logmsg(\"Metal: SMS_GX_TEST_NO_DRAWABLE=%d (test: %s)\", s_testNoDrawable,\n                                     s_testNoDrawable == 1 ? \"a hidden window\" : \"nextDrawable has none\");\n    }\n    if (t - s_visibleAt < 0.25) return s_hidden;\n    s_visibleAt = t;\n    bool hidden = s_testNoDrawable == 1;\n#ifdef SMS_GX_HAVE_SDL2\n    if (!hidden && s_view) {\n        NSWindow* w = ((__bridge NSView*)s_view).window;\n        if (w) hidden = !(w.occlusionState & NSWindowOcclusionStateVisible) || w.miniaturized;\n    }\n#endif\n    if (hidden != s_hidden) {\n        if (hidden) logmsg(\"Metal: the window is hidden (retrace %u, frame %u): its frames are not presented\", retraceNow(), s_presents);\n        else logmsg(\"Metal: the window is visible again (retrace %u, frame %u): %u presents were skipped\", retraceNow(), s_presents, s_skipped);\n        if (!hidden) s_skipped = 0;\n        if (!hidden) s_starvedAt = 0, s_starvedFor = 1.0;   // (a drawable is asked for at once)\n        s_hidden = hidden;\n    }\n    return s_hidden;\n}\nid<CAMetalDrawable> askDrawable(double t) {\n    const double t0 = CACurrentMediaTime();\n    id<CAMetalDrawable> d = nil;\n    if (s_testNoDrawable >= 2) usleep(1000000);\n    else if (s_layer) d = [s_layer nextDrawable];\n    const double took = CACurrentMediaTime() - t0;\n    if (!d || took > 0.5) {\n        if (!s_starved) logmsg(\"Metal: nextDrawable had %s after %.0f ms (retrace %u, frame %u): presents stop, asked again after 1, 2, 4, 8 s\",\n                               d ? \"one only\" : \"none\", took * 1000.0, retraceNow(), s_presents);\n        else s_starvedFor = std::min(8.0, s_starvedFor * 2);\n        s_starved = true;\n        s_starvedAt = t + took;\n    } else if (s_starved) {\n        logmsg(\"Metal: drawables again (retrace %u, frame %u): %u presents were skipped\", retraceNow(), s_presents, s_skipped);\n        s_starved = false;\n        s_starvedFor = 1.0;\n        s_skipped = 0;\n    }\n    return d;\n}\n\n// App Nap: a window that is not visible and plays no sound lets the system slow the app's timers (the retrace timer\n// woke seconds late: the game's clock crawled). Held off for the whole run, unless\n// SMS_ALLOW_APP_NAP=1.\nid s_activity = nil;\nvoid holdOffAppNap() {\n    if (s_activity || envTrue(\"SMS_ALLOW_APP_NAP\")) return;\n    s_activity = [[NSProcessInfo processInfo] beginActivityWithOptions:(NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical)\n                                                                reason:@\"the game's clock runs in real time\"];\n    logmsg(\"Metal: App Nap and timer coalescing held off (SMS_ALLOW_APP_NAP=1 allows them)\");\n"
+   ],
+   [
+    275,
+    0,
+    "        holdOffAppNap();\n        windowHidden(CACurrentMediaTime());   // (reads SMS_GX_TEST_NO_DRAWABLE)\n"
+   ],
+   [
+    355,
+    1,
+    "    if ((s_layer && g_backbuffer) || s_testNoDrawable > 0) {   // (a test's windowless run has no backbuffer either)\n"
+   ],
+   [
+    359,
+    1,
+    "        if (s_testNoDrawable != 3 && (windowHidden(now) || (s_starved && now - s_starvedAt < s_starvedFor))) {\n            g_stats.dropped++;\n            s_skipped++;\n        } else if (off && s_unshown.load() >= kUnshownMax && now - lastPresent < 0.05) {\n"
+   ],
+   [
+    363,
+    1,
+    "            if (s_layer && (s_layer.drawableSize.width != s_wantW || s_layer.drawableSize.height != s_wantH))\n"
+   ],
+   [
+    365,
+    2,
+    "            id<CAMetalDrawable> drawable = askDrawable(now);\n            if (drawable && g_backbuffer) {\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/mtl/glmtl_draw.mm": {
+  "base": "cffbabfa893ba953e1fdb14f7c96050d91b61052433eb067313cd940c793ae9b",
+  "edits": [
+   [
+    5,
+    0,
+    "#include <pthread.h>\n#include <stddef.h>\n"
+   ],
+   [
+    9,
+    0,
+    "#include <atomic>\n#include <condition_variable>\n#include <deque>\n#include <mutex>\n#include <thread>\n#include <unordered_set>\n"
+   ],
+   [
+    187,
+    1,
+    "const VertexLayout* s_lastLayout = nullptr;  // vertexLayout's last one\nconst VertexLayout* vertexLayout(const Program* p, GLuint vao) {\n"
+   ],
+   [
+    189,
+    1,
+    "    const VertexArray* va = g_vertexArrays.get(vao);\n"
+   ],
+   [
+    191,
+    1,
+    "    LayoutKey key{vao, va->version, p->inputMask, p->inputInteger};\n"
+   ],
+   [
+    193,
+    2,
+    "    if (s_lastLayout && key == lastKey) return s_lastLayout;\n"
+   ],
+   [
+    198,
+    1,
+    "        return s_lastLayout = it->second;\n"
+   ],
+   [
+    261,
+    1,
+    "    return s_lastLayout = L;\n"
+   ],
+   [
+    329,
+    1,
+    "PipeKey pipeKey(uint64_t layout, const RenderTarget& rt) {\n"
+   ],
+   [
+    332,
+    4,
+    "    k.layout = layout;\n    k.colorFormat = rt.color ? uint32_t(rt.color->format) : 0;\n    k.depthFormat = rt.depth ? uint32_t(rt.depth->format) : 0;\n    k.samples = uint8_t(rt.color ? rt.color->samples : rt.depth ? rt.depth->samples : 1);\n"
+   ],
+   [
+    350,
+    1,
+    "MTLRenderPipelineDescriptor* pipelineDescriptor(id<MTLFunction> const functions[2], MTLVertexDescriptor* layout, const PipeKey& k) {\n"
+   ],
+   [
+    352,
+    3,
+    "    d.vertexFunction = functions[0];\n    d.fragmentFunction = functions[1];\n    d.vertexDescriptor = layout;\n"
+   ],
+   [
+    369,
+    0,
+    "    return d;\n}\nid<MTLRenderPipelineState> createPipeline(Program* p, const VertexLayout* vl, const PipeKey& k) {\n    MTLRenderPipelineDescriptor* d = pipelineDescriptor(p->functions, vl->desc, k);\n"
+   ],
+   [
+    381,
+    0,
+    "#include \"glmtl_pipes.inc\"\n"
+   ],
+   [
+    382,
+    0,
+    "}  // namespace\n\n// ---- pipelines made before the draws that need them (glPrepareDrawSGX, gl_funcs.h), on Metal's own threads\nstruct PipesAhead {\n    struct Making {\n        std::mutex m;\n        std::condition_variable cv;\n        std::atomic<bool> done{false};\n        bool begun = false;                // by the thread it is for, or by a draw that came before it\n        pthread_t by = nullptr;            // one of ours, while it makes it\n        id<MTLRenderPipelineState> pipe = nil;\n    };\n    struct Wish {\n        GLuint vao;\n        PipeKey key;                       // (its layout is known once the program is linked)\n        uint64_t hash;\n        std::shared_ptr<Making> making;    // null: not begun\n    };\n    std::vector<Wish> wishes;              // not taken over into the program's pipelines yet\n};\n// The known ones: made one by one by two threads of low priority. No lock is held while one is made, and a draw never\n// waits for the row: one that is still in it the draw makes itself, and only one already under way it waits for.\n// The particle layer's (its picture alone has this format) stand behind all others: each is asked for before its first draw anyway\n// (beginAhead), a material is not.\nstruct PipesBehind {\n    std::mutex m;\n    std::condition_variable cv;\n    std::deque<std::pair<std::shared_ptr<PipesAhead::Making>, MTLRenderPipelineDescriptor*>> row, layer;\n    std::vector<std::thread> threads;\n    bool quit = false;\n};\nstatic PipesBehind& s_behind = *new PipesBehind;  // (never freed: a game that just exits leaves its threads running)\nstatic void behindWork() {\n    pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);\n    for (;;) @autoreleasepool {\n        std::shared_ptr<PipesAhead::Making> mk;\n        MTLRenderPipelineDescriptor* d;\n        {\n            std::unique_lock<std::mutex> lk(s_behind.m);\n            s_behind.cv.wait(lk, [] { return s_behind.quit || !s_behind.row.empty() || !s_behind.layer.empty(); });\n            if (s_behind.quit) return;\n            auto& row = s_behind.row.empty() ? s_behind.layer : s_behind.row;\n            mk = std::move(row.front().first);\n            d = row.front().second;\n            row.pop_front();\n        }\n        {\n            std::lock_guard<std::mutex> lk(mk->m);\n            if (mk->begun) continue;\n            mk->begun = true;\n            mk->by = pthread_self();\n        }\n        id<MTLRenderPipelineState> pipe = [D.dev newRenderPipelineStateWithDescriptor:d error:nil];\n        {\n            std::lock_guard<std::mutex> lk(mk->m);\n            mk->pipe = pipe;  // (nil: the draw tries for itself, and says so if it fails)\n            mk->by = nullptr;\n            mk->done.store(true);\n        }\n        mk->cv.notify_all();\n    }\n}\n// The end, once the compile threads have ended: the row is dropped, one under way is finished.\nstatic void behindStop() {\n    {\n        std::lock_guard<std::mutex> lk(s_behind.m);\n        s_behind.quit = true;\n        s_behind.row.clear();\n        s_behind.layer.clear();\n    }\n    s_behind.cv.notify_all();\n    for (std::thread& t : s_behind.threads) t.join();\n    s_behind.threads.clear();\n    s_behind.quit = false;\n}\nvoid pipesOpen() { pipesRead(); }\nstd::shared_ptr<PipesAhead> pipesBehind(uint64_t source, id<MTLFunction> const functions[2]) {\n    const auto it = s_pipes->of.find(source);\n    if (it == s_pipes->of.end()) return nullptr;\n    auto ahead = std::make_shared<PipesAhead>();\n    for (const PipeRecord& r : it->second) {\n        auto mk = std::make_shared<PipesAhead::Making>();\n        MTLRenderPipelineDescriptor* d = pipelineDescriptor(functions, pipeLayout(r), r.key);\n        ahead->wishes.push_back(PipesAhead::Wish{0, r.key, fnv(&r.key, sizeof r.key), mk});\n        std::lock_guard<std::mutex> lk(s_behind.m);\n        (r.key.colorFormat == uint32_t(MTLPixelFormatRGBA16Float) ? s_behind.layer : s_behind.row).emplace_back(std::move(mk), d);\n        while (s_behind.threads.size() < 2) s_behind.threads.emplace_back(behindWork);\n    }\n    s_behind.cv.notify_all();\n    return ahead;\n}\n// A program that was asked for before its link: the known ones join what it asked for, and beginAhead takes that out of the row.\nvoid joinAhead(PipesAhead& ahead, const PipesAhead& known) {\n    ahead.wishes.insert(ahead.wishes.end(), known.wishes.begin(), known.wishes.end());\n}\nvoid beginAhead(Program* p) {\n    std::vector<PipesAhead::Wish>& ws = p->ahead->wishes;\n    for (size_t i = 0; i < ws.size();) {\n        PipesAhead::Wish& w = ws[i];\n        if (w.making) {\n            i++;\n            continue;\n        }\n        const VertexLayout* vl = vertexLayout(p, w.vao);\n        w.key.layout = vl->hash;\n        w.hash = fnv(&w.key, sizeof w.key);\n        if (p->pipelines.count(w.hash)) {  // (made by a draw meanwhile)\n            ws.erase(ws.begin() + long(i));\n            continue;\n        }\n        // One of the known ones: if its turn in the row has not come, it is made now that it is asked for, and the row leaves it out.\n        const PipeKey key = w.key;\n        std::shared_ptr<PipesAhead::Making> mk;\n        for (const PipesAhead::Wish& o : ws)\n            if (o.making && o.hash == w.hash) mk = o.making;\n        if (mk) {\n            ws.erase(ws.begin() + long(i));\n            std::lock_guard<std::mutex> lk(mk->m);\n            if (mk->begun) continue;\n            mk->begun = true;\n        } else {\n            mk = w.making = std::make_shared<PipesAhead::Making>();\n            mk->begun = true;\n            i++;\n        }\n        const uint32_t number = p->id;\n        [D.dev newRenderPipelineStateWithDescriptor:pipelineDescriptor(p->functions, vl->desc, key)\n                                  completionHandler:^(id<MTLRenderPipelineState> pipe, NSError* err) {\n            if (!pipe) logmsg(\"Metal: a pipeline failed for program %u: %s\", number, err.localizedDescription.UTF8String);\n            {\n                std::lock_guard<std::mutex> lk(mk->m);\n                mk->pipe = pipe;\n                mk->done.store(true);\n            }\n            mk->cv.notify_all();\n        }];\n        g_stats.pipelines++;\n    }\n}\nnamespace {\nbool prepareAhead(Program* p, bool wish) {\n    if (!p) return true;\n    p->wished = true;\n    RenderTarget rt;\n    if (wish && resolveTarget(S.drawFbo, rt)) {\n        if (!p->ahead) p->ahead = std::make_shared<PipesAhead>();\n        PipesAhead::Wish w{S.vao, pipeKey(0, rt), 0, nullptr};\n        bool known = false;\n        for (const PipesAhead::Wish& o : p->ahead->wishes) {\n            PipeKey k = o.key;\n            k.layout = 0;\n            known |= o.vao == w.vao && !memcmp(&k, &w.key, sizeof k);\n        }\n        if (!known) p->ahead->wishes.push_back(w);\n    }\n    if (!linkDone(p)) return false;\n    finishLink(p);\n    if (!p->linked || !p->ahead) return true;\n    beginAhead(p);\n    std::vector<PipesAhead::Wish>& ws = p->ahead->wishes;\n    for (size_t i = 0; i < ws.size();) {\n        if (!ws[i].making->done.load()) {\n            i++;\n            continue;\n        }\n        if (ws[i].making->pipe) p->pipelines[ws[i].hash] = ws[i].making->pipe;\n        ws.erase(ws.begin() + long(i));\n    }\n    return ws.empty();\n}\n// one made for the draw that is here now; one that is being made is waited for rather than made twice\nid<MTLRenderPipelineState> takeAhead(Program* p, uint64_t h) {\n    if (!p->ahead) return nil;\n    for (PipesAhead::Wish& w : p->ahead->wishes) {\n        if (!w.making || w.hash != h) continue;\n        PipesAhead::Making& mk = *w.making;\n        std::unique_lock<std::mutex> lk(mk.m);\n        if (!mk.begun) {  // (its turn has not come: this draw makes it)\n            mk.begun = true;\n            return nil;\n        }\n        if (!mk.done.load()) {\n            // the thread that makes it gets this one's priority as long as the picture waits for it\n            pthread_override_t hurry = mk.by ? pthread_override_qos_class_start_np(mk.by, QOS_CLASS_USER_INTERACTIVE, 0) : nullptr;\n            mk.cv.wait(lk, [&] { return mk.done.load(); });\n            if (hurry) pthread_override_qos_class_end_np(hurry);\n        }\n        return mk.pipe;\n    }\n    return nil;\n}\n\nconst Program* s_lastProgram = nullptr;  // pipelineFor's last one\n"
+   ],
+   [
+    383,
+    1,
+    "    const PipeKey k = pipeKey(vl->hash, s_rt);\n"
+   ],
+   [
+    385,
+    1,
+    ""
+   ],
+   [
+    387,
+    1,
+    "    if (p == s_lastProgram && last && !memcmp(&k, &lastKey, sizeof k)) return last;\n"
+   ],
+   [
+    390,
+    1,
+    "    id<MTLRenderPipelineState> pipe = it != p->pipelines.end() ? it->second : takeAhead(p, h);\n    if (it == p->pipelines.end()) {\n        if (!pipe && (pipe = createPipeline(p, vl, k)) && !p->wished) pipeRemember(p, vl, k);\n        p->pipelines[h] = pipe;\n    }\n"
+   ],
+   [
+    392,
+    1,
+    "    s_lastProgram = p;\n"
+   ],
+   [
+    606,
+    1,
+    "    const VertexLayout* vl = vertexLayout(p, S.vao);\n"
+   ],
+   [
+    820,
+    0,
+    "// A program's pipelines are gone: another program may get its address.\nvoid forgetPipelines(const Program* p) {\n    if (s_lastProgram == p) s_lastProgram = nullptr;\n}\n\n"
+   ],
+   [
+    821,
+    0,
+    "    behindStop();\n"
+   ],
+   [
+    828,
+    0,
+    "    s_lastLayout = nullptr;\n"
+   ],
+   [
+    1227,
+    0,
+    "GLAPI_FN(GLboolean, x_glPrepareDrawSGX)(GLuint p, GLboolean wish) { return prepareAhead(g_programs.get(p), wish != 0); }\n"
+   ],
+   [
+    1433,
+    0,
+    "    P(glPrepareDrawSGX),\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/mtl/glmtl_impl.h": {
+  "base": "0f1006bbf51a3790f90483c8baff9dd95861b48642dbacf47ae1edf10bca1040",
+  "edits": [
+   [
+    34,
+    0,
+    "std::string userCacheDir();\nextern const void* g_pipeList;  // GXPC_SetPipelines\nextern size_t g_pipeListSize;\n"
+   ],
+   [
+    232,
+    0,
+    "struct PipesAhead;\n"
+   ],
+   [
+    252,
+    0,
+    "    std::shared_ptr<PipesAhead> ahead;  // those asked for before their draw (glPrepareDrawSGX), or known (glmtl_pipes.inc)\n    bool wished = false;                // (glPrepareDrawSGX: it says itself what it will be drawn with)\n    uint64_t source = 0;                // of its Metal source, the same in every session\n"
+   ],
+   [
+    409,
+    0,
+    "void beginAhead(Program* p);            // it is linked: the pipelines asked for (glmtl_draw.mm)\nvoid pipesOpen();                       // reads the known ones, before the first program is queued (glmtl_draw.mm)\nstd::shared_ptr<PipesAhead> pipesBehind(uint64_t source, id<MTLFunction> const functions[2]);  // a compile thread: a program's\nvoid joinAhead(PipesAhead& ahead, const PipesAhead& known);\n"
+   ],
+   [
+    415,
+    0,
+    "void forgetPipelines(const Program* p);  // the draws' own memory of it\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/mtl/glmtl_objects.mm": {
+  "base": "257b7d88ebe809cc7b32698588ad355e4807717ac2335bcb389621f20e5c62ed",
+  "edits": [
+   [
+    141,
+    0,
+    "    case GL_RGBA16F: return MTLPixelFormatRGBA16Float;\n"
+   ],
+   [
+    158,
+    0,
+    "    case MTLPixelFormatRGBA16Float: return 8;\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/mtl/glmtl_shader.mm": {
+  "base": "5417a9937734b6c43ee75dc8383abbd06659177e270a1d222d16759c5ca74258",
+  "edits": [
+   [
+    303,
+    0,
+    "// A pixel program whose text holds this line does not need the TEV's exactness (the effects' lamps: seven times as quick without).\n// It goes along at the head of Metal's source, so that a program from the cache is compiled the same way.\nstatic const char kQuick[] = \"// quick arithmetic\\n\";\n\n"
+   ],
+   [
+    310,
+    1,
+    "        opt.fastMathEnabled = src.compare(0, sizeof kQuick - 1, kQuick) == 0 ? YES : NO;\n"
+   ],
+   [
+    324,
+    0,
+    "    forgetPipelines(p);\n"
+   ],
+   [
+    349,
+    0,
+    "    uint64_t source = 0;                 // (of `msl`: Program::source)\n    std::shared_ptr<PipesAhead> behind;  // its known pipelines\n"
+   ],
+   [
+    515,
+    0,
+    "    if (ok && in.src[2].find(kQuick) != std::string::npos) o.msl[1].insert(0, kQuick);\n"
+   ],
+   [
+    524,
+    0,
+    "    if (!o.ok) return;\n    uint64_t h = 0x9E3779B97F4A7C15ull;\n    auto mix = [&h](uint64_t w) { h = (h ^ w) * 0x9FB21C651E98DF25ull; h ^= h >> 35; };\n    for (const std::string& m : o.msl) {\n        mix(m.size());\n        for (size_t i = 0; i < m.size(); i += 8) {\n            uint64_t w = 0;\n            memcpy(&w, m.data() + i, std::min<size_t>(8, m.size() - i));\n            mix(w);\n        }\n    }\n    o.source = h;\n    o.behind = pipesBehind(h, o.functions);\n"
+   ],
+   [
+    529,
+    1,
+    "std::deque<std::shared_ptr<LinkJob>> s_queue, s_queueAhead;  // (the second first: what a draw will ask for within frames, before the warm-up's)\n"
+   ],
+   [
+    551,
+    1,
+    "            s_queueCv.wait(lk, [] { return s_quit || !s_queue.empty() || !s_queueAhead.empty(); });\n"
+   ],
+   [
+    553,
+    2,
+    "            std::deque<std::shared_ptr<LinkJob>>& q = s_queueAhead.empty() ? s_queue : s_queueAhead;\n            j = q.front();\n            q.pop_front();\n"
+   ],
+   [
+    576,
+    0,
+    "    p->source = o.source;\n    if (o.behind && p->ahead) joinAhead(*p->ahead, *o.behind);\n    else if (o.behind) p->ahead = std::move(o.behind);\n"
+   ],
+   [
+    594,
+    1,
+    "        (p->ahead ? s_queueAhead : s_queue).push_back(job);\n"
+   ],
+   [
+    602,
+    0,
+    "    pipesOpen();\n"
+   ],
+   [
+    608,
+    0,
+    "    if (p->linked) p->ahead.reset();  // (of the program it was)\n"
+   ],
+   [
+    652,
+    0,
+    "    else if (p->ahead) beginAhead(p);\n"
+   ],
+   [
+    805,
+    0,
+    "        s_queueAhead.clear();\n"
+   ]
+  ]
+ },
+ "ext/sms_gx/src/vk/glvk_objects.cpp": {
+  "base": "39aeef2adb16a1cec04a264e979efc7549f108646739af4ef6854fc9507e71f9",
+  "edits": [
+   [
+    186,
+    0,
+    "    case GL_RGBA16F: return VK_FORMAT_R16G16B16A16_SFLOAT;\n"
+   ],
+   [
+    203,
+    0,
+    "    case VK_FORMAT_R16G16B16A16_SFLOAT: return 8;\n"
+   ]
+  ]
+ }
+}

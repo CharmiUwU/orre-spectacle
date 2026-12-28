@@ -213,9 +213,197 @@ static void mc_fire(f32 view[3][4],u8 *st,f32 frame,u32 wide)
         }
     }
 }
+/* G-Max contact layers. Everything is evaluated from the move clock, in
+ * battle coordinates. No new emitters, simulation steps, or RNG calls.
+ * A pair of triangle strips shares the core of each tapered ribbon. */
+enum { MC_STEPS = 14 };
+static void mc_ribbon(f32 points[MC_STEPS+1][3], f32 width, u32 core, u32 edge, f32 alpha)
+{
+    f32 normal[MC_STEPS+1][2];
+    int j, row;
+    if (alpha < .008f) return;
+    for (j=0;j<=MC_STEPS;j++) {
+        const f32 *a=points[j?j-1:0], *b=points[j<MC_STEPS?j+1:j];
+        const f32 dx=b[0]-a[0], dy=b[1]-a[1];
+        const f32 u=(f32)j/MC_STEPS;
+        const f32 k=width*4.f*u*(1.f-u)/dx_sqrt(dx*dx+dy*dy+.0001f);
+        if (points[j][2]>-4.f) return;
+        normal[j][0]=-dy*k; normal[j][1]=dx*k;
+    }
+    for (row=-1;row<=1;row+=2) {
+        GXBegin(0x98,7,2*(MC_STEPS+1));
+        for (j=0;j<=MC_STEPS;j++) {
+            const f32 u=(f32)j/MC_STEPS;
+            f32 *v=points[j];
+            f32 q[3]={v[0]+row*normal[j][0],v[1]+row*normal[j][1],v[2]};
+            mc_vertex(v,core,alpha*4.f*u*(1.f-u));
+            mc_vertex(q,edge,0);
+        }
+        GXEnd();
+    }
+}
+
+/* A high-pressure stream through the target. The helix winds around the
+ * actual shot axis, then loses cohesion before the ground plume breaks. */
+static void mc_snipe(f32 view[3][4],u8 *st,const f32 *b,f32 h,f32 radius,f32 frame)
+{
+    f32 points[MC_STEPS+1][3],p[3],v[3];
+    f32 alpha=mc_smooth((frame-208.f)/7.f)*mc_smooth((254.f-frame)/11.f);
+    f32 fx=SF(st,DX_W_EZ),fz=SF(st,DX_W_EZ+2);
+    int arc,j;
+    if (alpha<.01f) return;
+    mc_begin(1);
+    for (arc=0;arc<3;arc++) {
+        for (j=0;j<=MC_STEPS;j++) {
+            f32 t=(f32)j/MC_STEPS;
+            f32 dist=radius*(t*3.3f-2.25f);
+            f32 angle=t*12.f-frame*.43f+arc*3.14159f;
+            f32 swirl=arc?radius*(.062f+.07f*t):0;
+            p[0]=b[0]+dist*fx+fz*swirl*dx_cos(angle);
+            p[1]=b[1]+.64f*h-.26f*dist+swirl*dx_sin(angle);
+            p[2]=b[2]+dist*fz-fx*swirl*dx_cos(angle);
+            dx_xform(view,p,points[j]);
+            if (j==9 && !arc) {
+                dx_xform(view,p,v);
+                mc_glow(v,.34f*radius,0xd0faff,0x1695ff,alpha*.75f,1.f);
+            }
+        }
+        mc_ribbon(points,radius*(arc?.031f:.066f),arc?0x37c5ff:0xa2faff,0x167bff,alpha*(arc?.80f:.96f));
+    }
+}
+
+/* Fan, helix, and fracture paths have different travel, delay, and falloff.
+ * Keep the centre open for the model and the pack's main contact effect. */
+static void mc_impact(f32 view[3][4],u8 *st,const f32 *b,f32 h,f32 r,int elapsed,int beat,f32 fade)
+{
+    int style=SW(st,DX_W_ACCENT);
+    u32 core=SW(st,DX_W_CORE), edge=SW(st,DX_W_EDGE);
+    int fast=style==GM_BOLT || style==GM_SPLIT;
+    f32 duration=fast?34.f:style==GM_LEAF || style==GM_EMBER?62.f:48.f;
+    f32 age=(f32)elapsed/duration;
+    f32 flash=mc_smooth((elapsed+3.f)/6.f)*mc_smooth((17.f-elapsed)/14.f);
+    f32 life=mc_smooth((elapsed+1.f)/6.f)*mc_smooth(1.f-age)*fade;
+    f32 foot[3]={b[0],b[1]+.12f,b[2]};
+    f32 points[MC_STEPS+1][3],p[3],v[3];
+    int i,j;
+    if (elapsed < -3 || age >= 1.f || fade<=0.f) return;
+    mc_begin(1);
+    if (flash>.001f) {
+        p[0]=b[0]; p[1]=b[1]+h*.48f; p[2]=b[2];
+        dx_xform(view,p,v);
+        mc_glow(v,r*.75f,core,edge,.44f*flash*fade,.78f);
+    }
+    if (age<=0.f) return;
+    if (style==GM_JET || style==GM_WAVE || style==GM_VOID || style==GM_SPLIT) {
+        const f32 ring=style==GM_VOID?1.f-mc_smooth(age):dx_sqrt(age);
+        mc_ring(view,foot,r*(.20f+1.28f*ring),r*.062f,edge,.75f*life);
+        if (style==GM_WAVE || style==GM_JET)
+            mc_ring(view,foot,r*(.14f+1.04f*ring),r*.024f,core,.72f*life);
+    }
+    for (i=0;i<(style==GM_BOLT?5:3);i++) {
+        const f32 t=dx_clamp01(age*1.22f-.065f*i);
+        const f32 s=t*(2.f-t),start=i*2.399963f+beat*.72f;
+        const f32 energy=mc_smooth(t*6.f)*mc_smooth(1.f-t)*fade;
+        f32 width=.081f;
+        if (energy<.01f) continue;
+        for (j=0;j<=MC_STEPS;j++) {
+            const f32 u=(f32)j/MC_STEPS, arch=4.f*u*(1.f-u);
+            f32 a=start+.31f*u,d=(.17f+.97f*s)*u,y=.04f+.34f*arch;
+            if (style==GM_BOLT) {
+                const f32 kink=dx_sin(18.3f*j+3.1f*i+t*8.f)*arch;
+                d=(.12f+1.12f*s)*u+.086f*kink;
+                a+=.36f*kink;
+                y=.12f+(1-u)*(.28f+.36f*(1-s))+.27f*kink;
+                if (y<.025f)y=.025f;
+                width=.047f;
+            } else if (style==GM_SPLIT) {
+                a=start+u*2.35f+t*1.26f;
+                d=.13f+.78f*s+.13f*arch;
+                y=.04f+(.40f+.52f*s)*((i+beat)%2?u:1-u);
+                width=.122f;
+            } else if (style==GM_JET || style==GM_CHIP) {
+                d=.12f+u*(.27f+1.01f*s);
+                y=.03f+(.23f+.22f*i)*arch*(1.f-t)+.48f*(1-s)*(1-u);
+                width=style==GM_JET?.093f:.053f;
+            } else {
+                const int inward=style==GM_VOID;
+                const f32 drift=inward?1.f-s:s;
+                a=start+(inward?-1:1)*(u*2.4f+s*2.2f);
+                d=.17f+drift*(.41f+.42f*u)+.22f*arch;
+                y=.035f+(.15f+.41f*drift)*u;
+                if (style==GM_EMBER) y+=.85f*drift*u*u;
+                if (style==GM_STAR || style==GM_LEAF) y+=.55f*arch*s;
+                if (style==GM_WAVE) { d+=.35f*s; y*=.45f; }
+                width=style==GM_EMBER?.15f:.067f;
+            }
+            p[0]=b[0]+r*d*dx_cos(a);p[1]=b[1]+r*y;p[2]=b[2]+r*d*dx_sin(a);
+            dx_xform(view,p,points[j]);
+        }
+        mc_ribbon(points,r*width,core,edge,energy*(fast?.90f:.65f));
+    }
+    /* Stagger individual fragments. Water and mineral fragments fall,
+     * fire climbs, and leaves catch the updraft before tumbling down. */
+    for (i=0;i<23;i++) {
+        const f32 seed=dx_fmod1(i*.618034f+.37f*beat);
+        const f32 t=age*(1.f+.29f*seed)-.034f*(i%5);
+        const f32 a=2.399963f*i+.81f*beat+(style==GM_LEAF?2.4f:.31f)*t;
+        const f32 d=(.31f+.98f*seed)*dx_sqrt(dx_clamp01(t));
+        f32 y=.03f+(.18f+.19f*(i%4))*4.f*t*(1.f-t);
+        f32 size=r*(.018f+.035f*seed),alpha;
+        if (t<=0 || t>=1) continue;
+        alpha=mc_smooth(t*7.f)*mc_smooth((1.f-t)*1.8f)*fade;
+        if (style==GM_EMBER) y=(.43f+seed)*t+.28f*dx_sqrt(t);
+        if (style==GM_LEAF) y+=.14f*t+.075f*dx_sin(t*11.f+i)*t;
+        if (style==GM_VOID) y=.03f+(.22f+.58f*seed)*(1.f-t);
+        p[0]=b[0]+r*d*dx_cos(a);p[1]=b[1]+r*y;p[2]=b[2]+r*d*dx_sin(a);
+        dx_xform(view,p,v);
+        if (v[2]>-4.f) continue;
+        if (style==GM_CHIP || style==GM_LEAF) {
+            f32 spin=t*(5.f+7.f*seed)+a;
+            f32 x=size*dx_cos(spin),z=size*dx_sin(spin);
+            f32 w=.18f+.47f*dx_sin(spin*1.5f);
+            f32 q[3]={v[0]-x,v[1]-z,v[2]};
+            GXBegin(0x80,7,4);
+            mc_vertex(q,edge,.42f*alpha);
+            q[0]=v[0]-w*z;q[1]=v[1]+w*x;
+            mc_vertex(q,core,alpha);
+            q[0]=v[0]+x;q[1]=v[1]+z;
+            mc_vertex(q,core,.76f*alpha);
+            q[0]=v[0]+w*z;q[1]=v[1]-w*x;
+            mc_vertex(q,edge,.52f*alpha);
+            GXEnd();
+        } else if (style==GM_STAR) {
+            mc_glow(v,size*2.4f,core,edge,alpha,.097f);
+            mc_glow(v,size*.27f,core,edge,alpha,9.f);
+        } else {
+            mc_glow(v,size,core,edge,.86f*alpha,style==GM_JET?1.9f:1.38f);
+        }
+    }
+}
+
 static void mc_draw(u32 ri,u8 *st,DxRun *run,f32 view[3][4])
 {
     u8 *key=dm_key(ri);
-    if(!key || SW(st,DX_W_MODE)!=3 || !dx_prefix(key,"gmax-fireball"))return;
-    mc_fire(view,st,(f32)run->frame,SW(dm_stage(ri),7));
+    f32 b[3],h,r,fade;
+    int i;
+    if (!key || SW(st,DX_W_MODE)!=3 || dx_max_script(st)) return;     /* (a file with the scripts' own effects has them all) */
+    /* Fireball already has its own jet, explosion, and recoil debris. */
+    if (dx_prefix(key,"gmax-fireball")) {
+        mc_fire(view,st,(f32)run->frame,SW(dm_stage(ri),7));
+        return;
+    }
+    if (!SW(st,DX_W_ACCENT) || SW(st,DX_W_CAM_ON)!=1) return;
+    fade=mc_smooth(((f32)SW(st,DX_W_RELEASE)-(f32)run->frame)/12.f);
+    if (fade<=0.f) return;
+    h=SF(st,DX_W_THEIGHT);
+    if (!(h>.01f && h<1000.f)) return;
+    for (i=0;i<3;i++) b[i]=SF(st,DX_W_TFEET+i);
+    r=h<13.f?10.f+h:23.f+.6f*(h-13.f);
+    if (r>72.f) r=72.f;
+    if (dx_prefix(key,"gmax-hydrosnipe")) mc_snipe(view,st,b,h,r,(f32)run->frame);
+    for (i=0;i<4;i++) {
+        int hit=(int)SW(st,DX_W_BEAT+i);
+        if (!hit) break;
+        mc_impact(view,st,b,h,r,(int)run->frame-hit,i,fade);
+    }
 }

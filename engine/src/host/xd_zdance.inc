@@ -1,5 +1,5 @@
 /* Live XD trainer over the Ultra Sun battle sequence.  The trainer matrices
- * were retargeted from the owner's GARC 087 tracks to the two exact XD
+ * were retargeted from Ultra Sun's tracks (GARC 087) to the two exact XD
  * hierarchies. They are applied at draw only, leaving the trainer AI, idle
  * motion and all battle state running underneath. Included by xd_zfx.inc. */
 enum { ZD_POSE=516, ZD_DURATION=1000, ZD_VARIANTS=35, ZD_GUESTS=16, ZD_RIGS=2, ZD_MAX=96 };
@@ -24,7 +24,7 @@ static struct {
     gptr scratch;
 } zdl;
 static struct {
-    int active,tick,draws,log,roar,jump;
+    int active,tick,draws,log,roar;
     gptr user,trainer,pk,model,root,prime,joints[ZD_MAX];
     gptr shown[12];
     u8 was[12];
@@ -111,6 +111,8 @@ static void zdance_world(f32 *p,const f32 *anchor,const f32 *v,f32 unit)
     p[2]=anchor[2]-unit*zd.forward[0]*v[0];
 }
 
+static int zd_converted;      /* the dancer is a converted trainer (md), posed from Wes's rig; -1: one without a table that fits, standing there in its own motion */
+
 static int zdance_draw(void *obj,void *view,u32 flags,u32 mode)
 {
     if(zd.active && zd.prime && (gptr)(uintptr_t)obj==zd.prime)return 1;
@@ -119,17 +121,25 @@ static int zdance_draw(void *obj,void *view,u32 flags,u32 mode)
      * partner frame. Consume that root instead of drawing its idle pose.
      * Guest shots in the attack own their visibility independently. */
     if(zd.tick>=(int)zd.entry->pose)return zfx.dance!=0;
-    u8 saved[ZD_MAX][48];
-    u32 state[ZD_MAX];
+    if(zd_converted<0){
+        const f32 was=xdm.axes[0][2]; xdm.axes[0][2]=zd.forward[0]; const int lit=xdmax_relight(1);
+        mth_draw(obj,view,flags,mode); if(lit)xdmax_relight(0); xdm.axes[0][2]=was; zd.draws++; return 1;
+    }
+    static u8 saved[MD_MAX+4][48];
+    static u32 state[MD_MAX+4];
+    const u32 joints=zd_converted?(u32)(md.n+md.extra):zd.rig->joints;
     const f32 *pose=zdl.matrices+12*zd.rig->joints*zd.tick;
     const f32 unit=zd.perch_scale>0.f?zd.perch_scale:1.f;
     const f32 sign=zd.forward[0],side=zd.forward[2];
-    for(u32 i=0;i<zd.rig->joints;i++){
-        const gptr j=zd.joints[i];
+    if(zd_converted)md_pose(pose,(int)(zd.entry-zdl.entries),zd.tick,0,pose+12*zd.rig->joints,12*(int)zd.rig->joints,(int)zd.entry->pose-1-zd.tick);
+    for(u32 i=0;i<joints;i++){
+        const gptr j=zd_converted?md.jobj[i]:zd.joints[i];
         state[i]=rd32(j+0x14);
         memcpy(saved[i],G(j+0x44),48);
         wr32(j+0x14,state[i]&~0x40u);
         const f32 *m=pose+12*i;
+        f32 own[12];
+        if(zd_converted){for(int c=0;c<3;c++)for(int r=0;r<3;r++)own[4*r+c]=md.rot[i][3*c+r];for(int r=0;r<3;r++)own[4*r+3]=md.at[i][r];m=own;}
         for(int c=0;c<4;c++){
             wrf32(j+0x44+4*c, unit*(sign*m[8+c]+side*m[c])+(c==3?zd.origin[0]:0.f));
             wrf32(j+0x54+4*c, unit*m[4+c]+(c==3?zd.origin[1]:0.f));
@@ -141,16 +151,23 @@ static int zdance_draw(void *obj,void *view,u32 flags,u32 mode)
     const f32 original=xdm.axes[0][2];
     xdm.axes[0][2]=sign;
     int relight=xdmax_relight(1);
-    __real_HSD_JObjDispAll(obj,view,flags,mode);
+    mth_draw(obj,view,flags,mode);
     if(relight)xdmax_relight(0);
     xdm.axes[0][2]=original;
-    for(u32 i=0;i<zd.rig->joints;i++){
-        const gptr j=zd.joints[i];
+    for(u32 i=0;i<joints;i++){
+        const gptr j=zd_converted?md.jobj[i]:zd.joints[i];
         memcpy(G(j+0x44),saved[i],48);
         wr32(j+0x14,state[i]);
     }
     zd.draws++;
     return 1;
+}
+
+/* which dance the trainer of this tree is in, and at which of its ticks (host/xd_mouth.inc); -1: none */
+static int zdance_now(gptr root,int *tick)
+{
+    if(!zd.active || zd.root!=root || zd.tick<0 || zd.tick>=(int)zd.entry->pose)return -1;
+    *tick=zd.tick;return (int)(zd.entry-zdl.entries);
 }
 
 static gptr zdance_grid(int i){return rd32(0x80478170u+16*(i/3)+4*(i%3));}
@@ -169,36 +186,51 @@ static void zdance_stop(void)
     zd.active=0;
 }
 
-/* Some source orbits run just below the floor or through the walls of
- * smaller stadiums. Move toward the same point of interest and widen the
- * lens to retain the apparent height of the partner. */
+/* Some source orbits run just below the floor. A wall between the eye and
+ * its subject is the arena's to leave out (xd_zcam.inc). Never move in to
+ * it. The trainer fills the last quarter of the way. */
 static void zdance_view(f32 *eye,const f32 *at,f32 fov)
 {
-    const u16 *room=gmm_room();
-    const f32 floor=zd.origin[1];
-    eye[1]=fmaxf(eye[1],floor+2.f);
-    if(!gmm_clear(room,eye,floor,2.f)){
-        const f32 delta[3]={eye[0]-at[0],eye[1]-at[1],eye[2]-at[2]};
-        f32 lo=.12f,hi=1.f;
-        for(int i=0;i<9;i++){
-            const f32 d=.5f*(lo+hi);
-            f32 probe[3]={at[0]+d*delta[0],fmaxf(floor+2.f,at[1]+d*delta[1]),at[2]+d*delta[2]};
-            if(gmm_clear(room,probe,floor,2.f))lo=d;
-            else hi=d;
-        }
-        for(int i=0;i<3;i++)eye[i]=at[i]+lo*delta[i];
-        eye[1]=fmaxf(eye[1],floor+2.f);
-        fov=114.591559f*atanf(tanf(.008726646f*fov)/lo);
-    }
+    const f32 x=eye[0]-at[0],y=eye[1]-at[1],z=eye[2]-at[2];
+    eye[1]=fmaxf(eye[1],zd.origin[1]+fminf(2.f,.1f*sqrtf(x*x+y*y+z*z)));
     zfx_view(eye,at,fov);
+    arena_body(at,8.f);
 }
 
-/* Rise and settle with a wingbeat or a forward thrust. These cues
- * affect the camera alone. Keep the aura anchored to the partner. */
-static f32 zdance_ramp(int f,int begin,int end)
+/* The partner's shots. The script films one of 150 cm, up to 240 cm
+ * across. Its angle, pan, push and lens stay, and so does the share of the
+ * picture that such a partner takes. The distance and the point looked at
+ * come from the real one, its vertices as they stand this frame. A head
+ * thrown up or a leap stays in the picture and a Joltik is as large in it
+ * as a Steelix. The aura keeps to its own place and size.
+ * Returns 0 for a model that cannot be measured. */
+static int zdance_partner(gptr model,int frame,f32 *eye,f32 *at)
 {
-    const f32 t=fminf(1.f,fmaxf(0.f,(f32)(f-begin)/(end-begin)));
-    return t*t*(3.f-2.f*t);
+    static const f32 none[3]={0.f,0.f,0.f};
+    const f32 *cam=zdl.camera[frame],*was=zdl.camera[frame?frame-1:0];
+    f32 way[3],d[3],length=0.f,cut=0.f;
+    for(int k=0;k<3;k++){
+        way[k]=cam[k]-cam[k+3];
+        length+=way[k]*way[k];
+        cut+=(cam[k]-was[k])*(cam[k]-was[k]);
+    }
+    length=sqrtf(length);
+    if(length<1.f)return 0;
+    for(int k=0;k<3;k++)way[k]/=length;
+    zdance_world(d,none,way,1.f);
+    /* How far off the middle the script holds it, in half pictures. */
+    const f32 half=length*tanf(.008726646f*cam[6]);
+    const f32 along=cam[3]*way[0]+cam[4]*way[1]+cam[5]*way[2],flat=sqrtf(way[0]*way[0]+way[2]*way[2]);
+    const f32 up=flat>.01f?fabsf(cam[4]-along*way[1])/flat/half:0.f;
+    const f32 side=flat>.01f?fabsf(cam[3]*way[2]-cam[5]*way[0])/flat/(1.18f*half):0.f;
+    const f32 high=fmaxf(.3f,fminf(fminf(.86f,.96f-up),75.f/half));
+    const f32 wide=fmaxf(.3f,fminf(fminf(.92f,.96f-side),120.f/(1.18f*half)));
+    f32 middle[3];
+    const f32 dist=colo_model_fit(model,d,cam[6],high,wide,middle,.7f,frame==(int)zd.entry->pose || cut>1600.f?1:2);
+    if(dist<=0.f)return 0;
+    zdance_world(at,middle,cam+3,dist/length);
+    for(int k=0;k<3;k++)eye[k]=at[k]+dist*d[k];
+    return 1;
 }
 
 static void zdance_tick(int frame)
@@ -231,10 +263,11 @@ static void zdance_tick(int frame)
     const f32 *cam=zdl.camera[frame];
     f32 eye[3],at[3],fov=cam[6];
     if(trainer){
-        const f32 *pose=zdl.matrices+12*zd.rig->joints*frame;
+        const f32 *pose=zdl.matrices+12*zd.rig->joints*(zd_converted<0?0:frame);      /* (for one who stands there in their own motion the ring's light stays where the dance begins, before their chest) */
         const f32 *w=pose+12*zd.rig->wrist,*e=pose+12*zd.rig->elbow;
         f32 local[3],wrist[3];
         for(int k=0;k<3;k++)local[k]=.87f*w[k*4+3]+.13f*e[k*4+3];
+        if(zd_converted>0 && mh.on && md.tick>=0 && md.limb[1][1]>=0 && md.limb[2][1]>=0)for(int k=0;k<3;k++)local[k]=.87f*md.at[md.limb[2][1]][k]+.13f*md.at[md.limb[1][1]][k];      /* (the light of the ring on the trainer's own wrist) */
         zdance_world(wrist,zd.origin,local,1.f);
         zfx_anchor(zd.origin,zd.forward,zd.rig->cm);
         zfx_wrist(wrist);
@@ -254,33 +287,10 @@ static void zdance_tick(int frame)
         f32 base[3]={zd.center[0],zd.center[1]-.5f*zd.height,zd.center[2]};
         zfx_anchor(base,zd.forward,zd.camera_unit);
         zfx_wrist(zd.center);
-        f32 focus[3]={zd.center[0],zd.center[1],zd.center[2]};
-        f32 unit=zd.cam_body;
-        if(zd.entry->move==695) {
-            const f32 flap=zdance_ramp(frame,469,496)*(1.f-zdance_ramp(frame,556,585));
-            focus[1]+=.45f*zd.height*flap;
-            unit*=1.f+.18f*flap;
-        } else if(zd.entry->move==728) {
-            const f32 reach=zdance_ramp(frame,514,552);
-            focus[0]+=.17f*zd.height*zd.forward[0]*reach;
-            unit*=1.f+.31f*reach;
-        } else if (zd.entry->move==702) {
-            /* Follow Eevee's flip in the partner shot. Keep the lens and
-             * aura fixed, then settle before the cut to the trainer. */
-            const int t=frame-(int)zd.entry->duration+122;
-            const f32 flip=zdance_ramp(t,26,47)*(1.f-zdance_ramp(t,50,68));
-            focus[1]+=1.36f*zd.height*flip;
-        } else if (zd.jump) {
-            /* Snorlax springs up from its sleeping pose in section 1.
-             * That section always starts 122 ticks before the cut. Ease
-             * out of the crouch and keep the camera up through the arc. */
-            const int t=frame-(int)zd.entry->duration+122;
-            const f32 rise=zdance_ramp(t,45,76)*(1.f-zdance_ramp(t,83,111));
-            focus[1]+=.64f*zd.height*rise;
-            unit*=1.f+.42f*rise;
+        if(!zdance_partner(actor,frame,eye,at)){
+            zdance_world(eye,zd.center,cam,zd.cam_body);
+            zdance_world(at,zd.center,cam+3,zd.cam_body);
         }
-        zdance_world(eye,focus,cam,unit);
-        zdance_world(at,focus,cam+3,unit);
     }
     zdance_view(eye,at,fov);
     if(zd.log && (!frame || frame%30<=1 || frame==274 || frame==394))
@@ -306,6 +316,10 @@ static int zdance_begin(gptr user_out,int type,int zmove,int k)
         const ZDanceRig *r=&zdl.rig[rig];
         if(zdance_bind(zd.root,r,-1,0)==(int)r->joints){zd.rig=r;break;}
     }
+    zd_converted=0;
+    if(!zd.rig && md_start(zd.root)){rig=1;zd.rig=&zdl.rig[1];zd_converted=1;}
+    extern const char *colo_xd_trainer_file(int side);
+    if(!zd.rig && md_loose() && (colo_xd_trainer_file(0) || colo_xd_trainer_file(1))){rig=1;zd.rig=&zdl.rig[1];zd_converted=-1;colo_log("[Z Dance] no table fits this trainer: it comes out in its own motion\n");}
     if(!zd.rig){
         colo_log("[Z Dance] unknown trainer hierarchy %08x, falling back\n",zd.root);
         return 0;
@@ -337,26 +351,17 @@ static int zdance_begin(gptr user_out,int type,int zmove,int k)
         zd.center[1]+=5.f;
         zd.height=10.f;
     }
-    zd.camera_unit=fmaxf(.075f,fminf(.24f,zd.height/130.f));
-    /* Scale the partner camera independently from the authored particles.
-     * The old aura cap cropped tall fliers, including Ultra Necrozma.
-     * Reserve the raised wings and the forward reach of section 1 while
-     * retaining the source pan and lens throughout the transfer. */
+    zd.camera_unit=fmaxf(.02f,fminf(.24f,zd.height/130.f));
+    /* The partner's shots measure its model each frame (zdance_partner).
+     * This is for one that cannot be. */
     const u32 dex=g6m_national(zd.user);
     const f32 radius=colo_model_joint_radius(G(poke));
-    zd.cam_body=fmaxf(.075f,fmaxf(zd.height/130.f,radius/104.f));
-    if (entry->move==723) zd.cam_body*=1.19f;
-    if (entry->move==724 || entry->move==725) zd.cam_body*=1.22f;
-    if (entry->move==695) zd.cam_body*=1.19f;
-    if (entry->move==726) zd.cam_body=fmaxf(.048f,zd.height/118.f);
-    zd.jump=!guest && dex==143 && (zmove==0 || zmove==701);
-    if (dex==143 || entry->move==701) {
-        zd.cam_body*=1.26f;
-        zd.center[1]+=.12f*zd.height;
-    }
+    zd.cam_body=fmaxf(.02f,fmaxf(zd.height/130.f,radius/104.f));
     if (getenv("XD_Z_DANCE_LOG") && !guest)
         colo_log("[Z Dance] partner %u height %.2f radius %.2f center %.2f view %.3f aura %.3f\n",
             dex,zd.height,radius,zd.center[1],zd.cam_body,zd.camera_unit);
+    if(!guest && !dmh_off("COLO_ZFX_BACK"))dc_near_back();      /* (the last picture of the move before may still keep its partners and the trainers out: taken for gone, they stayed away for good) */
+    dc_aside_back();            /* (.was: who is there when it is over) */
     for(int i=0;i<12;i++){
         zd.shown[i]=zdance_grid(i);
         if(guest && zd.shown[i]!=zd.trainer)zd.shown[i]=0;
@@ -418,19 +423,63 @@ static void zdance_contact(int national,int frame,f32 height)
     Sequence_SetPosition(zfx.seq[0],zfx.stage+0xe0);
 }
 
+/* In a row as Ultra Sun plays it (zfx.tall) its own camera films the trainer, who stands where the script has them: in the middle
+ * of the field (0x98: 0 0 0), further back while 696, 699 and 700 begin, far before it at the end of 719, their face to
+ * the user's side. Ours is as large as its own, whose head and hands our clips keep. */
+static int zdance_scripted(int national,int frame,const f32 *home,const f32 *forward,f32 cm_unit,f32 height)
+{
+    const int first=!zd.entry->duration,wes=zd.rig->joints==63;
+    const f32 behind=!first ? (national==719?-1200.f:0.f) : national==696 || national==699 || national==700 ? 426.7f : 0.f;
+    const f32 s=cm_unit/zd.rig->cm;
+    for(int k=0;k<3;k++){
+        zd.forward[k]=-forward[k];
+        zd.origin[k]=home[k]+(k==1?0.f:(200.f+behind)*cm_unit*forward[k]);
+    }
+    zd.perch_scale=s;
+    zfx_guest(zd.origin,height*s);
+    if(national==702 && zfx.shown[0] && zfx.stage && frame<424){
+        /* Eevee sits on this head, until the jump that starts at 388 and lands at 424. */
+        const f32 *head=zdl.matrices+12*(zd.rig->joints*zd.tick+(wes?34:36));
+        const f32 x=s*head[3],y=s*(head[7]+(wes?2.75f:3.f)),z=s*(head[11]-.4f);
+        const f32 u=fminf(1.f,(424-frame)/36.f),w=u*u*(3.f-2.f*u);
+        const f32 p[3]={zd.origin[0]+zd.forward[2]*x+zd.forward[0]*z,zd.origin[1]+y,zd.origin[2]-zd.forward[0]*x+zd.forward[2]*z};
+        for(int k=0;k<3;k++){
+            const f32 d=w*(p[k]-zfx.p[0][k]);
+            zfx.p[0][k]+=d;
+            zfx.p[1][k]+=d;
+            wrf32(zfx.stage+0xe0+4*k,zfx.p[0][k]);
+        }
+        Sequence_SetPosition(zfx.seq[0],zfx.stage+0xe0);
+    }
+    return 4;
+}
+
+/* the trainer's shot of an attack at a tick, or -1 */
+static int zdance_shot(int national,int frame)
+{
+    for(int k=ZD_VARIANTS;k<zdl.entries_used;k++){
+        const ZDanceEntry *e=&zdl.entries[k];
+        /* SESD 969 hides the trainer at 230 source frames. Clip 1256
+         * holds the exact same pose for both rigs through that cut. */
+        const u32 end=(e->move==702 && e->sequence==969 && e->clip==1256)?460u:
+            /* (the old camera cuts away before the throw, Ultra Sun's shows it) */
+            (e->move==658 && e->clip==1269)?(zfx.tall[0]>0.f?166u:136u):e->pose;
+        if(e->move==(u32)national && (u32)frame>=e->duration && (u32)frame-e->duration<end)return k;
+    }
+    return -1;
+}
 #define ZDANCE_COMPANION 1
 static int zdance_companion(gptr user,int national,int frame,const f32 *home,const f32 *forward,f32 cm_unit)
 {
     if(!zdance_load() || !user || frame<0)return 0;
-    int k=ZD_VARIANTS;
-    for(;k<zdl.entries_used;k++){
-        const ZDanceEntry *e=&zdl.entries[k];
-        /* SESD 969 hides the trainer at 230 source frames. Clip 1256
-         * holds the exact same pose for both rigs through that cut. */
-        const u32 end=(e->move==702 && e->sequence==969 && e->clip==1256)?460u:e->pose;
-        if(e->move==(u32)national && (u32)frame>=e->duration && (u32)frame-e->duration<end)break;
+    const int k=zdance_shot(national,frame);
+    if(k<0){
+        zdance_stop();
+        /* (a body is drawn a picture after it is shown: so before the cut to the trainer, or its first picture is an empty stage) */
+        const gptr trainer=zdance_shot(national,frame+(int)zfx.steps)>=0?dxh_trainer_seq(user):0;
+        if(trainer && !rd8(trainer+6))Sequence_SetVisibility(trainer,1);
+        return 0;
     }
-    if(k==zdl.entries_used){zdance_stop();return 0;}
     const ZDanceEntry *entry=&zdl.entries[k];
     if(!zd.active || zd.user!=user || zd.entry!=entry){
         if(!zdance_begin(user,0,national,k))return 0;
@@ -443,6 +492,11 @@ static int zdance_companion(gptr user,int national,int frame,const f32 *home,con
     if(zd.tick>=(int)entry->pose)zd.tick=(int)entry->pose-1;
     zd.perch_scale=0.f;
     const f32 height=zd.rig->joints==85?13.35f:16.9f;
+    if(zfx.tall[0]>0.f){
+        zdance_bound=GSmodelGetBound(zd.model);
+        if(!rd8(zd.trainer+6))Sequence_SetVisibility(zd.trainer,1);
+        return zdance_scripted(national,frame,home,forward,cm_unit,height);
+    }
     const int paired=!!zfx.shown[0];
     const f32 offset=paired?fmaxf(.31f*height,1.12f*zfx.radius[0]):0.f;
     const f32 side=national==658?.88f*offset:-offset;

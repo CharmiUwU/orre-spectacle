@@ -1,0 +1,82 @@
+# A Pokemon behind its Substitute's doll does its moves itself: the script's commands, the doll's making and end, and the field's measure ask host/xd/doll_scene.inc.
+diff --git a/src/game/pxdvs/app/battleGrid/battleGrid.cpp b/src/game/pxdvs/app/battleGrid/battleGrid.cpp
+index 80298ca..b0fe95b 100644
+--- a/src/game/pxdvs/app/battleGrid/battleGrid.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleGrid.cpp
+@@ -284,6 +284,7 @@ static inline void PlaceModel(ModelSequence* m, GSvec* pos, GSvec* rot, u8 mirro
+     }
+ }
+ 
++extern "C" int colo_doll_class(void* seq, int own);   /* port: host/xd/doll_scene.inc */
+ static inline bool battleGridFindMaxModelSize(BattleGridEntry* e) {
+     u16 a;
+     u16 b;
+@@ -297,7 +298,7 @@ static inline bool battleGridFindMaxModelSize(BattleGridEntry* e) {
+             for (b = 0; b < 2; b++, p++) {
+                 ModelSequence* m = *p;
+                 if (m != 0) {
+-                    s32 size = m->modelSize;
++                    s32 size = colo_doll_class(m, m->modelSize);   /* port: a doll counts as its Pokemon */
+                     found = true;
+                     if (size > g_max_model_size) {
+                         g_max_model_size = size;
+diff --git a/src/game/pxdvs/app/fight/fightPokemon.cpp b/src/game/pxdvs/app/fight/fightPokemon.cpp
+index bbf044a..1854b94 100644
+--- a/src/game/pxdvs/app/fight/fightPokemon.cpp
++++ b/src/game/pxdvs/app/fight/fightPokemon.cpp
+@@ -1,4 +1,5 @@
+ /* port: a Pokemon's model in a form of its own in battle (host/gen4.c) */
++extern "C" unsigned int colo_doll_aside(void* pokemon);   /* port: host/xd/doll_scene.inc */
+ extern "C" unsigned int colo_gen4_form_model(void* pokemon, unsigned int species, unsigned int model);
+ /* port: Illusion: what a Pokemon in disguise looks like (host/gen6_abilities.inc) */
+ extern "C" {
+@@ -1356,7 +1357,7 @@ Sequence* fightOutPokemonCreateSequence(FightOutPokemon* fop, u16 tenki, s8 rare
+         pkx = _fightOutPokemonGetTenkiyaPkxDataId(tenki);
+     }
+     pkx = colo_gen4_form_model(fop, dataId, pkx);   /* port: a form's own model (Cherrim's Sunshine Form: host/gen4.c) */
+-    if (fightOutPokemonIsJoutaiDataId(fop, 0x14) == 1) {
++    if (fightOutPokemonIsJoutaiDataId(fop, 0x14) == 1 && !colo_doll_aside(fop)) {   /* port: not while it does a move itself (host/xd/doll_scene.inc) */
+         pkx = 0x19D;
+     }
+     if (pkx == 0) {
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightSeqWSWaza.cpp b/src/game/pxdvs/app/fight/fightSeq/fightSeqWSWaza.cpp
+index 6278e01..23c317d 100644
+--- a/src/game/pxdvs/app/fight/fightSeq/fightSeqWSWaza.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightSeqWSWaza.cpp
+@@ -1084,6 +1084,7 @@ static u8 _fightSeqPreSub(void* pokemonPtr, u16 fightType, void* data) {
+ 
+ extern "C" {
+ 
++void colo_doll_command(u32 op);
+ void fightSeqExec(FightAction* action, void* seq, u8 sca) {
+     FightAction* oldAction = fight_seq_now_fight_action_ptr;
+     u8 oldSeqNo = ActionSeqNo;
+@@ -1097,6 +1098,7 @@ void fightSeqExec(FightAction* action, void* seq, u8 sca) {
+     while (1) {
+         {
+             u8 op = *(u8*)fightSeq_GetWazaSeq();
++            colo_doll_command(op);   /* port: a Pokemon behind its Substitute does its moves itself (host/xd/doll_scene.inc) */
+             if (op == 0xFF) colo_ws_extended(); else WazaSequenceTbl[op]();   /* port: the later generations' commands (host/gen4.c) */
+         }
+         if (sca) {
+diff --git a/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp b/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
+index 34fb215..adbb283 100644
+--- a/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
++++ b/src/game/pxdvs/app/fight/fightSeq/fightWazaWzx.cpp
+@@ -232,12 +232,16 @@ void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon*
+     }
+ }
+ 
++extern "C" unsigned int colo_doll_gone(void* user);   /* port: host/xd/doll_scene.inc */
++extern "C" void colo_doll_made(void* user, void* was, void* made);
+ void fightWazaWzxTypeFuncMigawari(u16 waza, FightOutPokemon* user) {
+     void* oldSeq;
++    if (colo_doll_gone(user)) return;   /* port: its doll is away while it does a move, and there is nothing to show */
+     u8 weather = fightFloorGetNowTenkouDataId(0, 1);
+     (u16)wazaDB_GetWazawzxdataId(waza);
+     oldSeq = fightOutPokemon_GetSequencePtr(user);
+     void* newSeq = fightOutPokemonCreateSequence(user, weather, -1);
++    colo_doll_made(user, oldSeq, newSeq);   /* port: a doll counts for the field as the Pokemon it stands for */
+     FIGHTOUT_COPY copy;
+     fightOutPokemonBiosCopy(&copy, user);
+     fightOutPokemon_SetSequencePtr(&copy, newSeq);

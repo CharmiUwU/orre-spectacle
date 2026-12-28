@@ -1,0 +1,71 @@
+# port: the camera stands still while the Pokemon beats its wings. A view of one Pokemon aims at a joint of its body. The idle camera takes the place that joint has
+# at the cut, somewhere in the beat of a wing, and the views of a turn ("Go! MOLTRES!", "MOLTRES used GUST!", a hit) follow it in every frame, so with the later games'
+# models, which never stand still, the whole picture rose and sank with the wings. The aim is the middle of that joint's idle motion now, and in an attack or a hit it
+# goes along only when the body leaves that place for good (host/xd/bodystill.inc, which also holds the views steady round it). COLO_BATTLE_STILL=0: as before.
+# And one alone while the players choose is gone round, slowly and evenly (host/xd/battleview.inc, one_roams). COLO_WAIT_ROUND=0: as XD turns it.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -299,6 +299,19 @@
+     return part;
+ }
+ 
++/* Port: what a view of one Pokemon aims at, a joint of its body, is where that joint is in the middle of its idle motion, not where a beat of its wings
++ * has it just now (host/xd/bodystill.inc) */
++extern "C" int colo_battle_aim(void* model, u32 part, GSvec* ofs, int cut);
++extern "C" void cameraGetTargetOfs(GSvec* ofs);
++extern "C" void cameraSetTargetOfs(GSvec* ofs);
++static void colo_still_target(void* model, u32 part) {
++    GSvec ofs;
++    cameraGetTargetOfs(&ofs);
++    if (colo_battle_aim(model, part, &ofs, 1)) {
++        cameraSetTargetOfs(&ofs);
++    }
++}
++
+ WazaSequence* gActiveWazaSequenceCamera;
+ static u8 gBattleGridSimpleCamera;
+ static u8 g_mode;
+@@ -425,6 +438,7 @@
+  * too once it has. And that the winner himself is to be in that view */
+ extern "C" ModelSequence* colo_closing_view(int begins);
+ extern "C" void colo_battle_shot_won(void);
++extern "C" void colo_battle_shot_roams(void);   /* ... and one alone while the players choose: it goes round it */
+ static WazaSequence* colo_late_shot;
+ static bool colo_late_check;
+ /* Port: a shot that waited for a script has begun (host/battlespeed.c): the picture of this tick still has the eye of the one before */
+@@ -787,6 +801,8 @@
+         colo_battle_shot(seq->model, 0.0f, 0);
+         if (won != 0) {
+             colo_battle_shot_won();
++        } else if (colo_mega_pattern < 0) {
++            colo_battle_shot_roams();
+         }
+     }
+     if (seq != 0 && seq->hasParent == 0) {
+@@ -1036,8 +1052,9 @@
+             part = 0;
+         }
+         cameraSetTargetExt(20000, id, part);
++        cameraRefreshTargetPos();
++        colo_still_target(model, part);   /* port */
+     }
+-    cameraRefreshTargetPos();
+     cameraSetTargetExt(0, 0, -1);
+     cameraSetDistance(dist1);
+     cameraSetHeight(height);
+@@ -1255,6 +1272,7 @@
+                         cameraSetTargetExt(20000, id, GetTargetPart(ms, gActiveWazaSequenceCamera));
+                     }
+                     cameraRefreshTargetPos();
++                    colo_still_target(model, GetTargetPart(ms, gActiveWazaSequenceCamera));   /* port */
+                     cameraSetTargetExt(0, 0, -1);
+                     _wazaSequenceCameraCalculateParams(ms, flags, &params);
+                     _wazaSequenceCameraSelectMotion(ms, waza, &params);
+@@ -1289,6 +1307,7 @@
+                     GSpartGetTransform(partObj, &ofs, 0, 0);
+                     ms->NullSequence::GetPosition(&cur);
+                     PSVECSubtract(&ofs, &cur, &ofs);
++                    colo_battle_aim(ms->model, part, &ofs, 0);   /* port */
+                     cameraMoveTargetOfs(7, &ofs, 0.25f);
+                     GSpartFree(partObj);
+                 }

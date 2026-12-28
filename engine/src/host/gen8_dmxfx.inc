@@ -1,6 +1,6 @@
 /* ---- Dynamax's particle effects and Sword's camera shots (XD): the host's half ----
- * Included by host/gen8_dynamax.inc. The file COLO_DYNAMAX_PTCL (tools/dmxpack.py: 'DMXK' version 1) holds EFFECTS'
- * delivery for every key (entrance, the returns, Max Guard, each Max and G-Max Move): a key's emitters and meshes, its
+ * Included by host/gen8_dynamax.inc. The file COLO_DYNAMAX_PTCL ('DMXK' version 1) holds Sword's
+ * effects for every key (entrance, the returns, Max Guard, each Max and G-Max Move): a key's emitters and meshes, its
  * pictures stored once for all keys (each also at half size), the placements of its sets (DMPL v2) and Sword's camera
  * animations of the entrance. The player is port_src/xd/dmxfx.c (game code); here:
  *
@@ -9,7 +9,7 @@
  *   pictures at half size; refused again, it plays without particles (its sound and camera still). Its emitters and
  *   meshes go to one of DX_RUNS buffers of the port's own memory made once; the particles' and emitters' pools are the
  *   port's own (colo_dmxfx_work). Each load logs its path, its bytes, its time and the heap's least free.
- * - the stage: where Sword's preview stage is in XD's battle (host/gen8_dmxfx_share.h), worked out each step: the
+ * - the stage: where Sword's own stage is in XD's battle (host/gen8_dmxfx_share.h), worked out each step: the
  *   trainer (moved in front of the giant, toward the field's middle, out of its body, as Sword has them), the giant's
  *   feet and its height now, the units (Sword's centimetres in XD's units: the trainer's joint height over 150, the
  *   giant's over 1275 (1500 x 0.85 joints)), the axes (z toward the field's middle).
@@ -31,6 +31,7 @@ extern void colo_gx_invalidate(gptr addr, u32 len);
 extern u32 GSmemGetLargestFree(void);
 extern void colo_dmxfx_step(u32 steps);          /* port_src/xd/dmxfx.c */
 extern void colo_dmxfx_camera(void);
+extern u32 colo_fx_layer_on(void);               /* host/xd/gxfifo.c */
 extern f32 colo_model_joint_radius(void* model);
 extern f32 colo_model_radius_within(void* model, f32 limit);
 extern f32 colo_model_joint_span(void* model, u32 what);
@@ -54,7 +55,7 @@ static struct {
     gptr place;                /* DMPL, in the port's low memory (the player reads it) */
     u32 place_size;
     gptr stage;                /* DX_RUNS stages */
-    gptr blob[DX_RUNS];        /* each run's emitters and meshes */
+    gptr blob[DX_RUNS + 1];    /* each run's emitters and meshes; the last: the giants' own effects' (host/gen8_dmxaura.inc) */
     u32 blob_cap;
     gptr scratch;              /* a GSvec for the game's calls */
     u32 least_free, loads, fallbacks, refused;
@@ -72,7 +73,7 @@ static int dxh_enabled(void)
     const char* e = getenv("COLO_DYNAMAX_FX");
     return !(e && *e == '0');
 }
-/* ---- Sword's move models (Max / G-Max Moves): the file's DMMD section (gmaxmoves tools/gmm.py), header words 0x2C /
+/* ---- Sword's move models (Max / G-Max Moves): the file's DMMD section, header words 0x2C /
  * 0x30. Its CPU part stays in the port's low memory from the first key; each move's GX part (texture coordinates,
  * display lists, textures) and two vertex buffers per object are borrowed from the game's heap while the move plays.
  * The player is port_src/xd/dmxmodel.inc. COLO_GMAXMOVES=0, or a file without the section, leaves all of it off: the
@@ -88,13 +89,21 @@ static struct {
     u32 block_size[DX_RUNS];
     u32 least_free;
 } dmh;
-/* a switch of mine set to 0 (dxh_env takes a 0 for "not set": the switches were never off before build 13) */
+/* a switch set to 0 (dxh_env takes a 0 for "not set") */
 static int dmh_off(const char* name) { const char* e = getenv(name); return e && *e == '0'; }
+/* room in the game's own memory for the corners' colours of a Max Move's rings (port_src/xd/dmxlayer.inc dxl_rim); 0: none, all of a ring is there */
+u32 colo_dynamax_rims(u32 size) { extern gptr colo_low_alloc(u32 size); return dmh_off("COLO_DYNAMAX_RIMS") ? 0 : colo_low_alloc(size); }
+/* whether the sheets of a whirl go where they come to our lens, as those rings do; 0: all of them is there */
+u32 colo_dynamax_sheets(void) { return !dmh_off("COLO_DYNAMAX_SHEETS"); }
+/* whether what stands behind a dome of light is hidden by it (port_src/xd/dmxlayer.inc dxl_dome); 0: it is seen through it */
+u32 colo_dynamax_behind(void) { return !dmh_off("COLO_DYNAMAX_BEHIND"); }
 static int dmh_enabled(void)
 {
     const char* e = getenv("COLO_GMAXMOVES");
     return !(e && *e == '0');
 }
+/* the number an effect's picture program gets keeps its last value when its curve has no more keys (port_src/xd/dmxlayer.inc dxl_look); COLO_MOVES_FX_HOLD=0: it is 0 from there on */
+u32 colo_move_params_hold(void) { static int on = -1; if (on < 0) on = !dmh_off("COLO_MOVES_FX_HOLD"); return (u32)on; }
 /* Reserve one scene key and the longer of the optional tracks per run. */
 enum { DMH_ROCK_BYTES = 0x40 + 0x18 + 26 * 0x20, DMH_TRACK_BYTES = 0x40 + 31 * 0x20 };
 static void dmh_open(FILE* f, const u8* head)
@@ -157,6 +166,10 @@ static void dmh_fps_tick(int r)
 }
 extern void Sequence_SetVisibility(gptr seq, u32 visible);
 static u32 dxh_rw(int r, u32 w);
+/* Whom a text's view has put out of its picture (host/gen8_dmxcam.inc: dc_tips) stands there again before an attack hides anybody or keeps who
+ * is in sight. That view let go of him with the attack's own first picture only, a step after the attack had hidden him: giant Drednaw's claw
+ * and shell stood before the lens in giant Centiskorch's Max Darkness. An attack that keeps who is in sight would have left him away for good. */
+static void dc_aside_back(void);
 /* Sword's poke_visible (c14) in a move: the user or its target hidden for some shots; shown again at the run's end */
 static struct { gptr out[2], seq[2]; u8 hidden[2], armed, hp_armed, hp_done; } dmh_vis[DX_RUNS];
 static void dmh_show_all(int r)
@@ -191,6 +204,7 @@ static void dmh_visibility(int r, gptr user_out, gptr tgt_out, s32 f, int subjec
         const gptr out = w ? tgt_out : user_out, seq = out ? fightOutPokemon_GetSequencePtr(out) : 0;
         if (!seq) continue;
         if (!vis[w] && !dmh_vis[r].hidden[w]) {
+            dc_aside_back();
             dmh_vis[r].out[w] = out; dmh_vis[r].seq[w] = seq; dmh_vis[r].hidden[w] = 1;
             Sequence_SetVisibility(seq, 0);
             G8D_LOG("gen8: dynamax fx: move frame %d: the %s hidden (%s)\n", f, w ? "target" : "user", subject >= 0 ? "shot" : "poke_visible");
@@ -198,7 +212,7 @@ static void dmh_visibility(int r, gptr user_out, gptr tgt_out, s32 f, int subjec
             if (fightOutPokemon_GetSequencePtr(dmh_vis[r].out[w]) == dmh_vis[r].seq[w]) Sequence_SetVisibility(dmh_vis[r].seq[w], 1);
             dmh_vis[r].hidden[w] = 0;
             G8D_LOG("gen8: dynamax fx: move frame %d: the %s shown again\n", f, w ? "target" : "user");
-        }
+        } else if (!vis[w] && dmh_vis[r].seq[w] == seq && rd8(seq + 6)) Sequence_SetVisibility(seq, 0);      /* (the battle showed it again) */
     }
 }
 /* The original, undirected camera can retain the HP windows. The directed
@@ -218,16 +232,20 @@ static void dmh_hp_windows(int r, s32 f)
 /* Sword's poke_color (c28) on the run's Pokemon (a return: the giant; a move: who 0 the user, 1 its target): its colour
  * times Sword's multiplier, by XD's own model modulation (GSmodel colour extension 1, as XD's filter effect tints a model:
  * 0x80 its own colour, 0xFF twice it). Sword's keys go to 60 (an HDR glow): each channel is taken to display space
- * (x^(1/2.2), as the particles') and drawn up to twice the model's colour, its hue kept (the brightest channel at x2). The keys' fourth value is not used (GUESS: an
- * extra of Sword's shader). XD's own modulation (a shiny's) is kept and multiplied, and put back when the keys come back
- * to 1 and at the run's end. COLO_GMAXMOVES_COLOR=0: none. */
+ * (x^(1/2.2), as the particles') and drawn up to twice the model's colour, its hue kept (the brightest channel at x2). XD's own modulation (a
+ * shiny's) is kept and multiplied, and put back when the keys come back to 1 and at the run's end. COLO_GMAXMOVES_COLOR=0: none.
+ * The keys' fourth value: how far the body shows its bare colours, without the light on it (1, and some moves say 10: not at all lit). Not how far
+ * the colour counts: Bulk Up, Acid Armor and Tri Attack go through a row of colours with a 0 all the way. An ordinary move starts and ends its
+ * fades at "1 1 1, 0" or, as often in the older ones, at "1.55 1.55 1.55, 1" (Mud-Slap, Swagger, Synthesis): the body as it stands either
+ * way. So a body without light is that much darker there; ours stays lit and is taken down by it (dmh_bare). */
+static f32 dmh_bare(f32 share) { share = share < 0.0f ? 0.0f : share > 1.0f ? 1.0f : share; return 1.0f - share + share / 1.55f; }
 extern u32 GSmodelIsModulationEnabled(gptr model);
 extern void GSmodelGetModulationColor(gptr model, gptr color);
 extern void GSmodelSetModulationColor(gptr model, gptr color);
 extern void GSmodelEnableModulation(gptr model, gptr color);
 extern void GSmodelDisableModulation(gptr model);
 static gptr dxh_model_of_seq(gptr seq);
-static struct { gptr out[2], model[2]; u8 had[2], saved[2][4], on[2], armed; } dmh_col[DX_RUNS];
+static struct { gptr out[2], model[2]; u8 had[2], saved[2][4], on[2], armed, past[2]; f32 times[2][3]; } dmh_col[DX_RUNS];
 static void dmh_color_put_back(int r, int w)
 {
     if (!dmh_col[r].on[w]) return;
@@ -255,9 +273,14 @@ static void dmh_tint(int r, int w, gptr out, gptr model, const f32* rgb, s32 f, 
     }
     f32 m[3], top = 0.0f;
     for (int k = 0; k < 3; k++) { m[k] = rgb[k] > 0.0f ? (f32)pow((double)rgb[k], 1.0 / 2.2) : 0.0f; if (m[k] > top) top = m[k]; }
-    /* The high-energy burst can clip an entire light-coloured model to
-       white. Keep its colour ratios and leave room for the particle pass. */
-    const float ceiling = mode == 2 && xdmax_polish() ? 1.35f : 2.f;
+    /* Sword multiplies the picture in linear light and lets each channel run full on its own, so (8, 10, 30) on a return is
+       a white blaze with blue left only in its darks. Keeping the ratios below a ceiling (1.35 in a return) made that a blue
+       Pokemon, and (30, 50, 5) a green one. The modulation ends at twice its own brightness; what is past that comes with
+       the drawing (mxp_tone_begin, host/max_points.inc). The entrance and the ordinary moves keep theirs. */
+    const int real = !dmh_off("COLO_DYNAMAX_FX_SIZES") && (mode == 2 || (mode == 3 && dxh_rw(r, DX_W_MODE) == 3));
+    const float ceiling = real ? top : mode == 2 && xdmax_polish() ? 1.35f : 2.f;
+    dmh_col[r].past[w] = real && top > 1.99f;
+    memcpy(dmh_col[r].times[w], m, sizeof m);
     for (int k = 0; k < 3; k++) {
         const f32 v = (f32)dmh_col[r].saved[w][k] * (top > ceiling ? m[k] * ceiling / top : m[k]);
         wr8(dxh.scratch + 48 + k, (u8)(v >= 255.0f ? 255 : v <= 0.0f ? 0 : (u32)(v + 0.5f)));
@@ -296,8 +319,13 @@ static void dmh_poke_color(int r, gptr user_out, gptr tgt_out, s32 f, int mode)
     if (!dmh.on || !rd32(dmh.stage + 4 * (DMH_WORDS * r + DMH_ON)) || !ke || !dxh.scratch || dmh_off("COLO_GMAXMOVES_COLOR")) return;
     if (!dmh_col[r].armed) { if (f > 2) return; dmh_col[r].armed = 1; }   /* (the frame word: last run's until this one's first step) */
     const u32 n = rd32(ke + 0x28), off = rd32(ke + 0x2C), tsize = mode == 3 ? dxh_rw(r, DX_W_TSIZE) : 0;
-    f32 cur[2][3] = { { 1, 1, 1 }, { 1, 1, 1 } }, from[2][3] = { { 1, 1, 1 }, { 1, 1, 1 } };
+    f32 cur[2][3] = { { 1, 1, 1 }, { 1, 1, 1 } }, from[2][3] = { { 1, 1, 1 }, { 1, 1, 1 } }, bare[2] = { 0, 0 }, began[2] = { 0, 0 };
+    const int own = !strncmp((const char*)G(ke), "move-", 5);       /* (a Max Move's end at "1 1 1, 1": as they were) */
     int any[2] = { 0, 0 };
+    /* A return's last light goes from tick 162 to 209 in the script, whose shot stays until 279. Ours gives the battle's own
+       view back at 185 (G8C_REND_F and 4), and a second giant's return, where both sides had one, begins with that same picture: the
+       first stood there still blue. The colour does not change from 141 to 162, so its way back begins at 146: gone at 176. */
+    if (mode == 2 && f > 146 && !strncmp((const char*)G(ke), "return", 32) && !dmh_off("COLO_DYNAMAX_FX_SIZES")) f = 162 + (f - 146) * 47 / 30;
     for (u32 i = 0; i < n; i++) {
         const gptr ev = dmh.low + off + 0x20 * i;
         const s32 a = (s16)rd16(ev), b = (s16)rd16(ev + 2);
@@ -305,13 +333,17 @@ static void dmh_poke_color(int r, gptr user_out, gptr tgt_out, s32 f, int mode)
         if (a > f) break;
         if ((c != 28 && c != 29) || (tsize && rd8(ev + 6) && rd8(ev + 6) != tsize)) continue;
         const int w = mode == 3 && rd8(ev + 10) ? 1 : 0;
-        if (c == 29) { for (int k = 0; k < 3; k++) from[w][k] = rdf32(ev + 12 + 4 * k); continue; }
+        if (c == 29) { for (int k = 0; k < 3; k++) from[w][k] = rdf32(ev + 12 + 4 * k); began[w] = rdf32(ev + 24); continue; }
         f32 t = b > a ? (f32)(f - a) / (f32)(b - a) : 1.0f;
         if (t > 1.0f) t = 1.0f;
         for (int k = 0; k < 3; k++) cur[w][k] = from[w][k] + (rdf32(ev + 12 + 4 * k) - from[w][k]) * t;
+        bare[w] = began[w] + (rdf32(ev + 24) - began[w]) * t;
         any[w] = 1;
     }
-    if (mode == 3 && dxh_rw(r, DX_W_MODE) == 3 && !dmh_off("COLO_GMAXMOVES_DIRECTOR"))
+    for (int w = 0; own && w < 2; w++) for (int k = 0; k < 3; k++) cur[w][k] *= dmh_bare(bare[w]);
+    /* (That fill was for a dimmer that took the Pokemon down with the stage. Their light stays now, and with it a pale giant, Sandaconda in Max
+       Flutterby, was plain white: only with the older sizes.) */
+    if (mode == 3 && dxh_rw(r, DX_W_MODE) == 3 && !dmh_off("COLO_GMAXMOVES_DIRECTOR") && dmh_off("COLO_DYNAMAX_FX_SIZES"))
         gmm_fill((const char*)G(ke), f, cur, any);
     for (int w = 0; w < 2; w++) {
         const gptr out = w ? tgt_out : user_out, seq = out ? fightOutPokemon_GetSequencePtr(out) : 0, model = dxh_model_of_seq(seq);
@@ -348,13 +380,19 @@ static f32 dmh_ease(u32 e, f32 t)
 /* Sword's world-space camera keys (c47) of the move, over the Pokemon-frame shots (c50) the schedule plays: the move's
  * world has its origin at the target's feet, z toward the user, Sword units the target's (its height / 120; a giant /
  * 1,500). Each key eases from the camera of the frame before it to its own. 1: eye, at, fov changed. */
-/* GMAXMOVES 2, the field unit: Sword's move world puts the user 1,400 of its units from the target (EFFECTS' preview
+/* The field unit: Sword's move world puts the user 1,400 of its units from the target (its stage's own
  * places, and the Chi Strike hand / One Blow fist paths that Sword's own camera follows); XD's field puts them 112
  * apart. The target's unit (its height / 120) is ~0.125 for a Blissey, so Sword's places and shots landed 1.6 times
  * too far out (behind the user, up in the stands). Places in that world (these camera keys, the sets' ground offsets)
  * take the smaller of the two units; effect sizes keep theirs. COLO_GMAXMOVES_FIELDUNIT=0 turns it off. */
 static f32 gmm_uf;
-/* GMAXMOVES 2: a Sword shot key with fov 0 means 'fov unchanged', but the pack bakes the shots per frame and so ramps
+static f32 gmm_tcm;     /* the target's centimetre in a file with the scripts' own numbers, else 0 */
+static f32 gmm_wide[2]; /* how much wider the director's shots of the target are, before the strike and after it (0: as planned) */
+static f32 gmm_side;    /* from which side it films the target instead: degrees from its front (0: as planned) */
+static int gmm_front;   /* 1: a guard whose shield stands where Sword puts it, well before the body: filmed as Sword does, nearly from the front */
+static f32 gmm_rock[2]; /* a rock that comes out of the floor before the user: the middle of the two, how high a picture holds them (0: none) */
+f32 colo_dynamax_rock(u32 run, f32 unit, u32 what);      /* (host/max_points.inc) */
+/* A Sword shot key with fov 0 means 'fov unchanged', but the pack bakes the shots per frame and so ramps
  * linearly into and out of 0 (Befuddle and Max Flutterby 60 -> 0 -> 60 over frames 0-90, Snooze 60 -> 0 -> 68 over
  * 0-86, Vine Lash and Hydrosnipe 0 from their start): read as a fov, the shots zoom onto a few pixels (the flat pink
  * screen, the stands' railings close up). For a row inside such a ramp the fov is the key's before it, held through
@@ -407,6 +445,7 @@ static int dmh_camera(int r, s32 f, const f32* tf, const f32* tez, f32 th, f32* 
     if (last < 0 || first < 0 || rd16(dmh.low + off + 0x28 * (u32)last + 4) != 47) return 0;
     f32 u = th / (tsize == 62 ? 1500.0f : 120.0f);
     if (gmm_uf > 0.0f && gmm_uf < u && !dmh_off("COLO_GMAXMOVES_FIELDUNIT")) u = gmm_uf;
+    if (gmm_tcm > 0.0f) u = gmm_tcm;
     const f32 fx[3] = { tez[2], 0.0f, -tez[0] };   /* (up x forward) */
     for (int i = first; i <= last; i++) {
         const gptr ev = dmh.low + off + 0x28 * (u32)i;
@@ -446,7 +485,7 @@ static int dmh_camera(int r, s32 f, const f32* tf, const f32* tez, f32 th, f32* 
  * Sword's shots are made round Sword's Pokemon in a huge flat stadium; their offsets, kept in the Pokemon's drawn
  * size for the framing, put the eye 300-450 units out, where XD's rooms have their stands (XD's own battle camera
  * never leaves radius ~113, height 27.5; the battle grid is the same in every room). Each room's clear space is
- * measured from its own geometry (tools/room_clear.py: gmm_rooms.inc, per 5 degrees and height band). Each step:
+ * measured from its own geometry (gmm_rooms.inc, per 5 degrees and height band). Each step:
  *   1. the subject: of the Pokemon the shot frames (the user and its target, or the returning Pokemon), the one
  *      nearest the look;
  *   2. when the subject would be out of the picture, the look is turned toward it, the least that brings it in;
@@ -454,7 +493,7 @@ static int dmh_camera(int r, s32 f, const f32* tf, const f32* tez, f32 th, f32* 
  *      the look-at point (toward the subject when that point itself is not clear) until it is, and out of the shown
  *      Pokemon's bodies (a move's shots): Sword's direction
  *      and field of view are kept.
- * COLO_GMAXMOVES_CAMRULE=0: Sword's eye as before (build 14). COLO_GMAXMOVES_CAM_MARGIN: units kept from the room's
+ * COLO_GMAXMOVES_CAMRULE=0: Sword's eye as it is. COLO_GMAXMOVES_CAM_MARGIN: units kept from the room's
  * geometry (28). Only with this section loaded (dmh.on). */
 #include "gmm_rooms.inc"
 extern u16 fightFloor_GetFightFloorDataId(gptr floor);
@@ -520,7 +559,7 @@ static int gmm_in_body(const f32* p)
     }
     return 0;
 }
-/* (GMAXMOVES 2: XD's bound test (GSboundIsInViewFast) keeps a model's bound of its normal size, so a giant whose feet
+/* (XD's bound test (GSboundIsInViewFast) keeps a model's bound of its normal size, so a giant whose feet
  *  are off the picture - Sword's shots looking up at it from close by, e.g. Vine Lash 1-150 - was not drawn at all and the
  *  shot showed the dome. While a move's or a return's shots run, the user's and the target's models count as in view,
  *  as the entrance's do (xdmax_visible); host/xd/coop.c asks gmm_visible. COLO_GMAXMOVES_BOUNDS=0: XD's test alone) */
@@ -550,7 +589,7 @@ static void gmm_keep_drawn(int r, gptr user_out, gptr tgt_out)
 static void gmm_cam_rule(int r, s32 f, f32* eye, f32* at, f32 fov, const f32 (*sub)[3], int nsub, f32 floor)
 {
     if (!dmh.on || dmh_off("COLO_GMAXMOVES_CAMRULE") || nsub == 0) return;
-    /* (nsub -1: both hidden; sub[0] the field's middle on the floor. GMAXMOVES 2: the look is turned onto it too, held
+    /* (nsub -1: both hidden; sub[0] the field's middle on the floor. The look is turned onto it too, held
      *  inside the frame's inner half, so that a shot waiting while Sword hides both Pokemon shows the field, not the
      *  stands or the roof; COLO_GMAXMOVES_EMPTYLOOK=0: only the eye's pull, as before) */
     const int empty = nsub < 0;
@@ -593,8 +632,8 @@ static void gmm_cam_rule(int r, s32 f, f32* eye, f32* at, f32 fov, const f32 (*s
         int raised = 0;
         if (last <= 0.0f && !(gmm_clear(t, pv, floor, margin) && !gmm_in_body(pv))) {
             /* (no such point - the ray runs from below the floor through one Pokemon's body into the other's: Sword's
-             *  eye raised straight up, over the floor and then over the body it is in, still looking at the same
-             *  point (GMAXMOVES 2: Mesagoza's Vine Lash 180-300 had the eye under the floor behind Venusaur);
+             *  eye raised straight up, over the floor and then over the body it is in, still looking at the
+             *  same point (Mesagoza's Vine Lash 180-300 had the eye under the floor behind Venusaur);
              *  COLO_GMAXMOVES_RAISE=0: Sword's eye kept, as before) */
             last = 1.0f;
             if (!dmh_off("COLO_GMAXMOVES_RAISE")) {
@@ -618,8 +657,8 @@ static void gmm_cam_rule(int r, s32 f, f32* eye, f32* at, f32 fov, const f32 (*s
         gmm_rule[r].pulled++;
         if (pulled > gmm_rule[r].most) gmm_rule[r].most = pulled;
     }
-    /* 3. the look onto the subject, from the eye where it now is (after the pull: GMAXMOVES 2, a pulled-in eye had
-     *    lost the subject below the frame) */
+    /* 3. the look onto the subject, from the eye where it now is (after the pull: a pulled-in eye had lost
+     *    the subject below the frame) */
     d[0] = at[0] - eye[0]; d[1] = at[1] - eye[1]; d[2] = at[2] - eye[2];
     {
         const f32 dn = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
@@ -627,7 +666,7 @@ static void gmm_cam_rule(int r, s32 f, f32* eye, f32* at, f32 fov, const f32 (*s
         for (int i = 0; i < 3; i++) d[i] /= dn;
         n2 = dn;
     }
-    /* (GMAXMOVES 2: when Sword's look point is above the subject's top - its shot aims at an effect high over the
+    /* (when Sword's look point is above the subject's top - its shot aims at an effect high over the
      *  Pokemon, which XD draws small or not at all - the subject is held inside the frame's inner 60%, not at its edge,
      *  so the shot shows the Pokemon and not the roof and the upper stands; COLO_GMAXMOVES_HIGHLOOK=0 off) */
     f32 tvf = empty ? 0.5f : 1.0f;
@@ -708,7 +747,7 @@ static void dmh_start(int r, const char* key, u32 tsize)
     dmh_w(r,7,0);
     dmh_w(r, DMH_KEY, ke); dmh_w(r, DMH_BASE, dmh.low); dmh_w(r, DMH_NOBJ, nobj);
     {   /* COLO_GMAXMOVES_UNIT: 0 (default) the models and a normal target's sets in Sword's per-Pokemon units; 1 both in
-         * build 57's unit (the giant's height / 4,500); 2 the models in Sword's, the sets in build 57's */
+         * the giant's height / 4,500; 2 the models in Sword's, the sets in the giant's height / 4,500 */
         const char* um = getenv("COLO_GMAXMOVES_UNIT");
         dmh_w(r, DMH_UNITMODE, um && (*um == '1' || *um == '2') ? (u32)(*um - '0') : 0);
     }
@@ -718,7 +757,8 @@ static void dmh_start(int r, const char* key, u32 tsize)
     const u32 vtx_at = (total + 31u) & ~31u;
     u32 scratch = DX_PAGE_SIZE * DX_VERTEX_PAGES;
     if (dmh_off("COLO_GMAXMOVES_MATERIALS") || (strncmp(key, "max-", 4) && strncmp(key, "gmax-", 5) && strncmp(key, "move-", 5)) ||
-        GSmemGetLargestFree() < vtx_at + scratch + (8u << 20))
+        GSmemGetLargestFree() < vtx_at + scratch + (8u << 20) ||
+        (colo_fx_layer_on() && (!strncmp(key, "move-", 5) || (rd32(dxh.blob[r] + 0x2C) & 0x100u))))   /* (their particles do not pass through here: port_src/xd/dmxlayer.inc) */
         scratch = 0;
     if (total || scratch) {
         const u64 t0 = dxh_us();
@@ -739,6 +779,8 @@ static void dmh_start(int r, const char* key, u32 tsize)
             }
             if (!ok) { GSmemFree(block); colo_log("gen8: dynamax fx: key %s: a move model could not be read\n", key); }
             else {
+                /* (the heap can hand out memory that GX still knows as a copy of the screen, a Pokemon's shadow: as in dxh_load) */
+                colo_gx_invalidate(block, total);
                 dmh.block[r] = block; dmh.block_size[r] = scratch ? vtx_at + scratch : total;
                 if (scratch) {
                     dmh_w(r, DM_PARTICLE_RING, block + vtx_at);
@@ -802,11 +844,11 @@ static int dxh_open(void)
     if (cap > (64u << 20)) ok=0;
     dxh.blob_cap = (cap + 31) & ~31u;
     for (int r = 0; ok && r < DX_RUNS; r++) ok = (dxh.blob[r] = colo_low_alloc(dxh.blob_cap)) != 0;
-    dxh.stage = ok ? colo_low_alloc(4 * DX_STAGE_WORDS * DX_RUNS) : 0;
+    dxh.stage = ok ? colo_low_alloc(4 * DX_STAGE_WORDS * DX_STAGES) : 0;
     dxh.scratch = ok ? colo_low_alloc(64) : 0;
     ok = ok && dxh.stage && dxh.scratch;
     if (!ok) { fclose(f); colo_log("gen8: dynamax fx: %s could not be read: no particles\n", path); return 0; }
-    memset(G(dxh.stage), 0, 4 * DX_STAGE_WORDS * DX_RUNS);
+    memset(G(dxh.stage), 0, 4 * DX_STAGE_WORDS * DX_STAGES);
     dxh.f = f;
     dxh.least_free = 0xFFFFFFFFu;
     dmh_open(f, head);
@@ -827,6 +869,8 @@ void* colo_dmxfx_work(u32 size)
     }
     return work && have >= size ? G(work) : 0;
 }
+/* a shot's trail as long behind it as in the source, though our two stand farther apart (port_src/xd/dmxtrail.inc); COLO_MOVES_FX_TRAILS=0: it stays where it was let out */
+u32 colo_move_trails(void) { static int on = -1; if (on < 0) on = !dmh_off("COLO_MOVES_FX_TRAILS"); return (u32)on; }
 static u32 dxh_notes_left;
 void colo_dmxfx_note(u32 what, u32 a, u32 b, u32 c)
 {
@@ -884,20 +928,43 @@ typedef struct {
     f32 reach;                 /* (a move) the user's body's reach round its feet */
     f32 th, hnow_cam;          /* (a move) its target's height, the user's, for Sword's shots */
     u8 attack_hud;            /* closed while this move holds its camera */
+    u8 closing;               /* (a move) 1: its shots are over, its camera goes on the next tick; 2: its camera went, its last effects still play; 3: that comes on the next tick */
     GmmTravel shot_track;
+#if !COLO_XD
+    f32 previous_eye[3];
+    int previous_held;
+#endif
     gptr cast_paused;
     f32 shot_h[2], shot_reach[2]; /* fixed framing measurements for a mode-3 move */
+    f32 most, sky[2], wide[2], side; int seen;   /* what the shots show (dxh_pictures) */
+    f32 eye[4];                                  /* where our eye is as the target is struck, and its lens (0: not known) */
+    s32 own;                                     /* from this tick on Sword's own shot shows the target (dxh_owns; 0: ours does) */
+    u8 signs;                                    /* the game's signs of its status that wait for its end (dxh_signs) */
+    f32 guard;                 /* (Max Guard) the centimetre its shield fits our picture with (dxh_guard_cm; 0: not known yet) */
+    u8 exact;                  /* its file has the scripts' own places and sizes (header flag 0x100) */
+    u8 sizes;                  /* 0: COLO_DYNAMAX_FX_SIZES=0, sizes, points and tint as they were (to compare) */
+    f32 cm[2];                 /* our units in a centimetre of Sword's script at the user and at a giant target (dxh_giant_cm) */
     int shots;                 /* (an entrance) Sword's shots wanted: its cut-scene plays (m->cut_on ends at the growth's end) */
     int native;
-    u8 down;                   /* (a return) its faint's, Sword's eg_down_ball (host/gen8_dynamax.inc g8d_down_play): its shots, its size */                /* (an entrance) the owner's native XD entrance poses the trainer: XD's own motion is left alone */
+    u8 down;                   /* (a return) its faint's, Sword's eg_down_ball (host/gen8_dynamax.inc g8d_down_play): its shots, its size */                /* (an entrance) the native XD entrance poses the trainer: XD's own motion is left alone */
     gptr tseq;                 /* (an entrance, fallback) the trainer whose motion sections it played, 0: none */
     u8 tflags;                 /* its ModelSequence flags before (+0x54; bit 8: a section that holds its last pose) */
 } DxhRun;
-static DxhRun dxr[DX_RUNS];
+static DxhRun dxr[DX_RUNS + 1];             /* (the last: the giants' own effects' pictures, never a run) */
 static int mvfx_live(int r);
 static void mvfx_released(int r);
+static int mvd_closes(int r);      /* (host/move_doubles.inc: the same for an ordinary move of two against two) */
 static void mvfx_reset(void);
-static void mvfx_frame(int r, DxhRun* x, s32 f, const f32* feet, f32 hnow);   /* (MOVES: host/moves_fx.inc) */
+static void mvh_frame(int r, const DxhRun* x, s32 f), mvh_over(void);      /* (host/move_halves.inc) */
+static void mvf_over(gptr user, gptr tgt), mvf_step(void);      /* (host/move_fell.inc) */
+static void mvfx_frame(int r, DxhRun* x, s32 f, const f32* feet, f32 hnow);   /* (ordinary moves: host/moves_fx.inc) */
+static int cmfx_live(int r), cmfx_field(int r);
+static void cmfx_released(int r);
+static void cmfx_reset(void);
+static void cmfx_frame(int r, s32 f);          /* (mode 5, the battle's common effects: host/common_fx.inc) */
+static void cmfx_hold(void);
+static void mxp_update(int r, const f32* feet, f32 height, const f32* ez, const f32* tfeet, f32 theight);   /* (host/max_points.inc) */
+static int mxp_point(u32 run, int w, u32 point, f32* out);
 
 /* Maushold guards as a family. Only its own Max Guard emitter should use group dimensions. */
 int colo_dmxfx_family_shield(u32 run)
@@ -1002,16 +1069,41 @@ static int dxh_load(int r, int key, int want_half)
     dxh_heap_note("with it");
     return 1;
 }
+/* The game's own signs of one that is frozen or sleeps, ice about it, letters over its head, are two generators of its sequence. Each is made once, for
+ * the size its Pokemon has then, and what it has thrown stays in the world: when a sleeper became a giant, the letters that it had breathed as a small one
+ * stood before its belly, one of them as large as its body in the near shot. They are away while it grows or goes back, and are made anew when that is
+ * over, by its size of then (patches/series-xd/922), if it still sleeps. COLO_DYNAMAX_SIGNS=0: as before. */
+static void dxh_signs(DxhRun* x, int over)
+{
+    extern void GSparticleDestroyGenerator(gptr generator, u8 now);
+    extern void Sequence_SetStatus(gptr seq, u8 status);
+    const gptr seq = x->out && (x->mode == 1 || x->mode == 2) && !x->down ? fightOutPokemon_GetSequencePtr(x->out) : 0;
+    if (!dxh_model_of_seq(seq) || dmh_off("COLO_DYNAMAX_SIGNS")) { if (over) x->signs = 0; return; }
+    for (int i = 0; i < 2; i++) {       /* (ModelSequence: m_iceGen and its flag 4, status 2; m_sleepGen and its flag 2, status 1) */
+        const gptr sign = rd32(seq + 0xB4 + 4 * i);
+        if (!over && sign) {
+            if (!(x->signs >> i & 1)) G8D_LOG("gen8: dynamax fx: the sign of its %s is away while it changes its size\n", i ? "sleep" : "ice");
+            GSparticleDestroyGenerator(sign, 1);
+            wr32(seq + 0xB4 + 4 * i, 0);
+            x->signs |= 1 << i;
+        } else if (over && (x->signs >> i & 1) && !sign && (rd8(seq + 0x54) & (i ? 2 : 4))) Sequence_SetStatus(seq, i ? 1 : 2);     /* (out of sight itself: the game hides its sign with the next step) */
+    }
+    if (over) x->signs = 0;
+}
 static void dxh_trainer_motion_back(DxhRun* x);
 extern void GSmodelSetShadowFlags(gptr model, u32 flags);
 extern void GSmodelClearShadowFlags(gptr model, u32 flags);
+static void dxh_face_back(int r);       /* (below: who was turned for a Max Move) */
 static void dxh_free(int r)
 {
     DxhRun* x = &dxr[r];
+    dxh_face_back(r);
     if (x->cast_paused && x->out && g8d_model_of(x->out) == x->cast_paused)
         GSmodelSetShadowFlags(x->cast_paused, 1);
     x->cast_paused = 0;
+    dxh_signs(x, 1);
     if (x->mode == 4) mvfx_released(r);
+    if (x->mode == 5) cmfx_released(r);
     dxh_trainer_motion_back(x);
     if (x->block) {
         GSmemFree(x->block);
@@ -1033,10 +1125,10 @@ static void dxh_w(int r, u32 w, u32 v) { wr32(dxh.stage + 4 * (DX_STAGE_WORDS * 
 static void dxh_f(int r, u32 w, f32 v) { wrf32(dxh.stage + 4 * (DX_STAGE_WORDS * r + w), v); }
 static u32 dxh_rw(int r, u32 w) { return rd32(dxh.stage + 4 * (DX_STAGE_WORDS * r + w)); }
 static f32 dxh_rf(int r, u32 w) { const u32 v = dxh_rw(r, w); f32 x; memcpy(&x, &v, 4); return x; }
-/* (GMAXMOVES 3: which camera passes draw a move's or a return's run (port_src/xd/dmxfx.c asks for each pass). Before,
+/* (which camera passes draw a move's or a return's run (port_src/xd/dmxfx.c asks for each pass). Before,
  *  a run was drawn only in the first pass of a retrace; when the game renders a second view inside the same retrace,
- *  the frame shown had no particles, no darkening and no flashes - the strobe the owner saw in m-1356 (doubles,
- *  Agate Village). Now, while the run's shots hold the camera, every pass whose eye is the held eye draws it, and
+ *  the frame shown had no particles, no darkening and no flashes, so the effect flickered (doubles, Agate
+ *  Village). Now, while the run's shots hold the camera, every pass whose eye is the held eye draws it, and
  *  no other; without held shots (the returns, a move's own XD camera) the rule before, except that a second render
  *  in a retrace draws too when the run's frame moved on (-2; the real clock's catch-up frames). COLO_GMAXMOVES_PASS=0:
  *  the rule before;
@@ -1047,6 +1139,12 @@ s32 colo_gmm_pass(u32 run, u32 mode, const void* dispCam, u32 now, u32 last, con
     const f32 cp[3] = { rdf32(cpp), rdf32(cpp + 4), rdf32(cpp + 8) };
     static int logleft = -1;
     if (logleft < 0) logleft = getenv("COLO_GMAXMOVES_PASSLOG") ? 6000 : 0;
+    if (run >= DX_RUNS) {   /* (a giant's own effects: in the pass of the shots that hold the camera, else as a run without shots) */
+        for (u32 r = 0; r < DX_RUNS; r++)
+            if (dxr[r].on && (dxr[r].mode == 2 || dxr[r].mode == 3) && dxh_rw((int)r, DX_W_CAM_ON) == 1)
+                return colo_gmm_pass(r, (u32)dxr[r].mode, dispCam, now, last, cpraw);
+        return -2;
+    }
     if (mode != 2 && mode != 3) return -1;
     s32 g = -1;
     const int held = dxh_rw((int)run, DX_W_CAM_ON) == 1;
@@ -1055,6 +1153,16 @@ s32 colo_gmm_pass(u32 run, u32 mode, const void* dispCam, u32 now, u32 last, con
         f32 e[3];
         for (int k = 0; k < 3; k++) e[k] = dxh_rf((int)run, DX_W_CAM_EYE + k) - cp[k];
         dd = sqrtf(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+#if !COLO_XD
+        /* In Colosseum the battle matrix is installed before the particle
+         * clock advances. A fast dolly can be over two units ahead of
+         * the displayed view. Match either exact shot sample from this
+         * run, with the same tolerance. Never widen it for other views. */
+        if (mode == 3 && dxr[run].previous_held) {
+            for (int k = 0; k < 3; k++) e[k] = dxr[run].previous_eye[k] - cp[k];
+            dd = fminf(dd, sqrtf(e[0]*e[0] + e[1]*e[1] + e[2]*e[2]));
+        }
+#endif
     }
     if (dmh.on && !dmh_off("COLO_GMAXMOVES_PASS")) g = !held ? -2 : dd < dxh_env("COLO_GMAXMOVES_PASS_EYE", 2.0f) ? 1 : 0;
     if (logleft > 0) {
@@ -1106,7 +1214,22 @@ static gptr dxh_trainer_seq(gptr out)
 }
 extern void Sequence_SetVisibility(gptr seq, u32 visible);
 static gptr dxh_model_of_seq(gptr seq) { return seq && rd32(seq + 8) == 1 ? rd32(seq + 0x94) : 0; }
+#include "face_turn.inc"
+/* A Max Move. Every giant of Sword's stands on the middle line of the field, sixteen metres before the other side, so its scripts have no turn for it, or one of
+ * less than five degrees at their first tick, and their shots, beams and blows go along the line between the two. Ours stand in their lanes: a foe of the other one was
+ * struck out of the corner of the giant's mouth. COLO_DYNAMAX_FACE=0: straight on, as before. */
+static FaceTurn dxh_facing[DX_RUNS];
+static void max_pose_anew(int r);       /* (host/max_pose.inc) */
+static void dxh_face(int r, gptr user, gptr tgt)
+{
+    if (dmh_off("COLO_DYNAMAX_FACE") || !face_turn(&dxh_facing[r], user, tgt, 0)) return;
+    max_pose_anew(r);
+    for (int i = 0; i < 2; i++) if (dxh_facing[r].out[i])
+        G8D_LOG("gen8: dynamax fx: run %d: %s turns %.1f degrees to the other\n", r, i ? "its target" : "the giant", (double)((dxh_facing[r].set[i] - dxh_facing[r].was[i][1]) * 57.29578f));
+}
+static void dxh_face_back(int r) { if (face_back(&dxh_facing[r])) max_pose_anew(r); }
 
+static void g8d_trainer_front(gptr seq, f32* p);   /* (host/gen8_dynamax.inc) */
 /* each Dynamaxed Pokemon's trainer, moved in front of its giant (G8DMon.trainer_*: kept here by slot) */
 static struct { gptr seq; f32 was[3], at[3], d; u8 moved, hidden; } dxt[SLOTS];
 static void dxh_trainer_move(int slot, gptr out, const f32* giant, const f32* ez, f32 reach)
@@ -1146,16 +1269,16 @@ static void dxh_trainer_stand_aside(int slot)
     if (dxh_env("COLO_DYNAMAX_FX_TRAINER_HIDE", 1.0f) > 0.5f) { Sequence_SetVisibility(dxt[slot].seq, 0); dxt[slot].hidden = 1; }
     G8D_LOG("gen8: dynamax fx: trainer %08x back to its place%s while its giant stands\n", dxt[slot].seq, dxt[slot].hidden ? ", out of sight" : "");
 }
-/* ---- the giant stands back: Sword's giants stand behind their trainers (the preview's stage: a normal-size Pokemon 400
+/* ---- the giant stands back: Sword's giants stand behind their trainers (its own stage: a normal-size Pokemon 400
  * in front of its trainer, a giant 1,200 behind); XD's Pokemon stand in front of theirs. While a Pokemon is a giant its
- * place moves away from the field's middle by COLO_DYNAMAX_BACK (default 0: off; 0.5 was build 45's) times the giant height (COLO_DYNAMAX_HEIGHT),
+ * place moves away from the field's middle by COLO_DYNAMAX_BACK (default 0: off) times the giant height (COLO_DYNAMAX_HEIGHT),
  * so its trainer stands clear in front of it and Sword's shots of the two Pokemon keep their gap; back when it is its
  * own size again ---- */
 static struct { gptr seq; f32 was[3], at[3]; u8 held; } dxb[SLOTS];
 static void dxh_back_hold(void)
 {
     if (!dxh.scratch) return;
-    const f32 frac = dxh_env("COLO_DYNAMAX_BACK", 0.0f);   /* (off: the native entrance places the giant where XD stands it; 0.5 = my build-45 stand-back) */
+    const f32 frac = dxh_env("COLO_DYNAMAX_BACK", 0.0f);   /* (off: the native entrance places the giant where XD stands it) */
     for (int i = 0; i < SLOTS; i++) {
         G8DMon* m = &g8.b[i];
         const int want = frac > 0.0f && m->out && (m->on || m->ret_on || m->shrinking);
@@ -1214,7 +1337,7 @@ static int dxh_section(int which)
     static int sec[2] = { -1, -1 };
     if (sec[0] < 0) {
         const char* e = getenv("COLO_DYNAMAX_FX_TRAINER_SECTION");
-        /* (default 2,5: probed on Michael's model (st2-dmx-fx4, full-size frames): section 2 (motions 58, 59, 59) puts the
+        /* (default 2,5: probed on Michael's model, in full-size pictures: section 2 (motions 58, 59, 59) puts the
          * arm out, raises the fist high and brings it down, the nearest XD has to Sword's recall and Band pose; section 5
          * (58, 59) the same arm out and up, used as the throw; "0,0" plays none) */
         sec[0] = 2; sec[1] = 5;
@@ -1260,12 +1383,17 @@ static void dxh_trainer_sections_log(gptr seq)
 
 /* ---- the others out of sight while the entrance plays (Sword's field has only the trainer and its Pokemon) ---- */
 static gptr dxh_hidden[12];
+static int dc_near_keeps(void);      /* (host/gen8_dmxcam.inc: a move's last picture stays, and its trainers (1) or everybody else (2) stay out of it) */
+static void dc_near_back(void);
 static void dxh_others(gptr keep_a, gptr keep_b, int shown)
 {
     if (shown) {
-        for (int k = 0; k < 12; k++) if (dxh_hidden[k]) { Sequence_SetVisibility(dxh_hidden[k], 1); dxh_hidden[k] = 0; }
+        const int kept = dc_near_keeps();
+        for (int k = 0; k < 12; k++) if (dxh_hidden[k] && (kept < 1 || (kept < 2 && k % 3))) { Sequence_SetVisibility(dxh_hidden[k], 1); dxh_hidden[k] = 0; }
         return;
     }
+    dc_near_back();
+    dc_aside_back();
     for (int k = 0; k < 12; k++) {
         const gptr seq = rd32(0x80478170u + 16 * (k / 3) + 4 * (k % 3));
         if (!seq || seq == keep_a || seq == keep_b) continue;
@@ -1326,7 +1454,7 @@ static void gmm_exposure(int r, const char* key)
 }
 /* Golem rolls and Machamp punches through the stone at the usual 0.52H.
  * Use the run's own copy, preserving the defender's c125 and the drop. */
-static void gmm_launch_rock(int r, int machamp)
+static void gmm_launch_rock(int r, int machamp, f32 unit)
 {
     const gptr ke = dmh_key("max-rock");
     if (!ke || rd32(ke + 0x20) != 1 || dmh.low_size < DMH_ROCK_BYTES) return;
@@ -1344,7 +1472,7 @@ static void gmm_launch_rock(int r, int machamp)
     memcpy(G(copy + 0x58), G(ev), 26 * 0x20);
     wr32(copy + 0x24, copy + 0x40 - dmh.low);
     wr32(copy + 0x40 + 0x0C, copy + 0x58 - dmh.low);
-    wrf32(copy + 0x58 + 20, machamp ? 1575.0f : 1725.0f);
+    wrf32(copy + 0x58 + 20, (machamp ? 1575.0f : 1725.0f) * unit);
     /* The renderer consumes the preceding object frame at the cut. */
     const gptr hide = copy + 0x58 + 11 * 0x20;
     if (rd32(hide) == 0x00a900a9u && rd16(hide + 4) == 134 && !rd8(hide + 10))
@@ -1355,7 +1483,7 @@ static void gmm_launch_rock(int r, int machamp)
 /* Only the private MPTC copy in a mode-3 run is adjusted. Names identify
  * the authored material inside a set, independently of pack ordering.
  * The alpha multiplier precedes the erosion threshold on mesh shells. */
-static void gmm_materials(const char* key, gptr blob, u32 len)
+static void gmm_materials(const char* key, gptr blob, u32 len, int directed)
 {
     const int sleep = !strcmp(key, "gmax-snooze");
     const int dark = !strcmp(key, "gmax-oneblow") || !strcmp(key, "max-dark");
@@ -1363,7 +1491,8 @@ static void gmm_materials(const char* key, gptr blob, u32 len)
     const int trash = !strcmp(key, "gmax-malodor");
     const int foam = !strcmp(key, "gmax-foamburst");
     const int water = !strcmp(key, "gmax-rapidflow");
-    if (!(sleep || dark || poison || trash || foam || water) || len < 64 || rd32(blob+40) != 0xbe0) return;
+    const int snipe = directed && !strcmp(key, "gmax-hydrosnipe");
+    if (!(sleep || dark || poison || trash || foam || water || snipe) || len < 64 || rd32(blob+40) != 0xbe0) return;
     const u32 nset = rd32(blob+8), sets = rd32(blob+12);
     const u32 nrec = rd32(blob+16), records = rd32(blob+20);
     if (sets > len || nset > (len-sets)/64 || records > len || nrec > (len-records)/0xbe0) return;
@@ -1376,7 +1505,14 @@ static void gmm_materials(const char* key, gptr blob, u32 len)
             const gptr rec = blob + records + j*0xbe0;
             const char* mat = (const char*)G(rec);
             f32 alpha = 1, size = 1, gain = 1;
-            if (poison && !strncmp(name,"eg764_at_bubble",48)) {
+            if (snipe && !strncmp(name,"eg765_0818_df_water_",20) && !strncmp(mat,"laser",5)) {
+                /* Flat laser cards run across the new pressure jet. Keep
+                 * their droplets, replace only the two linear cores. */
+                alpha=0;
+            } else if (snipe && !strncmp(name,"eg765_0818_df_boom_under",48) && !strncmp(mat,"bg",32)) {
+                /* A solid blue foreground plate hides the floor splash. */
+                alpha=.12f; size=.70f;
+            } else if (poison && !strncmp(name,"eg764_at_bubble",48)) {
                 if (!strncmp(mat,"smoke",32)) { alpha=.46f; size=.62f; }
                 if (!strncmp(mat,"bubble01",32)) { alpha=.71f; size=.77f; }
             } else if (trash && (!strncmp(name,"eg764_0569_at_bubble",48)
@@ -1450,19 +1586,280 @@ static const GmmShot* gmm_attack_plan(const char* key, int play_shots)
         && !dmh_off("COLO_GMAXMOVES_CAMRULE") && !dmh_off("COLO_GMAXMOVES_VISIBLE")
         ? gmm_plan(key) : NULL;
 }
+/* ---- how large a centimetre of a Max Move's script is here ----
+ * The scripts count in plain centimetres: a set has the same numbers at a giant and at a Pokemon of normal size, and only
+ * the shot's distance differs. So a centimetre is our giant's height / Sword's of the same giant (their middle: 23 m, over
+ * all 874 of archive/gpokemon), which leaves every effect as large against the body as Sword has it.
+ * COLO_DYNAMAX_FX_GIANT_CM (4,500, from the landing shot) stays the entrance's, and the older files' at the user, whose
+ * sizes there were set by hand for it. */
+static f32 dxh_giant_cm(gptr out)
+{
+#ifdef G8D_LEAST        /* (host/gen8_dynamax.inc knows each giant's body) */
+    const gptr model = out ? g8d_model_of(out) : 0;
+    const f32 u = model ? colo_dynamax_cm(model) : 0.0f;
+    if (u > 0.0f) return u;
+#else
+    (void)out;
+#endif
+    return g8d_target_height() / dxh_env("COLO_DYNAMAX_FX_MOVE_CM", 2300.0f);
+}
+/* Some scripts show the giant that is struck smaller while the camera is on it (command 8, for target size 62), so that what
+ * comes down on it is the larger: that is part of how large they have their effects against the body. Ours stays as large as
+ * it is, and a centimetre there grows instead. Read from the scripts; the ticks are where they begin (all until the end). */
+static f32 dxh_script_body(const char* key)
+{
+    static const struct { const char* key; f32 scale; } body[] = {
+        { "max-fire", 0.7f }, { "gmax-wildfire", 0.7f }, { "gmax-centiferno", 0.7f },          /* eg757, _0006, _0851: 90 */
+        { "max-ghost", 0.67f }, { "gmax-terror", 0.67f },                                      /* eg762, _0094: 70 */
+        { "max-ice", 0.4f }, { "gmax-resonance", 0.4f },                                       /* eg763, _0131: 100 */
+        { "max-fairy", 0.85f }, { "gmax-smite", 0.85f }, { "gmax-finale", 0.85f },             /* eg767, _0858, _0869: 0 */
+        { "max-psychic", 0.65f }, { "gmax-gravitas", 0.65f },                                  /* eg769, _0826: 112 */
+        { "max-grass", 0.55f }, { "gmax-tartness", 0.55f }, { "gmax-sweetness", 0.55f } };     /* eg773, _0841, _0842: 89 */
+    for (u32 i = 0; i < sizeof body / sizeof body[0]; i++) {
+        const size_t n = strlen(body[i].key);
+        if (!strncmp(key, body[i].key, n) && (!key[n] || key[n] == '-')) return body[i].scale;      /* (its ending, "-shock", too) */
+    }
+    return 1.0f;
+}
+static f32 dxh_user_cm(const DxhRun* x)
+{
+    if (x->exact && x->sizes && (x->mode == 2 || x->mode == 3)) return x->guard > 0.0f && x->guard < x->cm[0] ? x->guard : x->cm[0];
+    return x->h_full / dxh_env("COLO_DYNAMAX_FX_GIANT_CM", 4500.0f);
+}
+/* Max Guard (eg743). Its shield hangs 1,000 cm before the user and is 1,400, then 2,000 cm high, whichever giant it is; Sword films it from
+ * 2,000 cm before the user, then from 3,700. Our shots go by the body, so before a small giant (Joltik, 850 cm) the shield hung beside
+ * our eye and could not be seen. Here a centimetre is never more than what our picture at the user has for each of Sword's. */
+static f32 dxh_guard_cm(int r, s32 f, const f32* eye, f32 fov)
+{
+    const f32 back = dmh_ease(15, gmm_bound((f32)(f - 1) / 91.0f, 0.0f, 1.0f));
+    const f32 lens = 65.0f - 5.0f * back - 5.0f * dmh_ease(17, gmm_bound((f32)(f - 93) / 22.0f, 0.0f, 1.0f));
+    f32 p[3];
+    mxp_point((u32)r, 0, 30, p);
+    return hypotf(eye[0] - p[0], eye[2] - p[2]) * tanf(0.0087266463f * fov) / (hypotf(1000.0f * back - 100.0f, 2000.0f + 1600.0f * back) * tanf(0.0087266463f * lens));
+}
+/* ... and our shot: as far away and as high as it was planned, but the shield and the body stand to each other, and to the middle of the
+ * picture, as in Sword's. (Its shield hangs 12 m before the front of the body and its eye looks past both. In our nearer picture a deep
+ * body's middle is far behind: from the script's own 14 degrees the shield hung at the edge beside a small giant.) */
+static void dxh_guard_shot(int r, const DxhRun* x, s32 f, f32* eye, f32* at, f32 cm)
+{
+    const f32 back = dmh_ease(15, gmm_bound((f32)(f - 1) / 91.0f, 0.0f, 1.0f)), side[3] = { x->ez[2], 0.0f, -x->ez[0] };
+    const f32 l = hypotf(eye[0] - at[0], eye[2] - at[2]), ex = 1000.0f * back - 100.0f, ez = 2000.0f + 1600.0f * back;
+    f32 p[3];
+    mxp_point((u32)r, 0, 30, p);
+    const f32 front = (p[0] - at[0]) * x->ez[0] + (p[2] - at[2]) * x->ez[2], d = front + 1200.0f * cm;
+    if (!(cm > 0.0f) || !(x->cm[0] > 0.0f) || !(front > 0.0f) || !(l > 1.05f * d)) return;
+    const f32 shield = atan2f(ex, ez - 1200.0f), body = atan2f(ex, ez + front / x->cm[0]), look = atan2f(ex + 200.0f * back, ez - 80.0f * back);
+    const f32 yaw = asinf(gmm_bound(l / d * sinf(shield - body), -0.9f, 0.9f)) - (shield - body), aim = yaw + look - body;
+    for (int k = 0; k < 3; k += 2) eye[k] = at[k] + l * (cosf(yaw) * x->ez[k] + sinf(yaw) * side[k]);
+    for (int k = 0; k < 3; k += 2) at[k] = eye[k] - l * (cosf(aim) * x->ez[k] + sinf(aim) * side[k]);
+}
+/* What our director's shots of the two show in a Max Move, and what Sword's own do. The director itself is asked
+ * (host/gmm_director.inc, with a copy of its travel), so its rules for small, long and tall bodies and for the room all count. */
+static f32 gmm_small_unit, dc_base[DX_RUNS][2];     /* (the camera's own, host/gen8_dmxcam.inc and gmm_director.inc: 0 without them) */
+static f32 dxh_shot_eye[4];     /* (the eye and the lens of the shot that was asked for last) */
+static f32 dxh_shot(const DxhRun* x, const GmmShot* plan, int w, int f, const f32* who, f32 gap, f32 floor, f32* top, f32* lens, f32* away)
+{
+    GmmTravel track = x->shot_track;
+    const f32 h = x->shot_h[w];
+    f32 eye[3], at[3], fov = 45.0f, d[3];
+    track.stamp = 0;
+    for (int k = 0; k < 3; k++) {
+        at[k] = who[k] + (k == 1 ? 0.52f * h : 0.0f);
+        eye[k] = at[k] + (w ? -1.65f : 1.65f) * h * x->ez[k];
+    }
+    memcpy(gmm_wide, x->wide, sizeof gmm_wide);
+    gmm_side = x->side;
+    gmm_small_unit = w ? x->th : 0.0f;
+    const f32 hangs = dc_base[x - dxr][w], base[3] = { who[0], who[1] + hangs, who[2] };
+    gmm_direct(plan, &track, f, base, x->ez, h, x->shot_reach[w], gmm_bound(gap / 112.0f, 0.8f, 1.25f), floor + 0.5f * hangs, gmm_room(), eye, at, &fov);
+    for (int k = 0; k < 3; k++) { d[k] = eye[k] - at[k]; dxh_shot_eye[k] = eye[k]; }
+    dxh_shot_eye[3] = fov;
+    const f32 far = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), half = far * tanf(0.5f * 0.01745329252f * fov);
+    if (lens) *lens = fov;
+    if (away) {
+        for (int k = 0; k < 3; k++) d[k] = eye[k] - who[k] - (k == 1 ? 0.5f * h : 0.0f);
+        *away = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        for (int k = 0; k < 3; k++) d[k] = eye[k] - at[k];
+    }
+    if (!isfinite(half) || far < 1.0f) return 0.0f;
+    if (top) *top = at[1] - who[1] + 0.94f * half * sqrtf(fmaxf(0.0f, 1.0f - d[1] * d[1] / (far * far)));
+    return 2.0f * half;
+}
+static int dxh_camera_at(DxhRun* x, s32 f, f32* eye, f32* at, f32* fov, const f32* ot, const f32* og);
+/* the height of the recorded picture at the target from one tick to another, and how far away its eye is: their means, in the
+ * script's centimetres */
+static f32 dxh_source_picture(DxhRun* x, int from, int to, const f32* feet, const f32* tf, f32 cm, f32* away)
+{
+    /* A camera of the world's (c47) counts from the field's middle, our recorded rows from the target; the script has the target
+     * behind the middle by so much (c2 and c3 of the moves with such shots; what they do to a small target of Max Lightning puts it
+     * behind the script's own eye on one of the two sides: not counted). */
+    const char* key = (const char*)dxh.keys + DXH_KEY * x->key;
+    const int giant = x->tgt && g8d_active(x->tgt), bolt = !strcmp(key, "max-electric") || !strcmp(key, "gmax-voltcrash") || !strcmp(key, "gmax-stunshock");
+    const f32 behind = !strcmp(key, "gmax-vinelash") ? giant ? 1660.0f : 1000.0f : !giant ? 0.0f : bolt ? 1600.0f
+                     : strcmp(key, "gmax-drumsolo") ? 0.0f : from < 230 ? 1660.0f : 2410.0f;
+    const f32 tez[3] = { -x->ez[0], 0.0f, -x->ez[2] };
+    f32 sum = 0.0f, dist = 0.0f;
+    int n = 0;
+    gmm_tcm = cm;
+    for (int f = from; f <= to; f += 8) {
+        f32 eye[3], at[3], fov = 50.0f, far = 0.0f;
+        if (!dxh_camera_at(x, f, eye, at, &fov, feet, tf)) continue;
+        if (dmh.on) dmh_camera((int)(x - dxr), f, tf, tez, x->th, eye, at, &fov);
+        for (int k = 0; k < 3; k++) { const f32 d = eye[k] - tf[k] + behind * cm * tez[k] - (k == 1 ? 0.5f * x->th : 0.0f); far += d * d; }
+        const f32 span = 2.0f * sqrtf(far) * tanf(0.5f * 0.01745329252f * gmm_bound(fov, 20.0f, 90.0f)) / cm;
+        if (isfinite(span)) { sum += span; dist += sqrtf(far) / cm; n++; }
+    }
+    gmm_tcm = 0.0f;
+    *away = n ? dist / (f32)n : 0.0f;
+    return n ? sum / (f32)n : 0.0f;
+}
+static f32 dxh_target_cm(const DxhRun* x, f32 height, f32 gap);
+/* Some moves need another side at a normal-size target, now that everything stands where the script has it: Max Quake's wave
+ * (and Sandblast's) runs along the lane, up to 15 m high: Sword's eye waits behind the target, from the front it runs
+ * through the lens; so from beside the lane. Vine Lash bursts 20 m behind the target: Sword looks from the front, and from the
+ * side it stands beside the target and before the lens. Max Ooze (and Malodor) sets two pillars 12 and 16 m before the target, to its
+ * left and right: from the front they frame it, as in Sword, from the side one of them hides it; Finale's column of cream stands to
+ * its left. At a giant Sword's eye and ours are in front in all of them. Phantasm's and Terror's furniture: Sword looks
+ * from behind the target and has the chair that comes down before it far beyond; from our side it came through the lens and covered the whole
+ * picture, half a second long at a giant. So our eye stands beside its way: at a giant to the one side, at a small target to the
+ * other. (COLO_DYNAMAX_FX_SIDE=0: as planned) */
+static f32 dxh_side(const DxhRun* x, const GmmShot* plan)
+{
+    if (!x->tgt || dxh_env("COLO_DYNAMAX_FX_SIDE", 1.0f) == 0.0f) return 0.0f;
+    if (!strcmp(plan->key, "max-ghost") || !strcmp(plan->key, "gmax-terror")) return g8d_active(x->tgt) ? -fabsf((f32)plan->attack) : fabsf((f32)plan->attack);
+    if (g8d_active(x->tgt)) return 0.0f;
+    if (!strcmp(plan->key, "max-poison") || !strcmp(plan->key, "gmax-malodor")) return 9.0f;
+    if (!strcmp(plan->key, "gmax-finale")) return 29.0f;
+    if (!strcmp(plan->key, "max-ground") || !strcmp(plan->key, "gmax-sandblast")) return plan->attack < 0 ? -98.0f : 98.0f;
+    return !strcmp(plan->key, "gmax-vinelash") ? 14.0f : 0.0f;
+}
+/* What comes out of the floor or down on a target of normal size in these is large beside our shot of it, which stands before it or
+ * beside the lane: for 1.6 seconds of Max Quake the picture was full of the boulders round the lens (a ring of 14 m, 24 m with what flies
+ * out of it), and Max Rockfall's slab, 35 m long, came down over the lens with the target. Sword's own shot is made for that: Quake's
+ * ring of boulders covers 230 degrees, and its eye is on the floor behind the target in the middle of the gap, 10 m away, and looks up; before
+ * that the wave comes towards it over the target. At Rockfall it lies on the floor just beyond the slab's end. So this
+ * shot shows the target from that tick on, in its own centimetres, which are also those of the effects there: as many of our
+ * units as leave its whole way in the room, 0.1 at most. (A giant is as large as what is round it: our own shots stay.)
+ * COLO_DYNAMAX_FX_OWNSHOT=0: ours. */
+static const struct { const char* key; int from; } dxh_owns[] = {
+    { "max-ground", 151 }, { "gmax-sandblast", 151 }, { "max-rock", 211 }, { "gmax-volcalith", 211 } };
+static int dc_room(const f32* eye, f32 floor);      /* (host/gen8_dmxcam.inc) */
+static f32 dxh_own_lens[DX_RUNS][72][7];            /* that shot's lens every third tick: its eye, the way it looks, the tangent of half its angle */
+static s32 dxh_own_shot(DxhRun* x, const GmmShot* plan, const f32* feet, const f32* tf, f32 gap, f32 height, f32 floor)
+{
+    s32 from = 0;
+    if (!x->tgt || g8d_active(x->tgt) || dmh_off("COLO_DYNAMAX_FX_OWNSHOT")) return 0;
+    for (u32 i = 0; i < sizeof dxh_owns / sizeof dxh_owns[0]; i++) if (!strcmp(plan->key, dxh_owns[i].key)) from = dxh_owns[i].from;
+    if (!from) return 0;
+    const f32 most = x->most, full = dxh_target_cm(x, height, gap);
+    int in = 0;
+    for (f32 u = full; u > 0.35f * full && !in; u *= 0.96f) {
+        f32 eye[3], at[3], fov;
+        x->most = u; in = 1;
+        for (s32 f = from; f < plan->release && in; f += 5) in = dxh_camera_at(x, f, eye, at, &fov, feet, tf) && dc_room(eye, floor);
+    }
+    G8D_LOG("gen8: max pictures: %s: %s from tick %d on, a centimetre %.4f of %.4f\n", plan->key, in ? "Sword's own shot" : "no room for Sword's own shot", from, (double)(in ? x->most : most), (double)full);
+    if (!in) { x->most = most; return 0; }
+    for (int i = 0; i < 72; i++) {
+        f32 eye[3], at[3], fov, *l = dxh_own_lens[x - dxr][i];
+        if (from + 3 * i > plan->release || !dxh_camera_at(x, from + 3 * i, eye, at, &fov, feet, tf)) { if (i) memcpy(l, l - 7, sizeof dxh_own_lens[0][0]); continue; }
+        const f32 d[3] = { at[0] - eye[0], at[1] - eye[1], at[2] - eye[2] }, far = fmaxf(0.001f, sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
+        for (int k = 0; k < 3; k++) { l[k] = eye[k]; l[3 + k] = d[k] / far; }
+        l[6] = tanf(0.5f * 0.01745329252f * gmm_bound(fov, 5.0f, 150.0f));
+    }
+    return from;
+}
+/* (game code's, port_src/xd/dmxfields.inc: what is thrown in that shot is not thrown at its lens) the lens at a tick; 0: this is not such a shot.
+ * COLO_DYNAMAX_FX_STONES=0: as the chances fall. */
+u32 colo_dynamax_own_shot(u32 run, s32 f, gptr lens)
+{
+    if (run >= DX_RUNS || dxr[run].mode != 3 || !dxr[run].own || f < dxr[run].own || dmh_off("COLO_DYNAMAX_FX_STONES")) return 0;
+    const s32 i = (f - dxr[run].own) / 3;
+    for (int k = 0; k < 7; k++) wrf32(lens + 4 * k, dxh_own_lens[run][i < 71 ? i : 71][k]);
+    return 1;
+}
+/* Once, as a move begins. `sky`: how high over the feet of the user and of the target our picture reaches before the strike (what
+ * the script hangs still in the sky hangs there: port_src/xd/dmxplaces.inc dxq_sky). `wide`: Sword films a struck giant from
+ * up to 70 m, because what goes on around it is that large (Max Wyrmwind's whirl: 50 m to each side); our shot of it opens
+ * towards that, before and after the strike, while the giant keeps two fifths of the picture and the lens under 66 degrees.
+ * `most`: a centimetre at the target is no larger than fills our picture like Sword's, and leaves our eye, which is nearer with a
+ * wider lens, as far outside of what whirls round the target (a long lens in Sword does not count: what its picture shows is no
+ * wider than that picture). COLO_DYNAMAX_FX_PICTURE: 1.15 times both at a giant; at a small target no more than Sword's. */
+static void dxh_pictures(DxhRun* x, const GmmShot* plan, const f32* feet, const f32* tf, f32 gap, f32 height, f32 theight)
+{
+    const f32 floor = fminf(feet[1], tf[1]);
+    f32 lens, span[2], source[2], from = 0.0f, away = 0.0f;
+    x->th = theight; x->hnow_cam = height;
+    x->most = x->sky[0] = x->sky[1] = x->eye[3] = 0.0f; x->wide[0] = x->wide[1] = 1.0f;
+    x->side = 0.0f; x->own = 0;
+    if (!x->exact || !x->sizes || !plan) return;
+    x->side = dxh_side(x, plan);
+    dxh_shot(x, plan, 0, plan->cut / 2, feet, gap, floor, &x->sky[0], 0, 0);
+    if (x->tgt && plan->burst) {
+        const int at[2] = { (plan->cut + plan->hit) / 2, plan->hit + 32 };
+        const f32 cm = dxh_target_cm(x, theight, gap), body = 2.4f * fmaxf(x->shot_h[1], 0.95f * x->shot_reach[1]);
+        source[0] = dxh_source_picture(x, plan->cut + 2, plan->hit - 2, feet, tf, cm, &from);
+        source[1] = dxh_source_picture(x, plan->hit, plan->release - 2, feet, tf, cm, &from);
+        for (int i = 0; i < 2; i++) {
+            span[i] = dxh_shot(x, plan, 1, at[i], tf, gap, floor, 0, &lens, 0);
+            if (!g8d_active(x->tgt) || span[i] < 1.0f) continue;
+            f32 w = fminf(0.9f * source[i] * cm, body) / span[i];
+            for (x->wide[i] = w = gmm_bound(w, 1.0f, 2.0f); w > 1.0f; x->wide[i] = w = fmaxf(1.0f, w - 0.05f))
+                if (dxh_shot(x, plan, 1, at[i], tf, gap, floor, 0, &lens, 0) > 0.0f && lens < 66.0f) break;
+        }
+        const f32 shown = dxh_shot(x, plan, 1, at[1], tf, gap, floor, 0, &lens, &away);
+        memcpy(x->eye, dxh_shot_eye, sizeof x->eye);
+        dxh_shot(x, plan, 1, at[0], tf, gap, floor, &x->sky[1], 0, 0);
+        if (source[1] > 1.0f && from > 1.0f) x->most = fminf(shown / source[1], away / fminf(from, source[1])) * dxh_env("COLO_DYNAMAX_FX_PICTURE", g8d_active(x->tgt) ? 1.15f : 1.0f);
+        G8D_LOG("gen8: max pictures: %s: Sword's %.0f cm, %.0f after the strike from %.0f away; ours %.1f, %.1f high, opened %.2f, %.2f to %.1f (lens %.0f) from %.1f; a centimetre %.4f of %.4f; the sky %.1f over the user, %.1f over the target\n",
+                plan->key, (double)source[0], (double)source[1], (double)from, (double)span[0], (double)span[1], (double)x->wide[0], (double)x->wide[1], (double)shown, (double)lens, (double)away,
+                (double)dxh_target_cm(x, theight, gap), (double)cm, (double)x->sky[0], (double)x->sky[1]);
+        x->own = dxh_own_shot(x, plan, feet, tf, gap, theight, floor);
+    }
+    gmm_wide[0] = gmm_wide[1] = gmm_side = 0.0f;
+}
+/* at the target: a giant as the user. The others are true to size here, ten centimetres a unit (a little less where the two
+ * stand close). The older files have their sizes by hand for the body's height / 120: a very tall Pokemon (Alolan
+ * Exeggutor, 39 units) made that fill the picture, so it ends at a body of 20 units. */
+static f32 dxh_target_cm(const DxhRun* x, f32 height, f32 gap)
+{
+    if (!x->sizes) return 0.0f;                 /* (0: the player's own rule, as it was) */
+    if (x->tgt && g8d_active(x->tgt)) {
+        const f32 u = x->cm[1] > 0.0f ? x->cm[1] : x->cm[0];
+        return x->exact && x->most > 0.0f ? fminf(u, x->most) : u;
+    }
+    if (!x->tgt) return x->exact ? x->cm[0] : 0.0f;
+    if (x->exact) {
+        /* ... and no larger in the picture than in Sword's (dxh_pictures): ours comes nearer, the nearer the smaller the target is. */
+        const f32 u = fminf(0.1f, gap > 1.0f ? gap / 1120.0f : 0.1f);
+        return x->most > 0.0f ? fminf(u, x->most) : u;
+    }
+    return fminf(height / 120.0f, 20.0f / 120.0f);
+}
 /* a key starts on a Pokemon: mode 1 its entrance, 2 a return, 3 a move (its target: tgt) */
 #include "max_pose.inc"
+/* What still lights the whole field (a terrain's light takes 240 steps) ends for the run r. COLO_DYNAMAX_FIELD_CUT=0: it plays on */
+extern u32 colo_dmxfx_stage_away(u32 run, s32 f);       /* (port_src/xd/backdrop.inc) */
+static void dxh_field_ends(int r, const char* why)
+{
+    if (dmh_off("COLO_DYNAMAX_FIELD_CUT")) return;
+    for (int i = 0; i < DX_RUNS; i++) if (i != r && dxr[i].on && dxr[i].mode == 5 && cmfx_field(i)) {
+        G8D_LOG("gen8: dynamax fx: run %d, a light over the field, ends at frame %d for %s\n", i, (int)dxh_rw(i, DX_W_FRAME), why);
+        dxh_w(i, DX_W_ON, 0); colo_dmxfx_step(0); dxh_free(i);
+    }
+}
 static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
 {
     if (!m || !dxh_open()) return -1;
     const gptr place = dxh_place_key(key);
     const int bk = place ? (int)rd32(place + 0x28) : -1;
     if (!place || bk < 0 || (u32)bk >= dxh.nkeys) { G8D_LOG("gen8: dynamax fx: no key %s\n", key); return -1; }
+    if (mode != 5) { g8p_next_view(); face_let(); }
     int r = -1;
-    for (int i = 0; i < DX_RUNS; i++) if (dxr[i].on && dxr[i].m == m && dxr[i].mode == mode) r = i;   /* (its own again) */
+    for (int i = 0; mode != 5 && i < DX_RUNS; i++) if (dxr[i].on && dxr[i].m == m && dxr[i].mode == mode) r = i;   /* (its own again) */
     for (int i = 0; r < 0 && i < DX_RUNS; i++) if (!dxr[i].on) r = i;
-    if (r < 0) {   /* (both busy: the older gives way) */
-        r = dxr[0].started_at <= dxr[1].started_at ? 0 : 1;
+    if (r < 0) {   /* (both busy: the older gives way, a common effect before a move or an entrance) */
+        r = (dxr[0].mode == 5) != (dxr[1].mode == 5) ? dxr[1].mode == 5 : dxr[0].started_at <= dxr[1].started_at ? 0 : 1;
     }
     if (dxr[r].on) {
         if ((dxr[r].mode == 3 || dxr[r].mode == 4) && dxr[r].cam) {
@@ -1472,9 +1869,18 @@ static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
         }
         dxh_w(r, DX_W_ON, 0); colo_dmxfx_step(0); dxh_free(r);
     }
+    /* An entrance, a return and a Max Move begin with a picture of their own. What still lights the whole field then belongs to the picture before it: the
+     * light of a terrain takes 240 steps, in Sword it is over before anything follows it, here the return comes after 66, and its last puffs stood at the
+     * trees behind the shrinking giant for two seconds. It ends with that cut. */
+    if (mode < 4) dxh_field_ends(r, key);
     DxhRun* x = &dxr[r];
     memset(x, 0, sizeof *x);
     if (!dxh_load(r, bk, getenv("COLO_DYNAMAX_FX_HALF") && *getenv("COLO_DYNAMAX_FX_HALF") == '1')) return -1;
+    x->exact = colo_fx_layer_on() && (rd32(dxh.blob[r] + 0x2C) & 0x100u) ? 1 : 0;
+    x->sizes = !dmh_off("COLO_DYNAMAX_FX_SIZES");
+    x->cm[0] = dxh_giant_cm(m->out);
+    x->cm[1] = tgt && g8d_active(tgt) ? dxh_giant_cm(tgt) / dxh_script_body(key) : 0.0f;
+    dxh_f(r, DX_W_TUNIT, 0); dxh_f(r, DX_W_VUNIT, 0); dxh_f(r, DX_W_USKY, 0); dxh_f(r, DX_W_TSKY, 0); dxh_w(r, DX_W_CUT, 0);
     if (mode == 3 && tgt && g8d_cut_enabled() && !dxh_hud_closed
             && dxh_env("COLO_DYNAMAX_FX_HUD", 1.0f) >= 0.5f
             && gmm_attack_plan(key, dxh_env("COLO_DYNAMAX_FX_MOVE_CAM", 1.0f) > 0.5f)) {
@@ -1485,9 +1891,22 @@ static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
         G8D_LOG("gen8: dynamax fx: HP windows closed before attack at step %u\n", g8d_now());
     }
     x->on = 1; x->key = bk; x->m = m; x->out = m->out; x->mode = mode; x->last_f = -1; x->tgt = tgt;
+    dxh_w(r, DX_W_ACCENT, 0);    /* a reused run never inherits the last hit */
+    if (mode == 3 && tgt && g8d_cut_enabled() && !dmh_off("COLO_GMAXMOVES_IMPACT")) {
+        const GmmShot *shot = gmm_attack_plan(key, dxh_env("COLO_DYNAMAX_FX_MOVE_CAM", 1.0f) > 0.5f);
+        const GmmAccent *accent = shot ? gmm_accent(shot->key) : NULL;
+        x->shot_track.accent = accent;
+        if (accent && !x->exact) {          /* (a file with Sword's own effects needs no others) */
+            dxh_w(r, DX_W_ACCENT, accent->style);
+            dxh_w(r, DX_W_CORE, accent->core);
+            dxh_w(r, DX_W_EDGE, accent->edge);
+            dxh_w(r, DX_W_RELEASE, shot->release);
+            for (int i=0; i<4; ++i) dxh_w(r, DX_W_BEAT+i, accent->beat[i]);
+        }
+    }
     if (mode == 3) {
-        if (dmh.on && !dmh_off("COLO_GMAXMOVES_DIRECTOR"))
-            gmm_materials(key, dxh.blob[r], dxh_be32(dxh.keys + DXH_KEY * bk + 36));
+        if (dmh.on && !x->exact && !dmh_off("COLO_GMAXMOVES_DIRECTOR"))   /* (corrections by hand of the older files' records) */
+            gmm_materials(key, dxh.blob[r], dxh_be32(dxh.keys + DXH_KEY * bk + 36), x->shot_track.accent != NULL);
         max_pose_start(r,key);
     }
     x->started_at = g8d_now();
@@ -1509,11 +1928,12 @@ static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
     x->trainer_h = tmodel ? colo_model_joint_span(G(tmodel), 1) - colo_model_joint_span(G(tmodel), 0) : 0.0f;
     if (x->trainer_h < 1.0f) x->trainer_h = 15.0f;
     x->ut = x->trainer_h / dxh_env("COLO_DYNAMAX_FX_TRAINER_CM", 150.0f);
-    x->ug = x->h_full / dxh_env("COLO_DYNAMAX_FX_GIANT_CM", 4500.0f);
+    x->ug = dxh_user_cm(x);
     dxh_w(r, DX_W_BLOB, dxh.blob[r]);
     dxh_w(r, DX_W_PLACE, place);
     dxh_w(r, DX_W_PLACE_BASE, dxh.place);
-    dxh_w(r, DX_W_START, 0);
+    /* (bit 16: a move's effects keep abreast of its camera, dmxfx.c colo_dmxfx_step) */
+    dxh_w(r, DX_W_START, (mode == 3 || mode == 4) && !dmh_off("COLO_MOVES_FX_ABREAST") ? 1u << 16 : 0u);
     dxh_w(r, DX_W_MODE, (u32)mode);
     dxh_w(r, DX_W_PICS, (u32)x->pics);
     dxh_w(r, DX_W_TSIZE, tgt && g8d_active(tgt) ? 62 : 63);
@@ -1522,19 +1942,20 @@ static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
     dxh_w(r, DX_W_HIDE, 0);
     dxh_w(r, DX_W_SEED, g8d_now() * 2654435761u + (u32)r);
     dxh_w(r, DX_W_FRAME, 0);  /* No previous attack/entrance tick during pre-update. */
-    dxh_w(r, DX_W_DONE, 0);
-    if (mode == 3 || mode == 4 || (mode == 2 && !dmh_off("COLO_GMAXMOVES_RETURN")))   /* (a return: its screen and colour keys) */
-        dmh_start(r, key, (mode == 3 || mode == 4) && tgt && g8d_active(tgt) ? 62 : 63);
+    dxh_w(r, DX_W_DONE, 0); dxh_w(r, DX_W_LAST, 0); dxh_w(r, DX_W_LEFT, 0);
+    if (mode == 5 && !strncmp(key, "move-", 5)) dmh_free(r);     /* (a move's particles lent to a common effect: without its models. host/xd/doll_scene.inc) */
+    else if (mode >= 3 || (mode == 2 && !dmh_off("COLO_GMAXMOVES_RETURN")))   /* (a return: its screen and colour keys) */
+        dmh_start(r, key, mode >= 3 && tgt && g8d_active(tgt) ? 62 : 63);
     if (mode == 3 && dmh.on) { extern u32 colo_retrace_count(void); colo_log("gen8: dynamax fx: move %s starts at retrace %u\n", key, colo_retrace_count()); }
     if (mode == 2 && dmh.on) { extern u32 colo_retrace_count(void); colo_log("gen8: dynamax fx: return %s starts at retrace %u\n", key, colo_retrace_count()); }
     const float hdr_default = mode == 2 && xdmax_polish() ? 155.f : 250.f;
     dxh_w(r, DX_W_HDR, ((u32)dxh_env("COLO_DYNAMAX_FX_HDR", hdr_default) & 0xFFFu) | (((u32)dxh_env("COLO_DYNAMAX_FX_VERTS", 12000.0f) / 256u) & 0x7FFu) << 12 |
-                       (dmh.on && mode != 1 && !dmh_off("COLO_GMAXMOVES_TRACKS") ? 1u : 0u) << 27 |   /* (tracks 0x1C apart: GMAXMOVES 2) */
+                       (dmh.on && mode != 1 && !dmh_off("COLO_GMAXMOVES_TRACKS") ? 1u : 0u) << 27 |   /* (tracks 0x1C apart) */
                        (dmh.on && mode == 3 && !dmh_off("COLO_GMAXMOVES_FIELDUNIT") ? 1u : 0u) << 26 |   /* (the field unit for ground places) */
-                       (dmh.on && mode != 1 ? ((u32)dxh_env("COLO_GMAXMOVES_ZBIAS", 2.0f) > 7u ? 7u : (u32)dxh_env("COLO_GMAXMOVES_ZBIAS", 2.0f)) : 0u) << 23 |   /* (GMAXMOVES 3: the depth pull, 0.2% a step) */
+                       (dmh.on && mode != 1 ? ((u32)dxh_env("COLO_GMAXMOVES_ZBIAS", 2.0f) > 7u ? 7u : (u32)dxh_env("COLO_GMAXMOVES_ZBIAS", 2.0f)) : 0u) << 23 |   /* (the depth pull, 0.2% a step) */
                        ((u32)dxh_env("COLO_DYNAMAX_FX_DEBUG_DRAW", 0.0f) & 3u) << 28 |
-                       (dmh.on && mode != 1 && !dmh_off("COLO_GMAXMOVES_NEARFADE") ? 1u : 0u) << 30 |   /* (the eye inside a sprite: GMAXMOVES 2) */
-                       (dmh_off("COLO_GMAXMOVES_FADE") || !dmh.on ? 1u : 0u) << 31);   /* (the fade rule: mine only with my section) */
+                       (dmh.on && mode != 1 && !dmh_off("COLO_GMAXMOVES_NEARFADE") ? 1u : 0u) << 30 |   /* (the eye inside a sprite) */
+                       (dmh_off("COLO_GMAXMOVES_FADE") || !dmh.on ? 1u : 0u) << 31);   /* (the fade rule: only with the models' section) */
     G8D_LOG("gen8: dynamax fx: run %d key %s (mode %d) at step %u: Pokemon at (%.1f %.1f %.1f), its joints %.1f high now (%.1f as a giant), "
             "trainer %08x %.1f high; units %.4f (trainer) %.4f (giant)\n", r, key, mode, g8d_now(), (double)feet[0], (double)feet[1],
             (double)feet[2], (double)(hi - lo), (double)x->h_full, tseq, (double)x->trainer_h, (double)x->ut, (double)x->ug);
@@ -1544,7 +1965,7 @@ static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
        feathers c333 into the arena floor.
        Bit 1 holds a point of light over the timeout form swap. */
     if (dmh.on)
-        dmh_w(r, DMH_SCENE_FX, (mode == 3 || mode == 4) ? !dmh_off("COLO_GMAXMOVES_GROUND_FADE") :
+        dmh_w(r, DMH_SCENE_FX, mode >= 3 ? !dmh_off("COLO_GMAXMOVES_GROUND_FADE") :
               mode == 2 && xdmax_polish() ? (m->ret_on ? 3u : 1u) : 0u);
     dxh_w(r, DX_W_ON, 1);
     /* XD builds its visibility list before the next camera update. Stage
@@ -1552,13 +1973,14 @@ static int dxh_start(G8DMon* m, const char* key, int mode, gptr tgt)
     const u32 species = mode == 1 && xdmax_polish() ? g6m_national(x->out) : 0;
     const float span = species == 924 || species == 925 ? x->h_full * 2.20f : x->h_full;
     x->native = mode == 1 && x->shots && dxh_cam_end() > 0 && xdmax_bind(tmodel, 0, span);
+    if (mode == 3 && tgt) dxh_face(r, m->out, tgt);
     if (x->native || (mode == 2 && x->shots && xdmax_polish()) || (mode == 3 && dmh.on && tgt && !dmh_off("COLO_GMAXMOVES_DIRECTOR")))
         dxh_update(0);
     return r;
 }
 static void dxh_stop(G8DMon* m, int mode)
 {
-    for (int r = 0; r < DX_RUNS; r++) if (dxr[r].on && dxr[r].m == m && (mode < 0 || dxr[r].mode == mode)) dxh_w(r, DX_W_STOP, 1);
+    for (int r = 0; r < DX_RUNS; r++) if (dxr[r].on && dxr[r].m == m && (mode < 0 ? dxr[r].mode != 5 : dxr[r].mode == mode)) dxh_w(r, DX_W_STOP, 1);   /* (what it faints from plays on) */
 }
 static int g8d_cut_enabled(void);
 /* the battle's HP windows: Sword shows none while its entrance's shots play; closed when they start, opened again when
@@ -1627,6 +2049,8 @@ static int dxh_camera_at(DxhRun* x, s32 f, f32* eye, f32* at, f32* fov, const f3
             const f32 fx[3] = { fz[2], 0.0f, -fz[0] };   /* (up x forward) */
             const f32 h = who ? x->th : x->hnow_cam;
             f32 u = who ? h / (frame_kind == 3 ? 1500.0f : 120.0f) : h / 1500.0f;
+            if (x->exact && x->sizes) u = who ? dxh_target_cm(x, h, gap) : x->cm[0];     /* (the effects' own: they belong together) */
+            else
             if (dmh.on && gap / 1400.0f < u && !dmh_off("COLO_GMAXMOVES_FIELDUNIT")) u = gap / 1400.0f;   /* (the field unit: gmm_uf) */
             const f32 ph = (point == 0 || point == 15 || point == 32) ? 0.0f : point == 6 ? 0.7f : point == 8 ? 0.9f : 0.5f;
             for (int i = 0; i < 3; i++) {
@@ -1637,7 +2061,7 @@ static int dxh_camera_at(DxhRun* x, s32 f, f32* eye, f32* at, f32* fov, const f3
         }
         const f32 t = ra[7];
         for (int i = 0; i < 3; i++) { eye[i] = pe[0][i] + t * (pe[1][i] - pe[0][i]); at[i] = pt[0][i] + t * (pt[1][i] - pt[0][i]); }
-        /* (c57 shakes: in the camera's own right and up, the user's Sword units. GMAXMOVES 3: each shake value held
+        /* (c57 shakes: in the camera's own right and up, the user's Sword units. Each shake value held
          *  for two frames: Sword's effect frames are 60 a second but Sword shows 30, so on Sword the shake moves at most
          *  every second frame; here every frame is shown and the shake jittered twice as fast (Max Ooze's close-up of
          *  the user). COLO_GMAXMOVES_SHAKE_HOLD=1: every frame's value, as before) */
@@ -1664,8 +2088,8 @@ static int dxh_camera_at(DxhRun* x, s32 f, f32* eye, f32* at, f32* fov, const f3
     }
     const f32* o = frame_kind ? og : ot;
     /* (the landing shots are made for Sword's giant: eg_land01's last shot, 3,850 away at 45 degrees looking up about 30,
-     * frames it from the knees up when it is about 4,500 tall (COLO_DYNAMAX_FX_CAM_GIANT_CM); the particles keep the
-     * preview's 1,275) */
+     * frames it from the knees up when it is about 4,500 tall (COLO_DYNAMAX_FX_CAM_GIANT_CM); the particles keep
+     * 1,275) */
     const f32 u = frame_kind ? x->h_full / dxh_env("COLO_DYNAMAX_FX_CAM_GIANT_CM", 4500.0f) : x->ut;
     f32 ex[3], ey[3] = { 0.0f, 1.0f, 0.0f };
     ex[0] = ey[1] * x->ez[2] - ey[2] * x->ez[1]; ex[1] = ey[2] * x->ez[0] - ey[0] * x->ez[2]; ex[2] = ey[0] * x->ez[1] - ey[1] * x->ez[0];
@@ -1685,6 +2109,8 @@ static s32 dxh_cam_end(void) { return (s32)dxh_env("COLO_DYNAMAX_FX_CAM_END", 10
 /* each step (colo_dynamax_update, before the particles' own step): the stages, the camera, the player's step */
 #include "max_probe.inc"
 #include "xd_throw.inc"
+#include "gen8_dmxcam.inc"
+#include "xd/backdrop.inc"   /* (the stage while a move plays) */
 /* eg_ball01 c28: a dark silhouette as the plates open, three red pulses
    with the growth beats, then ordinary battle colour. Keep a little fill
    so the model's forms still read on stages with a black backdrop. */
@@ -1751,6 +2177,13 @@ static float xdmax_return(DxhRun* x, s32 f, const float *feet, float *eye, float
     const float rise = family ? .30f - .23f * finish : rear ? .31f : wide ? .16f : .07f + finish * .10f;
     eye[1] = fmaxf(eye[1], feet[1] + 1.f + h * rise);
     at[0] = feet[0]; at[1] = y; at[2] = feet[2];
+    /* By the body itself (host/gen8_dmxcam.inc), on the same bearings and beats: whole as a giant and at its own size. */
+    if (dc_return(x->out, g8d_model_of(x->out), x->m->k, x->down || f < G8C_RHIDE_F, x->down, rear ? 1 : wide ? 2 : 0,
+                  x->down ? g8d_down_curve(x->m, (float)f) * normal :
+                            g8d_ret_curve(x->m, fminf((float)f, 79.f)) * normal * (1.f + .3f * xdmax_ramp(f, 24, 64)),
+                  x->down ? 0.f : xdmax_ramp(f, 74, 134),
+                  x->down == 1 && f < 117 ? rear ? .74f : wide ? .70f : .84f : .82f, .50f + .16f * finish, feet, eye, at, fov))
+        return at[1];
     if (!x->down && species == 693) xdmax_agate(feet, eye, at, fov);
     if (x->down != 1 || f >= 117) *fov *= 1.12f;
     return y;
@@ -1855,6 +2288,7 @@ static int xdmax_arrival(u32 species, float scale, const float *feet,
     }
     return 0;
 }
+#include "gen8_dmxaura.inc"
 static void dxh_update(u32 steps)
 {
     xdmax_fade_tick(0);
@@ -1877,11 +2311,31 @@ static void dxh_update(u32 steps)
         DxhRun* x = &dxr[r];
         if (!x->on) continue;
         const int cam_left = x->mode == 1 && x->shots && (s32)(g8d_now() - x->t0) < dxh_cam_end();   /* (the shots go on after the particles) */
-        if ((x->mode == 4 ? !mvfx_live(r) : (dxh_rw(r, DX_W_DONE) && !cam_left)) || g8d_now() - x->started_at > 3600u || !x->m || x->m->out != x->out ||
+        /* (XD queues a picture's models one tick before it: whom a move's last shot left out is shown again first, and its camera
+         * goes on the next tick; else the battle's first picture after it was the empty arena. That tick is the last one that still has
+         * its effects: camera, dark and effects go in one picture, as in Sword; else its target stood there bare for a moment.) */
+        int over = x->closing == 1;
+        if (x->closing == 3) { x->closing = 2; dxh_w(r, DX_W_CAM_ON, 2); x->cam = 0; dxh_w(r, DX_W_FREE, 1); dxh_face_back(r); }
+        else if (x->mode == 3 && x->exact && x->cam && !x->closing && (s32)dxh_rw(r, DX_W_LEFT) > 4 && x->m && x->m->out == x->out) {
+            /* (Phantasm's and Snooze's black curtain opens for 30 steps after the script has let the battle go: it opens on the battle's
+             * own picture, as in Sword, not on the target of a move that is over. What stood at the target ends with its shot: our battle's
+             * camera stands so near a giant that Phantasm's pillar burned round the eye, over the black.) */
+            const GmmShot* own = gmm_attack_plan((const char*)dxh.keys + DXH_KEY * x->key, 1);
+            if (own && own->hit && (s32)(g8d_now() - x->t0) >= own->release - 1) { x->closing = 3; dmh_show_all(r); dxh_others(0, 0, 1); }
+        }
+        if (x->mode == 3 && x->cam && !x->closing && (dxh_rw(r, DX_W_DONE) || (steps == 1 && dxh_rw(r, DX_W_LAST))) && x->m && x->m->out == x->out) {
+            x->closing = 1; any = 1;
+            dmh_show_all(r); dxh_others(0, 0, 1);
+            if (dxh_rw(r, DX_W_DONE)) continue;
+        }
+        if (x->mode == 4 && x->cam && x->m && x->m->out == x->out && mvd_closes(r)) { any = 1; continue; }
+        if ((x->mode == 4 ? !mvfx_live(r) : x->mode == 5 ? !cmfx_live(r) : ((dxh_rw(r, DX_W_DONE) || over) && !cam_left)) || g8d_now() - x->started_at > 3600u || !x->m || x->m->out != x->out ||
             (x->down && !fightOutPokemon_GetSequencePtr(x->out))) {   /* (a faint's: XD's own faint has let its Pokemon go) */
             G8D_LOG("gen8: dynamax fx: run %d ends at frame %d: %u sets, %u particles at most, %u not made (the pool full)\n", r,
                     (int)dxh_rw(r, DX_W_FRAME), dxh_rw(r, DX_W_SETS), dxh_rw(r, DX_W_PEAK), dxh_rw(r, DX_W_DROPPED));
-            if (x->cam && (x->mode == 3 || x->mode == 4)) release_attack = 1;
+            if (x->closing == 2) dxh_hud(1);
+            if (x->cam && x->mode == 4) { mvh_over(); mvf_over(0, 0); }
+            if (x->cam) release_attack = 1;   /* (an entrance's too: else the battle's camera stood still, with its lens, until the next Max Move) */
             if (x->cam) { dxh_w(r, DX_W_CAM_ON, 2); x->cam = 0; dxh_others(0, 0, 1); if (x->mode != 2) dxh_hud(1); if (x->mode == 1) dxh_trainer_stand_aside(dxh_slot(x->m)); }
             dxh_w(r, DX_W_ON, 0);
             colo_dmxfx_step(0);
@@ -1893,6 +2347,11 @@ static void dxh_update(u32 steps)
         const gptr seq = fightOutPokemon_GetSequencePtr(x->out), model = g8d_model_of(x->out);
         f32 feet[3] = { 0, 0, 0 };
         dxh_pos(seq, feet);
+        dxh_signs(x, 0);
+        /* (an ordinary move goes on from the battle's own picture, so what lights the field stays; but where its script takes the stage away, that goes with
+         * it: Dynamax Cannon 130 steps after Electric Terrain had the terrain's last bolt over a third of its black) */
+        for (int i = 0; x->mode == 4 && i < DX_RUNS; i++) if (i != r && dxr[i].on && dxr[i].mode == 5 && cmfx_field(i) && colo_dmxfx_stage_away(r, f)) dxh_field_ends(r, "a move that has the stage away");
+        if (x->mode == 2 && !x->down) dc_go_home(r, f, feet);
         const f32 fac = dxh_factor(x, f);
         f32 hnow = x->h_own_world * fac;
         if (model && fac > 0.05f && rd8(seq + 6)) {
@@ -1901,7 +2360,7 @@ static void dxh_update(u32 steps)
         }
         if (x->mode != 2) {
             x->h_full = x->h_own_world * (x->m->k > 1.0f ? x->m->k : 1.0f);
-            x->ug = x->h_full / dxh_env("COLO_DYNAMAX_FX_GIANT_CM", 4500.0f);
+            x->ug = dxh_user_cm(x);
         }
         const int slot = dxh_slot(x->m);
         f32 ot[3] = { feet[0], feet[1], feet[2] };
@@ -1928,13 +2387,13 @@ static void dxh_update(u32 steps)
              * motion runs on underneath untouched. Only the earlier entrance plays the trainer's own sections.) */
             if (tseq && !x->native && x->last_f < 0 && dxh_section(0)) dxh_trainer_section(x, tseq, dxh_section(0));
             if (tseq && !x->native && x->last_f < 380 && f >= 380 && dxh_section(1)) dxh_trainer_section(x, tseq, dxh_section(1));
-        } else if (tseq) dxh_pos(tseq, ot);
+        } else if (tseq && dxh_pos(tseq, ot)) g8d_trainer_front(tseq, ot);
         /* Retain the initial scale while a giant leans into the attack. */
         if (x->mode == 3 && max_pose[r].cue) {
             if (max_pose[r].actor_height == 0.0f) max_pose[r].actor_height = hnow;
             else if (max_pose[r].actor_height > 0.1f) {
                 hnow = x->h_full = max_pose[r].actor_height;
-                x->ug = x->h_full / dxh_env("COLO_DYNAMAX_FX_GIANT_CM",4500.0f);
+                x->ug = dxh_user_cm(x);
             }
             max_pose_update(r,x->out,x->tgt,(s32)dxh_rw(r, DX_W_FRAME));
         }
@@ -1950,13 +2409,16 @@ static void dxh_update(u32 steps)
            Reduce the opaque core while the outer rings crest. */
         if (x->down == 1 && xdmax_polish() && g6m_national(x->out) == 151)
             burst *= 1.f - .34f * xdmax_ramp(f, 61, 87) * (1.f - xdmax_ramp(f, 114, 124));
+        if (x->mode == 2 && !x->down) burst = dc_lights(x->out, f, x->ug);
         dxh_v(r, DX_W_OG, feet); dxh_f(r, DX_W_UG, x->ug * burst);
         dxh_v(r, DX_W_EX, ex); dxh_v(r, DX_W_EY, ey); dxh_v(r, DX_W_EZ, x->ez);
         dxh_f(r, DX_W_HNOW, hnow); dxh_f(r, DX_W_HFULL, x->h_full);
         dxh_v(r, DX_W_FEET, feet);
-        if (x->mode == 4) mvfx_frame(r, x, f, feet, hnow);   /* (MOVES: an ordinary move's key, host/moves_fx.inc) */
-        if (dmh.on && (x->mode == 2 || x->mode == 3 || x->mode == 4))
-            dmh_poke_color(r, x->out, x->mode != 2 ? x->tgt : 0, (s32)dxh_rw(r, DX_W_FRAME), x->mode == 4 ? 3 : x->mode);
+        if (x->mode == 2) mxp_update(r, feet, hnow, x->ez, 0, 0.0f);
+        if (x->mode == 4) { mvfx_frame(r, x, f, feet, hnow); mvh_frame(r, x, f); }   /* (an ordinary move's key, host/moves_fx.inc; move_halves.inc) */
+        if (x->mode == 5) cmfx_frame(r, f);                   /* (a common effect's, host/common_fx.inc) */
+        if (dmh.on && x->mode >= 2)
+            dmh_poke_color(r, x->out, x->mode != 2 ? x->tgt : 0, (s32)dxh_rw(r, DX_W_FRAME), x->mode >= 4 ? 3 : x->mode);
         if (x->mode == 3) {   /* a move: the user's frame faces its target, the target's faces back */
             if (dmh.on) dmh_fps_tick(r);
             if (x->reach <= 0.0f && model && fac > 0.05f) x->reach = colo_model_joint_radius(G(model));
@@ -1976,6 +2438,7 @@ static void dxh_update(u32 steps)
             const f32 tez[3] = { -x->ez[0], 0.0f, -x->ez[2] };
             dxh_v(r, DX_W_TFEET, tf); dxh_f(r, DX_W_THEIGHT, th); dxh_v(r, DX_W_TEZ, tez);
             dxh_w(r, DX_W_TSIZE, x->tgt && g8d_active(x->tgt) ? 62 : 63);
+            mxp_update(r, feet, hnow, x->ez, x->tgt ? tf : 0, th);
             const int play_shots = g8d_cut_enabled() && dxh_env("COLO_DYNAMAX_FX_MOVE_CAM", 1.0f) > 0.5f && x->tgt;
             const GmmShot* plan = gmm_attack_plan((const char*)dxh.keys + DXH_KEY * x->key, play_shots);
             const int subject = !plan ? -1 : (plan->burst && f >= plan->cut);
@@ -1988,8 +2451,8 @@ static void dxh_update(u32 steps)
                 x->shot_track.machamp = national == 68 && !strcmp(plan->key, "max-rock");
                 x->shot_track.high_perch = x->m && x->m->swapped && national == 818 && !strcmp(plan->key, "max-ice");
                 if (x->shot_track.machamp || (user == 76 && !strcmp(plan->key, "max-rock")))
-                    gmm_launch_rock(r, x->shot_track.machamp);
-                gmm_exposure(r, plan->key);
+                    gmm_launch_rock(r, x->shot_track.machamp, x->exact ? hnow / 1500.0f / x->ug : 1.0f);
+                if (!x->exact) gmm_exposure(r, plan->key);
                 if (x->m && x->m->swapped && national == 826 && model && (rd32(model) & 0x10000000u)) {
                     /* The giant disc exceeds the game's ground shadow map.
                      * Omit its rectangular cast during the directed shot. */
@@ -2009,16 +2472,32 @@ static void dxh_update(u32 steps)
                         G8D_LOG("gen8: max shot radius %d raw %.2f body %.2f h %.2f framed %.2f\n",
                                 j, raw, body, h, x->shot_reach[j]);
                     }
+                    /* By the body itself (host/gen8_dmxcam.inc). A Gigantamax look keeps the measures its shots were composed with. */
+                    const G8DMon* giant = j ? x->tgt ? g8d_active_mon(x->tgt) : 0 : x->m;
+                    f32 real_h, real_reach;
+                    dc_base[r][j] = 0;
+                    dc_actor_net(r, actor, j, giant != 0, giant && giant->swapped);
+                    if (!(giant && giant->swapped) && dc_actor(actor, giant != 0, &real_h, &real_reach, &dc_base[r][j])) {
+                        G8D_LOG("gen8: max shot body %d: joints %.2f high, %.2f reach; body %.2f, %.2f, its lowest point %.2f up\n",
+                                j, h, x->shot_reach[j], real_h, real_reach, dc_base[r][j]);
+                        x->shot_h[j] = fmaxf(1, real_h); x->shot_reach[j] = real_reach;
+                    }
                 }
             }
+            if (plan && x->shot_h[0] > 0 && !x->seen) { x->seen = 1; dxh_pictures(x, plan, feet, tf, n, hnow, th); }
+            const f32 tcm = dxh_target_cm(x, th, n);
+            dxh_f(r, DX_W_TUNIT, tcm);
+            dxh_f(r, DX_W_VUNIT, subject == 1 && tcm > 0.0f ? tcm : x->ug);
+            dxh_f(r, DX_W_USKY, x->sky[0]); dxh_f(r, DX_W_TSKY, x->sky[1]);
+            dxh_w(r, DX_W_CUT, x->exact && plan && plan->hit ? plan->cut : 0);
             /* XD queues models one tick before the corresponding image.
              * Switch both draw lists together so a giant cannot obscure
              * the incoming subject on the first frame of its shot. */
             const int visible = plan && plan->burst && f == plan->cut - 1 ? 1 : subject;
-            if (dmh.on) dmh_visibility(r, x->out, x->tgt, plan ? f : (s32)dxh_rw(r, DX_W_FRAME), visible);
-            if (dmh.on && !plan) dmh_hp_windows(r, (s32)dxh_rw(r, DX_W_FRAME));
+            if (dmh.on && !x->closing) dmh_visibility(r, x->out, x->tgt, plan ? f : (s32)dxh_rw(r, DX_W_FRAME), visible);
+            if (dmh.on && !plan && x->closing != 2) dmh_hp_windows(r, (s32)dxh_rw(r, DX_W_FRAME));
             /* Sword's shots of the move (its c50 camera keys, c57 shakes baked in), until the particles end */
-            if (play_shots) {
+            if (play_shots && x->closing != 2) {
                 f32 eye[3], at[3], fov;
                 x->th = th; x->hnow_cam = hnow;
                 const int recorded = dxh_camera_at(x, f, eye, at, &fov, feet, tf);
@@ -2033,14 +2512,32 @@ static void dxh_update(u32 steps)
                         fov = 52;
                     }
                     gmm_uf = n / 1400.0f;
+                    gmm_tcm = x->exact ? tcm : 0.0f;
+                    for (int i = 0; i < 2; i++) gmm_wide[i] = x->exact ? x->wide[i] : 0.0f;
+                    gmm_side = x->exact ? x->side : 0.0f;
+                    gmm_front = x->exact && x->sizes;
+                    for (int i = 0; i < 2; i++) gmm_rock[i] = colo_dynamax_rock(r, x->ug, 1 + i);
                     if (dmh.on) gmm_keep_drawn(r, x->out, x->tgt);
                     if (dmh.on && recorded) dmh_camera(r, f, tf, tez, th, eye, at, &fov);
                     if (plan) {
                         /* Keep allies and trainers out of tight shots. The end-of-run
                          * and battle-reset paths already restore these sequences. */
-                        dxh_others(seq, tseq2, 0);
-                        gmm_direct(plan, &x->shot_track, f, subject ? tf : feet, x->ez, x->shot_h[subject], x->shot_reach[subject],
-                                   gmm_bound(n / 112.0f, 0.8f, 1.25f), fminf(feet[1], tf[1]), gmm_room(), eye, at, &fov);
+                        if (!x->closing) dxh_others(seq, tseq2, 0);
+                        const f32 *who = subject ? tf : feet, hangs = dc_base[r][subject];
+                        const f32 base[3] = { who[0], who[1] + hangs, who[2] };
+                        gmm_small_unit = subject ? th : 0;   /* (what the effects at the target are sized by) */
+                        const int own = recorded && subject && x->own && f >= x->own && f < plan->release;      /* (Sword's own shot of it: dxh_owns) */
+                        const f32 oe[3] = { eye[0], eye[1], eye[2] }, oa[3] = { at[0], at[1], at[2] }, ol = fov;
+                        gmm_direct(plan, &x->shot_track, f, base, x->ez, x->shot_h[subject], x->shot_reach[subject],
+                                   gmm_bound(n / 112.0f, 0.8f, 1.25f), fminf(feet[1], tf[1]) + 0.5f * hangs, gmm_room(), eye, at, &fov);
+                        if (own) { memcpy(eye, oe, sizeof oe); memcpy(at, oa, sizeof oa); fov = ol; }
+                        else if (!subject || !(dc_incoming(r, plan, f, tmodel2, tf, x->ez, th, fminf(feet[1], tf[1]), eye, at, &fov) ||
+                                          dc_broken_ground(r, plan, f, x->tgt && g8d_active(x->tgt), tf, x->ez, th, fminf(feet[1], tf[1]), eye, at, &fov)))
+                            dc_actor_shot(r, subject, subject ? tf : feet, fminf(feet[1], tf[1]), eye, at, &fov);
+                        if (!plan->burst && x->exact) {
+                            if (x->sizes) dxh_guard_shot(r, x, f, eye, at, fminf(dxh_guard_cm(r, f, eye, fov), x->cm[0]));
+                            x->guard = dxh_guard_cm(r, f, eye, fov);
+                        }
                         if (getenv("COLO_GMAXMOVES_SHOTLOG"))
                             G8D_LOG("gen8: max shot %s %d subject %d h %.2f reach %.2f eye %.3f %.3f %.3f at %.3f %.3f %.3f fov %.2f\n",
                                 plan->key, f, subject, x->shot_h[subject], x->shot_reach[subject], eye[0], eye[1], eye[2],
@@ -2086,6 +2583,11 @@ static void dxh_update(u32 steps)
                         G8D_LOG("gen8: dynamax fx: move frame %d: busiest set %u: %u particles at (%.1f %.1f %.1f) size %.3f; drawn %u seen, %u x 16 vertices\n", f,
                                 dxh_rw(r, DX_W_DBG_SET), dxh_rw(r, DX_W_DBG_N), (double)dxh_rf(r, DX_W_DBG_P), (double)dxh_rf(r, DX_W_DBG_P + 1),
                                 (double)dxh_rf(r, DX_W_DBG_P + 2), (double)dxh_rf(r, DX_W_DBG_S), dxh_rw(r, DX_W_DBG_DRAWN) >> 16, dxh_rw(r, DX_W_DBG_DRAWN) & 0xFFFF);
+#if !COLO_XD
+                    x->previous_held = x->shot_track.accent && x->cam && dxh_rw(r, DX_W_CAM_ON) == 1;
+                    if (x->previous_held)
+                        for (int k = 0; k < 3; k++) x->previous_eye[k] = dxh_rf(r, DX_W_CAM_EYE + k);
+#endif
                     dxh_v(r, DX_W_CAM_EYE, eye); dxh_v(r, DX_W_CAM_AT, at); dxh_f(r, DX_W_CAM_FOV, fov);
                     dxh_w(r, DX_W_CAM_ON, 1);
                     if (!x->cam || (f % 60) == 0)
@@ -2112,7 +2614,8 @@ static void dxh_update(u32 steps)
              * The native form swap and reveal still own ticks 96 and 502. */
             if (trainer_shot && f < G8C_FHIDE) dxh_recall_for_throw(seq, f);
             if (trainer_shot) xdmax_growth(r, x->out, model, f);
-            if (trainer_shot && xdmax_polish() && f >= 849 && !x->m->swapped) {
+            if (x->mode == 1 && f < G8C_FHIDE) dc_remember(x->out, model);
+            if (trainer_shot && xdmax_polish() && f >= 849 && !x->m->swapped && !dc_on()) {
                 /* These broad groups have more width than height. The
                    original hero camera starts above the lead face. Keep
                    the same bearing and settle on that face below the ears. */
@@ -2158,6 +2661,7 @@ static void dxh_update(u32 steps)
                     }
                 }
             }
+            if (trainer_shot && xdmax_polish()) dc_entrance(model, x->m->k, f, feet, eye, at, &fov);
             if (trainer_shot || dxh_camera_at(x, f, eye, at, &fov, ot, feet)) {
                 if (x->mode == 2) {
                     float center = feet[1] + .5f * (hnow > 1.f ? hnow : 10.f);
@@ -2197,15 +2701,18 @@ static void dxh_update(u32 steps)
     (void)cam_wanted;
     /* The final attack may have been the last active run. Consume the camera
      * release on this tick so XD recovers its normal lens and camera updates. */
-    if (!any && !release_attack) return;
+    const int auras = dxa_update(steps);
+    if (!any && !release_attack && !auras) return;
+    cmfx_hold();
     colo_dmxfx_camera();
-    if (!any) return;
+    if (!any && !auras) return;
     colo_dmxfx_step(steps);
 }
 /* the battle ends, or the run's Pokemon goes: every run stops at once, every borrowed byte back */
 static void dxh_reset(void)
 {
     mvfx_reset();
+    cmfx_reset();
     xdmax_fade_tick(1);
     xdm.active=0; xdm.root=0;
     for (int r = 0; r < DX_RUNS; r++) {
@@ -2215,7 +2722,9 @@ static void dxh_reset(void)
         dxh_w(r, DX_W_ON, 0);
         dxh_free(r);
     }
+    dxa_reset();
     if (dxh.stage) { colo_dmxfx_camera(); colo_dmxfx_step(0); }
+    memset(&dc_near, 0, sizeof dc_near);
     dxh_others(0, 0, 1);
     dxh_hud_closed = 0;   /* (the battle's end closes them its own way) */
     for (int s = 0; s < SLOTS; s++) if (dxt[s].hidden) dxh_trainer_back(s);
@@ -2232,6 +2741,12 @@ static int dxh_playing_entrance(G8DMon* m)
 static int dxh_playing_move(G8DMon* m)
 {
     for (int r = 0; r < DX_RUNS; r++) if (dxr[r].on && dxr[r].m == m && dxr[r].mode == 3) return 1;
+    return 0;
+}
+/* the shots of its move are still to come or on (closing 2: its camera went, only its last effects still play) */
+static int dxh_move_shots(G8DMon* m)
+{
+    for (int r = 0; r < DX_RUNS; r++) if (dxr[r].on && dxr[r].m == m && dxr[r].mode == 3 && dxr[r].closing != 2) return 1;
     return 0;
 }
 static int dxh_have_keys(void) { return dxh.f && dxh.stage; }

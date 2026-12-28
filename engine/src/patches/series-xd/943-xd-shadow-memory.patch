@@ -1,0 +1,27 @@
+# port: the memory of a shadow's picture gets a running number as it is made, so that the renderer, which stores a copied picture a
+# frame late, never takes a later owner of the memory for the picture (the reason: host/xd/shadow_memory.c).
+--- a/src/game/maximum/GSAPI/baselib/shadow_base.cpp
++++ b/src/game/maximum/GSAPI/baselib/shadow_base.cpp
+@@ -89,6 +89,12 @@
+ void* GSmemAllocAlignFromEnd(u32 size, int align);
+ void GSmemFree(void* ptr);
+ void DCFlushRange(void* addr, u32 nBytes);
++#ifdef COLO_XD
++#ifdef __cplusplus
++extern "C"
++#endif
++void colo_xd_shadow_picture_made(void* picture, u32 size);   /* port: host/xd/shadow_memory.c */
++#endif
+ 
+ static u8 shadow_debug = 0;
+ 
+@@ -196,6 +202,9 @@
+         HSD_ASSERT(283, size > 0);
+         GC_SETPTR(idesc->image_ptr, GSmemAllocAlignFromEnd(size, 0x20));
+         if (GC_PTR(void*, idesc->image_ptr)) {
++#ifdef COLO_XD
++            colo_xd_shadow_picture_made(GC_PTR(void*, idesc->image_ptr), size);
++#endif
+             DCFlushRange(GC_PTR(void*, idesc->image_ptr), size);
+             GC_SETBE16(idesc->width, width);
+             GC_SETBE16(idesc->height, height);

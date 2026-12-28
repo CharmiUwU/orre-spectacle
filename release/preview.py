@@ -10,6 +10,7 @@ import zipfile
 root=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(root),str(root/'release')]
 import game_archive
+from spectacle import VERSION
 from tools import stock_archives
 from tools.common import require,seal,verify
 
@@ -39,9 +40,9 @@ def review(source):
 def audit(folder):
     game_archive.check_venue_profiles()
     source=sources()
-    expected={f'Orre-11g-{name}-preview.zip':key for key,(name,_) in game_archive.KITS.items()}
-    expected.update({f'Orre-11g-{key}-preview.zip':key for key in stock_archives.LABELS})
-    require(verify(folder)==len(expected)==25,'Incomplete release')
+    expected={f'Orre-{VERSION}-{name}-preview.zip':key for key,(name,_) in game_archive.KITS.items()}
+    expected.update({f'Orre-{VERSION}-{key}-preview.zip':key for key in stock_archives.LABELS})
+    require(verify(folder)==len(expected)==26,'Incomplete release')
     require({p.name for p in folder.glob('*.zip')}==set(expected),'Unexpected download list')
     entries=0
     for name,selection in expected.items():

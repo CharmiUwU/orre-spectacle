@@ -1,0 +1,76 @@
+# XD's own effects at a Dynamax giant (its 354 moves', a status', a stat change's). XD draws them by the class of the Pokemon's size
+# (ModelSequence::GetModelScale: .5 to 3.25; 1 at a body of 13 to 22 units, 3.25 at Wailord's 74), and a giant kept the class of its own
+# small model: Gust was a whirl inside Machamp's leg. colo_dynamax_effect_scale (host/max_points.inc) gives a giant the scale of a body of
+# its height, and hands back every other Pokemon's own. Its particles' lights, ways and whirls grow with it (as 921 has it for a form change).
+# The cameras ask GetModelScale itself and are not changed here (918).
+diff --git a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+--- a/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/modelSequence.cpp
+@@ -1592,6 +1592,7 @@
+     }
+ }
+ 
++extern "C" f32 colo_dynamax_effect_scale(void* model, f32 own);   /* port: host/max_points.inc: `own`, or a Dynamax giant's */
+ void ModelSequence::Sleep() {
+     if (!(m_flags & 2)) {
+         if (m_sleepAnim->enabled != 0 && m_mouthState != 2) {
+@@ -1607,7 +1608,7 @@
+         if (m_sleepGen != 0) {
+             GSpart* part = GetPart(NULL_JOINT_1);
+             if (part != 0) {
+-                f32 s = GetModelScale(true);
++                f32 s = colo_dynamax_effect_scale(m_model, GetModelScale(true));   /* port: at a Dynamax giant */
+                 GSvec scale;
+                 scale.x = s;
+                 scale.y = s;
+@@ -1650,7 +1651,7 @@
+         if (m_iceGen != 0) {
+             GSpart* part = GetPart(NULL_JOINT_16);
+             if (part != 0) {
+-                f32 s = GetModelScale(true);
++                f32 s = colo_dynamax_effect_scale(m_model, GetModelScale(true));   /* port: at a Dynamax giant */
+                 GSvec scale;
+                 scale.x = s;
+                 scale.y = s;
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequenceEntry.cpp
+@@ -1460,6 +1460,7 @@
+ }
+ }
+ 
++extern "C" f32 colo_dynamax_effect_scale(void* model, f32 own);   /* port: host/max_points.inc: `own`, or a Dynamax giant's */
+ extern "C++" {
+ s32 ModelEntry::Start() {
+     s32 sp8;
+@@ -1549,6 +1550,7 @@
+             }
+         }
+         temp_f1 = ((ModelSequence*)(var_r30))->GetModelScale(!(temp_r28 & 0x10000000));
++        temp_f1 = colo_dynamax_effect_scale(((ModelSequenceLayout*)var_r30)->m_model, temp_f1);   /* port: at a Dynamax giant */
+         scl.x = temp_f1;
+         scl.y = temp_f1;
+         scl.z = temp_f1;
+@@ -1947,6 +1949,13 @@
+             }
+         }
+         temp_f1 = ((ModelSequence*)(var_r29))->GetModelScale(!(temp_r27 & 0x10000000));
++        {   /* port: at a Dynamax giant as large as the giant: the lights themselves, their ways and whirls, not only their spread */
++            f32 giant = colo_dynamax_effect_scale(((ModelSequenceLayout*)var_r29)->m_model, temp_f1);
++            if (giant != temp_f1) {
++                temp_f1 = giant;
++                THIS_F(u32 *, 0x34, unk34) |= 0x15A0;
++            }
++        }
+         scl.x = temp_f1;
+         scl.y = temp_f1;
+         scl.z = temp_f1;
+@@ -2259,7 +2268,7 @@
+     }
+     if (owner != 0) {
+         val = ((ModelSequenceLayout*)owner)->m_model;
+-        scale = owner->GetModelScale(!(flags & 0x10000000));
++        scale = colo_dynamax_effect_scale(val, owner->GetModelScale(!(flags & 0x10000000)));   /* port: at a Dynamax giant */
+     }
+     switch (m_type) {
+     case 0: {

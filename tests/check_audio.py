@@ -1,4 +1,4 @@
-"""Validate a full 11g audio bank without starting Orre or playing a sound."""
+"""Validate a full audio bank without starting Orre or playing a sound."""
 import argparse
 from collections import Counter
 import mmap
@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from check_effects import need, sound
+from check_effects import need, sound, SOUNDS
 
 
 def rows(data):
@@ -43,13 +43,13 @@ def compare(file, reference):
 def check(file,reference=None):
     indexed=sound(file)
     groups=Counter(key.partition('-')[0] for key,side in indexed)
-    need(groups=={'z':88,'move':1028,'entrance':4,'return':6,'max':38,'gmax':66},'Missing sound families')
+    need(groups==SOUNDS,'Missing sound families')
     for (name,side),(ticks,samples,_) in indexed.items():
         if name.startswith('z-'):
             need(side==0,'Unexpected extra Z audio channel')
         else:
             need((name,1-side) in indexed,'Missing alternate mix for '+name)
-    print('1,230 sound entries passed. All 514 regular sequences and 57 Max or transition sequences have two mixes.')
+    print(f'{len(indexed):,} sound entries passed. Every sequence but the Z-Moves has a mix for each side.')
     if reference:
         compare(file,reference)
 

@@ -51,8 +51,8 @@ static void ash_change(int on,const char* reason)
 {
     unsigned old=atomic_load_explicit(&command,memory_order_relaxed);
     if(on){
-        /* Only the Music volume controls this song. The broadcast overlay
-         * gets the same event even when the game's music channel is muted. */
+        /* Only the Music volume controls this song. The event
+         * is sent even when the game's music channel is muted. */
         if(load_theme())atomic_store_explicit(&command,((old+2u)|1u),memory_order_release);
     }else atomic_store_explicit(&command,old&~1u,memory_order_release);
     colo_harness_ash_music(on,reason);

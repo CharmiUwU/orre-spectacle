@@ -1,0 +1,81 @@
+# port: a battle shot that follows its Pokemon went on after a script had taken the camera from it: over the script's last view, which rests
+# until the battle's next shot, it turned the aim up by the height of a part of that Pokemon (in a quarter of a second, or a little further
+# each time the view rested), and set its own lens. Such a shot is over now, unless the script has put the view from before back. A result
+# that is about the one it was of asks for it again.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -353,8 +353,19 @@
+ /* Port: the shot of whom a move's result is about, asked for while the move's script still had the camera (colo_xd_result_shot).
+  * Any other shot takes its place: they all come through here */
+ static WazaSequence* colo_result_waits;
++
++/* Port: a script has taken the camera from the battle's shot, and its own last view rests until the battle's next one. A shot that
++ * follows its Pokemon would go on over it: every tick it turns the aim up by the height of a part of that Pokemon, and has its own
++ * lens. Unless the view from before was put back (colo_camera_given_back: port_src/xd/dmxfx.c), such a shot is over */
++extern "C" { u8 colo_camera_given_back; }
++static bool colo_shot_lost;
++static bool colo_shot_was_lost;   /* (before the script that has the camera now) */
++static bool colo_result_is_his;   /* a result is about the one the lost shot is of: it begins again (colo_xd_result_shot) */
+ 
+ static inline void ClearCameraState(void) {
++    colo_shot_lost = false;
++    colo_shot_was_lost = false;
++    colo_result_is_his = false;
+     colo_result_waits = 0;
+     colo_battle_shot(0, 0.0f, 0);
+     battleGridResetModelVisibilityFlags();
+@@ -417,6 +428,11 @@
+ 
+ void battleCameraUpdate(void) {
+     if (colo_mega_camera_scripted) {
++        if (!colo_late_check) {
++            colo_shot_was_lost = colo_shot_lost;
++        }
++        colo_shot_lost = true;
++        colo_camera_given_back = 0;
+         colo_late_check = true;
+         return;
+     }
+@@ -424,19 +440,29 @@
+         WazaSequence* late = colo_late_shot;
+         colo_late_check = false;
+         colo_late_shot = 0;
++        if (colo_camera_given_back) {
++            colo_shot_lost = colo_shot_was_lost;
++        }
+         if (late != 0 && g_mode == 2 && late == gActiveWazaSequenceCamera && wazaSequenceSysIsValidWaza(late) &&
+             late->resource == 0) {
+             battleCameraStartWaza(late);
+             colo_shot_comes();
+         } else if (colo_result_waits != 0 && wazaSequenceSysIsValidWaza(colo_result_waits)) {
+             battleCameraStartWaza(colo_result_waits);
++            colo_shot_comes();
++        } else if (colo_result_is_his && colo_shot_lost && g_mode == 2 &&
++                   wazaSequenceSysIsValidWaza(gActiveWazaSequenceCamera) && gActiveWazaSequenceCamera->resource == 0) {
++            battleCameraStartWaza(gActiveWazaSequenceCamera);
+             colo_shot_comes();
+         }
++        colo_result_is_his = false;
+         colo_result_waits = 0;
+     }
+     switch (g_mode) {
+     case 2:
+-        _battleCameraUpdateWaza();
++        if (!colo_shot_lost) {
++            _battleCameraUpdateWaza();
++        }
+         break;
+     case 1:
+         if (!(u8)cameraMoveEndCheckSpecial(0)) {
+@@ -482,9 +508,11 @@
+ void colo_xd_result_shot(NullSequence* seq, int already) {
+     WazaSequence* shot;
+     if (already) {
++        colo_result_is_his = colo_mega_camera_scripted != 0;
+         colo_result_waits = 0;
+         return;
+     }
++    colo_result_is_his = false;
+     if (colo_mega_camera_scripted && colo_result_waits != 0 && wazaSequenceSysIsValidWaza(colo_result_waits) &&
+         colo_result_waits->target == seq) {
+         return;

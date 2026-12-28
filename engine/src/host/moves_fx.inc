@@ -1,15 +1,15 @@
-/* ---- MOVES (moves job): Sword's own animation of an ordinary move in place of XD's stand-in ("mode 4") ----
+/* ---- Sword's own animation of an ordinary move in place of XD's stand-in ("mode 4") ----
  * Included by host/gen8_dynamax.inc right after gen8_dmxfx.inc (it uses that file's player, file and runs).
  *
  * The expansion's later moves play a related XD move's animation (a stand-in: host/xd/packs.c sync_moves copies the
- * plays-as move's function row). With COLO_MOVES_FX set to a table (tools/movespack.py 'MVFX'), a move that has a row
+ * plays-as move's function row). With COLO_MOVES_FX set to a table ('MVFX'), a move that has a row
  * there plays Sword's script instead: the key move-<national> of the particle file (COLO_DYNAMAX_PTCL: Sword's sets,
  * placements, camera shots) and of the sound file (COLO_DYNAMAX_FX: Sword's mix, the user's side). The game's own battle
  * script runs as before; only two of its commands are met here (series-xd 911-xd-moves-fx.patch):
  *   WS_WAZA_EFFECT  colo_moves_fx_start: the key starts instead of XD's .wzx (XD's own when it says no)
  *   WS_EFFECT_WAIT  colo_moves_fx_wait: the script waits for the key's hit frame (impact 0..3) or its end (impact 4),
  *                   then XD's damage, HP bar and messages run as after its own animation's impact.
- * Not for a Dynamaxed user (its Max Moves are GMAXMOVES' keys), nor with the battle's animations off (XD's own path).
+ * Not for a Dynamaxed user (its Max Moves have keys of their own), nor with the battle's animations off (XD's own path).
  *
  * The player (port_src/xd/dmxfx.c) is not changed: the run is the host's mode 4 (gen8_dmxfx.inc: no Max-Move logic) and
  * the player is told mode 3 (a move: user and target frames). What differs from a Max Move is worked out here each
@@ -26,7 +26,8 @@
  * Switches: COLO_MOVES_FX (the table; unset or 0: all of this off, XD as before), COLO_MOVES_FX_CAM=0 (XD's battle
  * camera), COLO_MOVES_FX_MOTIONS=0 (no XD motions played), COLO_MOVES_FX_SECTIONS="phys,spec,status,damage" (the
  * model sections), COLO_MOVES_FX_GAIN (the mix's gain in thousandths, 1000), COLO_MOVES_FX_ONLY=n,n.. (only these
- * national numbers), COLO_MOVES_FX_LOG=1 (each run's steps), 2 (+ XD's own animations' sections, a probe). */
+ * national numbers), COLO_MOVES_FX_LOG=1 (each run's steps), 2 (+ XD's own animations' sections, a probe),
+ * COLO_MOVES_FX_HITS=0 (no sound of the blow's damage: move_hits.inc). */
 #if COLO_XD
 /* XD's Pokemon model sections played for the user's attack and the target's damage (COLO_MOVES_FX_SECTIONS) */
 enum { MVFX_SEC_PHYS = 2, MVFX_SEC_SPEC = 1, MVFX_SEC_STATUS = 1, MVFX_SEC_DAMAGE = 8 };   /* (probed: XD's own Mist Ball plays user 1, Superpower user 2, both target 8) */
@@ -51,7 +52,16 @@ static struct {
  * pass, often after the camera and sound have already been released.
  * Keep only the caster identity until the next real move begins. */
 static gptr mvfx_cast;
-static void mvfx_new_use(void) { mvfx_cast=0; mv.mine=0; }
+static void classic_new_use(void), classic_lasting_steps(void);
+static void mvd_forget(void);      /* (host/move_doubles.inc) */
+static void mvd_show_all(void);
+static void mvb_let_go(const char *why), mvb_asks(void);     /* (host/move_blows.inc: moves that strike several times) */
+static void mvhit_new_use(void);   /* (host/move_hits.inc: the sound of a blow's damage) */
+static u32 mvfx_opened;      /* the tick at which the battle opened its last move (host/move_fell.inc) */
+static gptr mvfx_about;      /* whom a row at a turn's end is about (host/moves_classic.inc, mvfx_turn_row); 0: a move in its own turn */
+static u32 mvo_since;        /* when the bar of a status move's own user came (mvfx_own_hp); 0: not in this move */
+static void mvfx_new_use(void) { mvfx_opened=g8d_now(); mvb_let_go("another use"); mvfx_cast=0; mv.mine=0; mvfx_about=0; mvo_since=0; classic_new_use(); mvd_forget(); mvhit_new_use(); }
+static void mvl_next(gptr out);     /* (below) a further target's turn */
 static int mvfx_log(void) { const char* e = getenv("COLO_MOVES_FX_LOG"); return e && *e ? atoi(e) : 0; }
 static int mvfx_load(void)
 {
@@ -77,6 +87,7 @@ static int mvfx_load(void)
         }
     }
     fclose(f);
+    classic_lasting_steps();
     colo_log("moves fx: %s: %u ordinary animations, %u hide steps\n", path, mvt.n, mvt.hides);
     return 1;
 }
@@ -108,6 +119,38 @@ static int mvfx_section(int which)
     }
     return sec[which & 3];
 }
+/* whose motions these are */
+static gptr mvfx_model_of(gptr secs)
+{
+    for (int i = 0; i < SLOTS; i++) {
+        const gptr seq = g4.b[i].out ? fightOutPokemon_GetSequencePtr(g4.b[i].out) : 0;
+        if (seq && rd32(seq + 0x9C) == secs) return dxh_model_of_seq(seq);
+    }
+    return 0;
+}
+/* A model may carry a second physical (3) or special (12) attack and a roar (14). Of its two attacks a move takes the one its game
+ * shows it with, or the one that looks at the target where the other turns away from it (host/xd/modelattacks.inc); where either will do,
+ * the move's own number picks, so a move always looks the same. Status moves use the roar. A model without them has
+ * the first attack or the idle there: the section is used only if its motion is a different, filled one.
+ * COLO_MOVES_FX_VARIETY=0: the first attack for every move; COLO_MOVES_FX_PICKS=0: by the move's number alone, as before. */
+static int mvfx_varied(gptr secs, int which, u32 nat)
+{
+    static const u8 alt[3] = { 3, 12, 14 };
+    extern int colo_model_attack(gptr model, int shot, u32 nat);
+    const int sec = mvfx_section(which);
+    if (!secs || which < 0 || which > 2 || dmh_off("COLO_MOVES_FX_VARIETY")) return sec;
+    if (sec < 1 || sec > 16) return sec;
+    const gptr s = secs + 0xD0 * (u32)alt[which];
+    if (!rd32(s + 4)) return sec;
+    const u32 motion = rd32(s + 0x90);   /* (0x8C: how it plays, 0x90: the motion) */
+    if (motion == rd32(secs + 0x90) || motion == rd32(secs + 0xD0 * (u32)sec + 0x90)) return sec;
+    if (which < 2) {
+        const int own = dmh_off("COLO_MOVES_FX_PICKS") ? -1 : colo_model_attack(mvfx_model_of(secs), which, nat);
+        if (own < 0 ? !((nat ^ nat >> 2 ^ nat >> 5) & 1) : !own) return sec;
+    }
+    return alt[which];
+}
+static void mvflinch_new(gptr seq, int section);        /* (host/move_motion.inc: a blow is felt once) */
 static void mvfx_motion(gptr out, int section, const char* what)
 {
     const gptr seq = out ? fightOutPokemon_GetSequencePtr(out) : 0;
@@ -115,24 +158,33 @@ static void mvfx_motion(gptr out, int section, const char* what)
     const gptr secs = rd32(seq + 0x9C);
     const u32 n = secs ? rd32(secs + 0xD0 * (u32)section + 4) : 0;
     Sequence_DoAnimation(seq, section);
+    if (section == mvfx_section(3)) mvflinch_new(seq, section);
     if (mvfx_log()) colo_log("moves fx: %s %08x section %d (%u motions) at frame %d\n", what, out, section, n, (int)(g8d_now() - mv.started));
 }
+#include "moves_classic.inc"
+static int mvsent_script(void), mvsent_stays(gptr seq);     /* (host/move_motion.inc: Roar's script, that sends one off) */
 static void mvfx_show_all(void)
 {
     extern void Sequence_SetVisibility(gptr seq, u32 visible);
     for (int w = 0; w < 2; w++) {
         if (!mv.hidden[w]) continue;
         const gptr out = w ? mv.tgt : mv.user;
-        if (out && fightOutPokemon_GetSequencePtr(out) == mv.hidden[w]) Sequence_SetVisibility(mv.hidden[w], 1);
+        if (out && fightOutPokemon_GetSequencePtr(out) == mv.hidden[w] && !(w ? mvsent_stays(mv.hidden[1]) : classic_stays_away())) Sequence_SetVisibility(mv.hidden[w], 1);
         mv.hidden[w] = 0;
     }
+    mvd_show_all();
 }
 #include "move_motion.inc"
+#include "move_points.inc"
+#include "move_doubles.inc"       /* a battle of two against two */
+#include "max_points.inc"
 static void mvfx_end(void)
 {
     mvfx_show_all();
     mvpose_end();
+    classic_ended();
     if (mv.r >= 0) dxh_others(0,0,1);
+    mvd_over();
     mv.r = -1; mv.user = mv.tgt = 0;
 }
 
@@ -142,9 +194,21 @@ enum { MVFX_USUM = -2 };
 static int mvfx_usum_begin(void);
 static void mvfx_usum_stop(void);
 static int mvfx_usum_tick(void);
+/* (host/move_timing.inc: when the move strikes, when it is over, and what else it asks of the actors) */
+static void mvtime_new(void);
+static int mvtime_hit(void), mvtime_over(s32 f), mvtime_later(u32 hit_index);
+static void mvtime_waited(void);
+static void mvf_dark(s32 f);      /* (host/move_fell.inc) */
+static void mvcry_new(void);   /* (host/move_cries.inc) */
+/* (host/move_blows.inc: a move that strikes several times plays its script, or a part of it, for each hit, and keeps the picture until the next) */
+static int mvb_next(gptr attacker, u32 nat, u32 hit_index), mvb_holds(void);
+static void mvb_new(u32 hit_index, int again), mvb_started(int r);
+static u32 mvb_sound(u32 end);
+static f32 mvb_radius(int w, gptr out, f32 r);
+static int mvb_push(int push), mvb_from(void);
 static int mvfx_live(int r)
 {
-    return mv.r == r && g8d_now()-mv.started < mv.frames;
+    return mv.r == r && (!mvtime_over((s32)(g8d_now()-mv.started)) || mvb_holds());
 }
 static void mvfx_released(int r)
 {
@@ -159,7 +223,9 @@ static void mvfx_released(int r)
  * for accuracy, damage, messages, and the original fallback animation. */
 u32 colo_moves_fx_key(u32 waza, u32 phase, u32 hit_index)
 {
+    mvb_asks();
     mv.mine = 0;  /* also detach the previous waits on a miss */
+    if (classic_is(waza)) return classic_key(waza, phase, hit_index);
     if (waza < 375 || waza >= 10000 || !mvfx_load()) return waza;
     const u32 nat=waza-20;
     if (mvfx_row(10000+nat)) return phase ? waza : waza+10000;
@@ -208,8 +274,7 @@ static void mvfx_rend_sparks(int r)
  * ten-tick fade in the loaded DMPL. Leave explicit spans alone. */
 static void mvfx_sword_bursts(int r, u32 nat)
 {
-    const int exchange=nat==384 || nat==385 || nat==470 || nat==471 || nat==493 || nat==683;
-    if (nat!=460 && nat!=680 && nat!=383 && nat!=387 && nat!=457 && nat!=479 && !exchange) return;
+    if (nat!=460 && nat!=680 && nat!=383 && nat!=457 && nat!=479) return;
     if (nat==460) mvfx_rend_sparks(r);
     const gptr key = dxh_rw(r,DX_W_PLACE);
     const u32 n = rd32(key+0x20), off = rd32(key+0x24), bytes = dxh.place_size;
@@ -218,7 +283,7 @@ static void mvfx_sword_bursts(int r, u32 nat)
         const gptr e = dxh.place+off+0x50*i;
         if (nat==383 || nat==457 || nat==479) {
             const char* name=(const char*)G(e);
-            const u32 sc=rd32(e+0x40), tr=rd32(e+0x3c);
+            const u32 sc=rd32(e+0x40);
             f32 size=0;
             if (nat==383) {
                 if (!strncmp(name,"ew383_jump",48)) size=.36f;
@@ -226,29 +291,9 @@ static void mvfx_sword_bursts(int r, u32 nat)
                 if (!strncmp(name,"ew383_at_light",48)) size=1.05f;
             }
             if (nat==457 && !strncmp(name,"ew457_df_hitend",48)) size=1.23f;
-            if (nat==479 && !strncmp(name,"ew479_at_rock",48) && rd8(e+0x38)==2 && tr<=bytes-56) {
-                /* Launch clear of a thick torso. The rising shot
-                 * reaches the aerial cut before the c2 drop. */
-                const gptr p=dxh.place+tr;
-                wrf32(p+16,180.f);
-                wrf32(p+28+12,219.f);
-                wrf32(p+28+16,750.f);
-                size=2.45f;
-            }
+            if (nat==479 && !strncmp(name,"ew479_at_rock",48)) size=2.45f;
             if (size>0 && rd8(e+0x39)==1 && sc<=bytes-20)
                 for (int k=0;k<3;k++) wrf32(dxh.place+sc+4+4*k,size);
-            continue;
-        }
-        if (exchange || nat==387) {
-            /* Point 15 is ground-level here. The exchange orbs meet at
-             * the body. Last Resort's charge, muzzle and star follow
-             * the caster through the lunge. Keep its target dust low. */
-            const u32 tr=rd32(e+0x3c), nt=rd8(e+0x38);
-            if (tr>bytes || nt>(bytes-tr)/28) continue;
-            for (u32 j=0;j<nt;j++) {
-                const gptr t=dxh.place+tr+28*j;
-                if (rd8(t+4)==5 && rd8(t+7)==15 && (nat!=387 || !rd8(t+6))) wr8(t+7,5);
-            }
             continue;
         }
         const u16 start = rd16(e+0x30);
@@ -315,7 +360,9 @@ static void mvfx_shared_placements(int r)
 int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
 {
     mv.mine = 0;
-    if (waza < 375 || !attacker || !mvfx_load()) return 0;
+    mvl_next(0);
+    const int old = classic_is(waza);   /* one of the game's own 354 (host/moves_classic.inc) */
+    if ((waza < 375 && !old) || !attacker || !mvfx_load()) return 0;
     /* Z-Shed Tail has no replacement attack. Its Z opening and stat
      * reset finish before the ordinary command plays the tail transfer.
      * Keep the fallback for a pending opening and every damaging Z. */
@@ -349,9 +396,9 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
         }
         if (variant && mvfx_row(variant)) waza=variant+20;
     }
-    const u32 nat = waza - 20, base = waza % 10000;
+    const u32 nat = old ? classic_row(waza) : waza - 20, base = waza % 10000, number = old ? base : base - 20;
     const u8* row = mvfx_row(nat);
-    if (!row || base < 375 || (!mvfx_only(nat) && !mvfx_only(base-20))) return 0;
+    if (!row || (base < 375 && !old) || (!mvfx_only(nat) && !mvfx_only(number)) || mvfx_kept(number)) return 0;
     const u16 flags = dxh_be16(row+2), frames = dxh_be16(row+20);
     const u8 source = row[27];
     if (!frames || frames > 3600 || dxh_be16(row+22) > frames || row[26] > 3 || row[30] > 1 ||
@@ -367,22 +414,31 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
         if (ally) defender=ally;
     }
     if (!defender || (flags & 2u)) defender=attacker;
-    if (g8d_active(attacker)) return 0;   /* (a Dynamaxed user's moves are Max Moves: GMAXMOVES') */
-    /* Bouncy Bubble already animates the returning water. XD's drain
-     * script issues a second effect after the 201-tick scene to show
-     * the heal alone. Consume just that cue, preserving the script's
-     * HP change and Parental Bond's separately calculated attack. */
-    if (source==7 && nat==733 && mvfx_cast==attacker && mv.nat==nat &&
-        mv.r==-1 && !g6m_bond_now && hit_index==mv.hit_index+1u) {
-        if (mvfx_log()) colo_log("moves fx: move-733 drain return %u already played\n",hit_index);
+    if (g8d_active(attacker) && !mvfx_hurt_row) return 0;   /* (a Dynamaxed user's moves are Max Moves, with keys of their own. What its G-Max move left on the field hurts beside it) */
+    if (mvfx_cast==attacker && mv.nat==nat && mvsent_script()) {     /* (Dragon Tail and Circle Throw: the target has been struck, and goes now) */
+        if (mvfx_log()) colo_log("moves fx: move-%u: its target is sent off, and the picture is not played again\n",nat);
+        mv.mine=1;
+        return 1;
+    }
+    const int blow = mvb_next(attacker, nat, hit_index);     /* (the next strike: a run of its own, in the place of the last one's) */
+    if (old && !blow) {
+        const int part = classic_part(waza, nat, attacker, defender, hit_index);
+        if (part >= 0) return part;
+    }
+    /* The part of a script that comes back to the user, or goes on to the target, after the one timeline had both (Bouncy
+     * Bubble's returning water, Horn Leech, Switcheroo): only its cue is consumed, the script's HP change stays. */
+    if (!old && !blow && mvfx_cast==attacker && mv.nat==nat && !(mv.flags & 5u) && classic_way_back(base, hit_index)) {
+        if (mvfx_log()) colo_log("moves fx: move-%u part %u: its one timeline had it\n",nat,hit_index);
         mv.mine=1;
         return 1;
     }
     /* Flags 1 and 4 mean one timeline per use (spread, or a single
      * authored sequence containing all strikes). A single visual strike
      * such as Water Shuriken still gets its own playback for every hit. */
-    if (mvfx_cast==attacker && mv.nat==nat && (mv.flags & 5u) && mv.r==-1) {
-        if ((mv.flags&1u) && mv.tkind && mv.ukind!=3 && defender!=attacker && !dmh_off("COLO_MOVES_FX_MOTIONS")) {
+    /* (or the use's run is over before the length it was authored with, and the script never waited for its end) */
+    const int later = !blow && mvfx_cast==attacker && mv.nat==nat && mv.r==-1 ? mvtime_later(hit_index) : 0;
+    if (!blow && mvfx_cast==attacker && mv.nat==nat && ((mv.flags & 5u) || later) && mv.r==-1) {
+        if (((mv.flags&1u) || later>1) && mv.tkind && mv.ukind!=3 && defender!=attacker && !dmh_off("COLO_MOVES_FX_MOTIONS") && !mvd_felt(defender)) {
             const int section=mvfx_section(3);
             const gptr seq=fightOutPokemon_GetSequencePtr(defender);
             const gptr secs=seq && rd32(seq+8)==1 ? rd32(seq+0x9c) : 0;
@@ -390,12 +446,14 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
                 mvfx_motion(defender,section,"spread");
         }
         if (mvfx_log()) colo_log("moves fx: move-%u additional hit %u target %08x after full timeline\n",nat,hit_index,defender);
+        mvl_next(defender);
         mv.mine=1;
         return 1;
     }
-    if (mvfx_cast==attacker && (mv.r == MVFX_USUM || (mv.r >= 0 && dxr[mv.r].on && dxr[mv.r].mode == 4)) && mv.user == attacker && mv.nat == nat && g8d_now() - mv.started < 2u * mv.frames + 60u) {
+    if (!blow && mvfx_cast==attacker && (mv.r == MVFX_USUM || (mv.r >= 0 && dxr[mv.r].on && dxr[mv.r].mode == 4)) && mv.user == attacker && mv.nat == nat && g8d_now() - mv.started < 2u * mv.frames + 60u) {
         if (mvfx_log()) colo_log("moves fx: move-%u again (hit %u, target %08x): the key that plays goes on\n", nat, hit_index, defender);
         if (mv.r >= 0) mvfx_target_added(defender, hit_index);
+        mvl_next(defender);
         mv.mine = 1;
         return 1;   /* (a spread move's next target, a later hit: one run, as Sword's) */
     }
@@ -408,7 +466,7 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
         if (!m) return 0;
         r = dxh_start(m, key, 4, defender);
         if (r < 0) { colo_log("moves fx: %s did not start: XD's own animation\n", key); return 0; }
-        if (source==1) mvfx_sword_bursts(r,nat);
+        if (source==1 && !(rd32(dxh_rw(r,DX_W_BLOB)+0x2c)&0x100u)) mvfx_sword_bursts(r,nat);   /* (0x100: baked again, the scripts' own numbers) */
         if (source==4 || source==5) mvfx_shared_placements(r);
         /* Mode 4 owns the field and timings, with the player's regular
          * move pass for every XD draw. Keep camera-only keys alive. */
@@ -420,6 +478,10 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
     mv.r = r; mv.user = attacker; mv.tgt = defender ? defender : attacker; mv.nat = (u16)nat;
     mv.frames = dxh_be16(row + 20); mv.hit = dxh_be16(row + 22); mv.ufr = dxh_be16(row + 24); mv.ukind = row[26];
     mv.tfr = dxh_be16(row + 28); mv.tkind = row[30];
+    /* (Fire Blast, Gigaton Hammer: at this tick their scripts have shown the user again, put both home and let go of the camera. What is left
+     * of their data is empty: the battle's own view comes here, not a last shot of three or seven pictures) */
+    if (source==1 && nat==126 && mv.frames>200) mv.frames = 200;
+    if (source==4 && nat==893 && mv.frames>225) mv.frames = 225;
     mv.user_done = mv.tgt_done = mv.cam = 0; mv.waits = 0; mv.started = g8d_now(); mv.hidden[0] = mv.hidden[1] = 0; mv.ug = 0.0f;
     mv.fps_t0 = mv.fps_w0 = 0.0; mv.fps_n = mv.fps_wn = 0; mv.fps_worst = 1e9f; mv.fps_done = 0;
     if (!mv.ukind) {   /* the move's category: XD's attack section by it */
@@ -428,15 +490,31 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
         const u32 c = colo_move_category(base, wazaDB_GetZokuseiDataId((u16)base)) & 0xFF;
         mv.ukind = c == 1 ? 1 : c == 2 ? 2 : 3;
     }
+    mvb_new(hit_index, blow);
+    mvtime_new();
+    mvb_started(r);
+    mvd_new(r, base);           /* (a battle of two against two: who else is meant, and where everything goes then) */
+    if (mvd.on && source==1 && nat==607 && mv.frames>206) { mv.frames = 206; if (mv.hit>205) mv.hit = 205; }     /* (Hold Hands: the script takes backdrop and hands away together) */
+    mvcry_new();
+    classic_started(waza);
+    if (mvfx_hurt_row && defender != attacker) {     /* the picture is the hurt one's. Who made the field stands opposite, mostly still as a giant: between two of them there is no room for the lens */
+        extern void Sequence_SetVisibility(gptr seq, u32 visible);
+        const gptr seq = fightOutPokemon_GetSequencePtr(attacker);
+        dc_aside_back();
+        if (seq && rd32(seq + 8) == 1 && rd8(seq + 6)) { Sequence_SetVisibility(seq, 0); mv.hidden[0] = seq; }
+    }
     if (source == 3 && !mvfx_usum_begin()) {
         if (mvfx_log()) colo_log("moves fx: %s: unavailable Ultra Sun timeline, preserving XD animation\n",key);
+        classic_refused();
         mvfx_end();
         return 0;
     }
     mvfx_cast=attacker;
     mv.mine = 1;
     g8s_next_gain = dxh_env("COLO_MOVES_FX_GAIN", 1000.0f) / 1000.0f;
-    g8s_play(key, side_of_out(attacker) == 0 ? 0 : 1, 0, frames, 2);
+    /* (the sound rings out by itself, as a Max Move's does: cut at the picture's end 47 moves lost a part one hears, Stealth Rock
+     * its last fall. The next sound, or the battle's end, still ends it) */
+    g8s_play(key, side_of_out(attacker) == 0 ? 0 : 1, (u32)mvb_from(), mvb_sound(dmh_off("COLO_MOVES_FX_RING") ? (u32)frames : 100000u), 2);
     if (source != 3) dxh_update(0);
     {
         extern u32 colo_retrace_count(void);
@@ -445,11 +523,91 @@ int colo_moves_fx_start(u32 waza, gptr attacker, gptr defender, u32 hit_index)
     }
     return 1;
 }
+/* The blow is struck: the battle's next picture is of whom it struck, as after XD's own (host/battlespeed.c). Not of one the move sends
+ * off (Whirlwind, Roar: out of sight to the end) */
+static void mvfx_struck(void)
+{
+    extern void colo_result_shot(gptr out, int away);
+    /* ("X foresaw an attack!", "X chose DOOM DESIRE as its destiny!": the first turn of the two strikes nobody, and the battle's last shot is of X) */
+    if (!mvfx_about && (mv.nat == 10248 || mv.nat == 10353) && !dmh_off("COLO_TURN_VIEWS")) return;
+    /* (at a turn's end the script's target is still that of the turn's last move) */
+    const gptr out = mvfx_about ? mvfx_about : fightTargetGetPtrAsNowFightType(0x12, 0), seq = out && (mvfx_about || out != mv.user) ? fightOutPokemon_GetSequencePtr(out) : 0;
+    if (!seq) return;
+    for (u32 i = mvt.hides; i-- > 0;) {
+        const u8* h = mvt.hide + 8 * i;
+        if (dxh_be16(h) != mv.nat || h[4] != 1) continue;
+        if (!h[5]) return;
+        break;
+    }
+    colo_result_shot(out, (mv.hidden[1] == seq || mvd_ours(seq)) | (mvfx_about ? 2 : 0));
+}
+/* A further target of a move on several. His turn in the script comes when the one timeline is about to end, or over (Discharge on three), and nothing
+ * was waited for then: he was struck in two ticks, over the picture of the one before. The picture is his first, with his bar as it is (as the
+ * script lets go of the camera, but not later than MVL_MOST), and MVL_LEAD ticks after that comes the blow. COLO_HP_FALL=0: as before */
+enum { MVL_LEAD = 6, MVL_MOST = 40 };
+static struct { gptr out; int shown; u32 asked, since; } mvl;
+static void mvl_next(gptr out)
+{
+    memset(&mvl, 0, sizeof mvl);
+    if (out && out != mv.user && out != mv.tgt) mvl.out = out;
+}
+static int mvl_waits(void)
+{
+    extern int colo_hp_falls(void);
+    extern void colo_result_bar(gptr out, int quick);
+    extern void colo_result_bar_next(gptr out);
+    extern u8 colo_mega_camera_scripted;
+    const u32 now = g8d_now();
+    if (!mvl.out) return 0;
+    if (mvl.out != fightTargetGetPtrAsNowFightType(0x12, 0) || !colo_hp_falls()) { mvl.out = 0; return 0; }
+    if (!mvl.shown) {
+        mvl.shown = 1; mvl.asked = mvl.since = now;
+        mvfx_struck();
+        if (colo_mega_camera_scripted) colo_result_bar_next(mvl.out); else colo_result_bar(mvl.out, 0);     /* (the bar of the one before goes, not two ticks after the cut) */
+        return 1;
+    }
+    if (colo_mega_camera_scripted && now - mvl.asked < MVL_MOST) { mvl.since = now; return 1; }
+    colo_result_bar(mvl.out, 0);
+    if (now - mvl.since < MVL_LEAD) return 1;
+    mvl.out = 0;
+    return 0;
+}
+/* The HP of `out` is about to change (colo_gen4_hp_set, WS_HP_DEC; flags: 0x20 at a turn's end, 0x100000 not by a hit): its bar opens now, so that
+ * it falls (host/battlespeed.c) */
+static void mvfx_bar(gptr out, u32 flags)
+{
+    extern void colo_result_bar(gptr out, int quick);
+    colo_result_bar(out, mv.mine && !(flags & 0x20) && (!(flags & 0x100000) || out == mv.user));
+}
+/* its user's own HP change by it (recoil, a drain): and of the user, over whose bar it is. A status move that changes the target's after them (Pain Split): his bar
+ * ran over the user. The user stands with his own for MVO_SEEN ticks, and then the picture is the target's, as his bar is (COLO_TURN_VIEWS=0: as before) */
+enum { MVO_SEEN = 40 };
+static void mvfx_own_hp(gptr out)
+{
+    extern void colo_result_shot(gptr out, int away);
+    extern u32 colo_retrace_count(void);
+    extern void GSthreadSwitch(void);
+    extern void colo_battle_anim(u32 what);
+    if (!mv.mine) return;
+    if (out == fightTargetGetPtrAsNowFightType(0x11, 0)) { colo_result_shot(out, 0); mvo_since = mv.ukind == 3 ? colo_retrace_count() : 0; return; }
+    if (!mvo_since || dmh_off("COLO_TURN_VIEWS")) return;
+    while (colo_retrace_count() - mvo_since < MVO_SEEN) { colo_battle_anim(2); GSthreadSwitch(); }     /* (2: a bar moves, for the player's faster battles) */
+    mvo_since = 0;
+    colo_result_shot(out, 0);
+}
+static gptr mvfx_fed;      /* whose bar has come at the second picture of Leech Seed's end of a turn */
+static int mvc_turn_view(u32 move);                              /* (host/move_camera_play.inc) */
 /* WS_EFFECT_WAIT: -1 = not ours (XD's own wait), 1 = wait on, 0 = go on */
 int colo_moves_fx_wait(u32 impact)
 {
     if (!mv.mine) return -1;
-    if (mv.r == -1 || impact == 0xFF) return 0;   /* XD channel 7: no wait */
+    if (!mv.waits) mvfx_fed = 0;
+    if (impact == 0xFF) {           /* XD channel 7: no wait. But Curse by one that is no Ghost: its three texts come after its picture, as in Sword (common_fx.inc: cmfx_unlit) */
+        if (mv.nat != 174 || dmh_off("COLO_COMMON_FX_VALUES")) return 0;
+        impact = 4;
+    }
+    if (impact < 4 && mvl_waits()) return 1;
+    if (mv.r == -1) { if (impact >= 4) mvtime_waited(); return 0; }
     s32 f;
     if (mv.r == MVFX_USUM) {
         f = mvfx_usum_tick();
@@ -462,10 +620,20 @@ int colo_moves_fx_wait(u32 impact)
         }
         f = (s32)(g8d_now() - x->t0);
     }
-    const s32 until = impact >= 4 ? (s32)mv.frames : (s32)mv.hit;
-    if (f >= until || ++mv.waits > 4000u) {
+    if (mv.nat == 50073 && (mvd.on || mvc_turn_view(50073)) && f >= 112 && mvfx_fed != mv.user) {     /* (Leech Seed: the picture goes to the one it feeds, xd_move_doubles_cam.inc) */
+        extern void colo_result_bar(gptr out, int quick);
+        mvfx_fed = mv.user;
+        colo_result_bar(mv.user, 0);
+    }
+    if (impact >= 4) mvf_dark(f);
+    if ((impact >= 4 ? mvtime_over(f) : f >= mvtime_hit()) || ++mv.waits > 4000u) {
         if (mvfx_log()) colo_log("moves fx: impact %u at frame %d (%s)\n", impact, f, mv.waits > 4000u ? "waited too long" : impact >= 4 ? "the key's end" : "the hit");
         mv.waits = 0;
+        if (impact < 4) mvfx_struck();
+        if (impact >= 4) {
+            mvtime_waited();
+            if (mv.r == MVFX_USUM) mvfx_usum_stop();   /* (its player only knows the authored length) */
+        }
         return 0;
     }
     return 1;
@@ -473,7 +641,8 @@ int colo_moves_fx_wait(u32 impact)
 /* (COLO_MOVES_FX_LOG=2: XD's own animation's sections of its user and target, each change, from WS_WAZA_EFFECT on) */
 void colo_moves_fx_probe(u32 waza, gptr attacker, gptr defender, int start)
 {
-    if (start && mvfx_log() >= 1) {   /* (a test's mark: XD's own animation of this move starts; tools/prunemv.sh keeps its frames) */
+    if (start) face_own_next(waza, attacker, defender);      /* (host/face_turn.inc) */
+    if (start && mvfx_log() >= 1) {   /* (a test's mark: XD's own animation of this move starts) */
         extern u32 colo_retrace_count(void);
         const u32 nat = waza >= 375 ? waza - 20 : waza;
         colo_log("moves fx: move xd-%u starts at retrace %u: user %08x target %08x\n", nat, colo_retrace_count(), attacker, defender);
@@ -509,6 +678,12 @@ void colo_moves_fx_probe(u32 waza, gptr attacker, gptr defender, int start)
 }
 
 #include "move_camera.inc"
+#include "move_timing.inc"
+#include "move_blows.inc"
+#include "move_cries.inc"
+#include "move_hits.inc"
+#include "move_halves.inc"
+#include "move_fell.inc"
 /* a Pokemon's body reach round its feet (its joints' radius; 0.4 x its height without a model) */
 static f32 model_reach_of(gptr out, f32 h)
 {
@@ -523,8 +698,11 @@ static void mvfx_frame(int r, DxhRun* x, s32 f, const f32* feet, f32 hnow)
         dxh_w(r,DX_W_STOP,1);
         return;
     }
-    if(!mvp.alive)mvpose_begin(x,feet,hnow);
+    if(!mvp.alive){mvpose_begin(x,feet,hnow);mvb_begun();mvtime_plan(r,x,feet);}
+    f=mvb_clock(mvtime_hurry(f));
     mvpose_step(f);
+    mvtime_step(f);
+    mvcry_step(f);
     const int self=mvp.self;
     /* Court Change, Tidy Up and the five Torque moves use the field
      * for scale. A tall receiver would inflate the burst past the frame. */
@@ -536,8 +714,10 @@ static void mvfx_frame(int r, DxhRun* x, s32 f, const f32* feet, f32 hnow)
     f32 tf[3];memcpy(tf,other->feet,sizeof tf);
     hnow=user->height;
     f32 th=other->height;
-    f32 ex[3]={user->front[2],0.f,-user->front[0]};
-    dxh_v(r,DX_W_EX,ex);dxh_v(r,DX_W_EZ,user->front);
+    /* (two against two, a move on several: the field's own axes, though the user is turned to the middle of the others) */
+    const f32 lane[3]={-mvp.fz[0],0.f,-mvp.fz[2]}, *ez=mvd.wide ? lane : user->front;
+    f32 ex[3]={ez[2],0.f,-ez[0]};
+    dxh_v(r,DX_W_EX,ex);dxh_v(r,DX_W_EZ,ez);
     dxh_v(r,DX_W_FEET,user->feet);dxh_v(r,DX_W_OG,user->feet);
     dxh_v(r,DX_W_TFEET,tf);dxh_v(r,DX_W_TEZ,other->front);
     dxh_f(r,DX_W_THEIGHT,th);dxh_f(r,DX_W_UG,ug);
@@ -558,10 +738,12 @@ static void mvfx_frame(int r, DxhRun* x, s32 f, const f32* feet, f32 hnow)
         }
     }
     if (f >= (s32)mv.frames) mvfx_show_all();
+    if (mvd.on) mvd_others(x->cam,f);           /* (two against two: the camera knows who is there) */
     /* Sword's shots */
     if (dxh_env("COLO_MOVES_FX_CAM", 1.0f) > 0.5f && f < (s32)mv.frames) {
         f32 eye[3], at[3], fov;
         if (mvfx_camera(x, f, feet, hnow, tf, th, uf, eye, at, &fov)) {
+            mvh_hold(f, eye, at, &fov);
             dxh_v(r, DX_W_CAM_EYE, eye); dxh_v(r, DX_W_CAM_AT, at); dxh_f(r, DX_W_CAM_FOV, fov);
             dxh_w(r, DX_W_CAM_ON, 1);
             if (mvfx_log() && (!x->cam || (f % 60) == 0))
@@ -571,7 +753,9 @@ static void mvfx_frame(int r, DxhRun* x, s32 f, const f32* feet, f32 hnow)
             x->cam = 1;
         } else if (x->cam) { dxh_w(r, DX_W_CAM_ON, 2); x->cam = 0; }
     } else if (x->cam) { dxh_w(r, DX_W_CAM_ON, 2); x->cam = 0; }
-    if (x->cam && !mvp.spread && !mvp.status)
+    if (mvd.on) mvd_others(x->cam,f);
+    else if (x->cam && mxp_giant_aside(f)) {}   /* (host/max_points.inc) */
+    else if (x->cam && mvpose_alone(f))
         dxh_others(mvp.a[0].seq,mvp.a[1].seq,0);
     else if (x->cam) mvpose_trainers();
     else dxh_others(0,0,1);

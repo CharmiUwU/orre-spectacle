@@ -40,7 +40,7 @@ static void orre11_begin(void)
     const J *start = j_parse(orre11_current->start);
     if (start) h_start(start);
     if (!hs.want_start) {
-        fprintf(stderr, "Cannot start exhibition %u. Check installed 11g packs and rebuild.\n", i + 1);
+        fprintf(stderr, "Cannot start exhibition %u. Check installed 11n packs and rebuild.\n", i + 1);
         exit(1);
     }
     hs.last_arena = hs.arena = orre11_stage_id(arena);

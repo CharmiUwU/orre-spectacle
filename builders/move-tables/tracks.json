@@ -1,0 +1,28 @@
+{
+ "first": {
+  "why": "Scarlet spreads these over several timelines: they keep the choreography of the first edition",
+  "moves": [851, 860, 865, 906, 907, 30906]
+ },
+ "branch": {
+  "why": "the version of a script that the scene of the move is made from: 6 the view over the field, 0 the kind of battle",
+  "756": {"6": 66}, "811": {"0": 7}
+ },
+ "launch": {
+  "why": "own corrections of the tick at which the user begins its own motion (-1: none is named, -2: it stays in its idle): 91 is under the ground until it strikes, 10091 digs in, 50083 is the ring of fire at the end of a turn",
+  "ticks": {"91": -2, "10091": -1, "50083": -1}
+ },
+ "dark": {
+  "why": "black on purpose from its first tick",
+  "moves": [245]
+ },
+ "drive": {
+  "why": "the user drives on up to the target, this far before it in centimetres; its trail, set down at tick 26, goes on to where the drive ends (offsets in millimetres)",
+  "moves": [896, 897, 898, 899, 900],
+  "to": 130,
+  "set": [[26, 0, 0, 0, 1100, 3500], [0, 0, 0, 1100, 6700]]
+ },
+ "fitted": {
+  "why": "sets that stand ahead of the target, never move, and whose beam or particles reach just as far as they stand from it (measured in the packs): the distance is theirs, not the field's. Move and tick",
+  "sets": [[58, 80], [371, 94], [705, 176], [754, 106], [755, 70], [755, 79], [790, 67], [808, 192]]
+ }
+}

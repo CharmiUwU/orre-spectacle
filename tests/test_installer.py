@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
+import runpy
 from tempfile import TemporaryDirectory
 import subprocess
 import sys
@@ -36,7 +37,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(app.resolve('07,08'),['engine','roster','mega','bond'])
         self.assertEqual(app.resolve('all'),list(app.MODULES))
         self.assertEqual(app.resolve('hd'),list(app.HD))
-        for bad in ('','10','-2','03,,04'):
+        self.assertEqual(app.resolve('10'),['engine','roster','trainers'])
+        for bad in ('','11','-2','03,,04'):
             with self.assertRaises(ValueError):app.resolve(bad)
         with self.assertRaises(ValueError):app.resolve('00',True)
 
@@ -81,7 +83,7 @@ class Tests(unittest.TestCase):
         song.write_bytes(b'x')
         self.config.write_text(json.dumps({'theme':song.name}))
         self.args.packs='theme'
-        def fail(k,ctx,paths,digests=None):
+        def fail(k,ctx,paths,digests=None,made=None):
             self.assertEqual(k,'theme')
             (Path(ctx['out'])/'partial').write_text('incomplete')
             raise KeyboardInterrupt()
@@ -145,37 +147,145 @@ class Tests(unittest.TestCase):
         last.symlink_to(folder/'257')
         self.assertIsNone(app.input_digest(rom))
 
-    def test_cached_max_headers(self):
+    def test_headers(self):
+        """The tables come from three stages and the arena measurements, and every name has one source."""
         from tools.engine import GENERATED
-        paths={'sword':self.dir/'sword','colo':self.dir/'colo.iso'}
-        paths['colo'].write_bytes(b'game')
-        paths['sword'].mkdir()
-        data=paths['sword']/'file'
-        data.write_bytes(b'one')
-        def convert(script,ctx):
-            self.assertEqual(script.parent.name,'max-forms')
-            folder=Path(ctx['mods'])/'max-forms'
-            folder.mkdir()
-            (folder/'xd_prop_data.inc').write_bytes(data.read_bytes())
-        def install(name):
-            root=self.dir/name
-            ctx=dict(mods=str(root/'mods'),generated=str(root/'headers'),work=str(self.args.work))
-            for part,names in {'sword-data':['itempictures.h','max_pose_times.inc'],
-                               'rooms':['gmm_rooms.inc'],'motion':['motion_tracks.inc']}.items():
-                folder=root/'mods'/part
-                folder.mkdir(parents=True)
-                for header in names:(folder/header).write_text(header)
-                common.seal(folder)
-            app.generate_headers(ctx,paths,{})
-            self.assertEqual({p.name for p in (root/'headers').iterdir()},set(GENERATED))
-            self.assertEqual((root/'headers/xd_prop_data.inc').read_bytes(),data.read_bytes())
-        with patch.object(app,'invoke',side_effect=convert) as invoke, redirect_stdout(io.StringIO()):
-            install('first')
-            install('repeat')
-            self.assertEqual(invoke.call_count,1)
-            data.write_bytes(b'two')
-            install('changed')
-            self.assertEqual(invoke.call_count,2)
+        class Made:
+            def path(_,name):return self.dir/name
+        others=sorted(set(GENERATED)-{'gmm_rooms.inc'})
+        shares={name:others[i::3] for i,name in enumerate(app.HEADER_STAGES)}
+        for name,tables in shares.items():
+            (self.dir/name).mkdir()
+            for table in tables:(self.dir/name/table).write_text(name)
+            (self.dir/name/'places.json').write_text(json.dumps({t:GENERATED[t] for t in tables}))
+        def rooms(key,ctx,paths,digests=None,made=None):
+            self.assertEqual(key,'rooms')
+            folder=Path(ctx['mods'])/'rooms'
+            folder.mkdir(parents=True,exist_ok=True)
+            (folder/'gmm_rooms.inc').write_text('rooms')
+        with patch.object(app,'build_data',rooms):
+            ctx=dict(mods=str(self.dir/'mods'),generated=str(self.dir/'headers'))
+            app.generate_headers(ctx,{},{},Made())
+            self.assertEqual({p.name for p in (self.dir/'headers').iterdir()},set(GENERATED))
+            self.assertEqual((self.dir/'headers'/others[0]).read_text(),'move-tables')
+            (self.dir/'move-programs/places.json').write_text(json.dumps({others[0]:GENERATED[others[0]]}))
+            (self.dir/'move-programs'/others[0]).write_text('again')
+            with self.assertRaisesRegex(ValueError,'Two recipes'):
+                app.generate_headers({**ctx,'generated':str(self.dir/'other')},{},{},Made())
+
+    def stage_folder(self,**rows):
+        """a stand-in for tools.stages.Stages with these finished stages"""
+        for name,names in rows.items():
+            folder=self.dir/'stages'/name.replace('_','-')
+            for file in names:
+                (folder/file).parent.mkdir(parents=True,exist_ok=True)
+                (folder/file).write_text(file)
+        class Made:
+            def path(_,name):return self.dir/'stages'/name
+        return Made()
+
+    def test_packs_from_stages(self):
+        made=self.stage_folder(attack_join=['moves-fx.bin','moves-ptcl.bin','zfx-ordinary.bin','moves-table.bin'],
+                               newest_small=['dynamax-cloud.bin'])
+        base=self.dir/'stages/11g-max'
+        (base/'max-assets').mkdir(parents=True)
+        (base/'max-assets/camera.bin').write_text('camera')
+        (base/'wideuse-2.bin').write_text('wide')
+        ctx={'mods':str(self.dir/'mods')}
+        for key in ('effects','ordinary','max'):
+            app.build_data(key,ctx,{},{},made)
+            folder=self.dir/'mods'/key
+            self.assertGreater(common.verify(folder),1)
+            pack=json.loads((folder/'pack.json').read_text())
+            self.assertEqual(pack['version'],app.VERSION)
+            self.assertEqual(pack['requires'],list(app.DEPS[key]))
+        self.assertEqual((self.dir/'mods/max/max-assets/camera.bin').read_text(),'camera')
+        (self.dir/'stages/attack-join/moves-fx.bin').unlink()
+        with self.assertRaisesRegex(ValueError,'attack-join did not produce moves-fx.bin'):
+            app.build_data('effects',{'mods':str(self.dir/'again')},{},{},made)
+
+    def test_trainers(self):
+        packs=app.resolve('all')
+        with redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(app.without_optional(packs,'all',{'masters':self.dir}),packs)
+            self.assertEqual(said.getvalue(),'')
+            self.assertEqual(app.without_optional(packs,'all',{}),packs[:-1])
+            self.assertIn('masters',said.getvalue())
+            for named in ('10','all,trainers'):
+                self.assertIn('trainers',app.without_optional(app.resolve(named),named,{}))
+        self.assertIn('masters',app.required_inputs(['trainers']))
+        with self.assertRaisesRegex(ValueError,'one folder with a .pmx file'):app.check_input('masters',self.dir)
+        made=self.stage_folder(masters_models=['trainers/00_red/battle.pkx','hands.bin'],
+                               masters_faces=['trainers/00_red/faces.bin'],masters_tracks=['mouths.bin'])
+        app.build_data('trainers',{'mods':str(self.dir/'mods')},{},{},made)
+        folder=self.dir/'mods/trainers'
+        self.assertEqual({k for k,_ in common.files(folder/'masters')},{'00_red/battle.pkx','00_red/faces.bin','hands.bin','mouths.bin'})
+        (folder/'Trainers.txt').write_text('left,right')      # (the player's own list may change at any time)
+        self.assertEqual(common.verify(folder),5)
+
+    def test_trainer_lists(self):
+        """Both lists name trainers of the table. A player's own list is read like the game reads it, and a wrong name gets a hint."""
+        from tools import stages
+        lists=runpy.run_path(str(stages.TRAINERS.with_name('lists.py')))
+        pairs=lists['pairs']
+        self.assertEqual(len(pairs(stages.TRAINERS)),20)
+        everybody=[name for pair in pairs(stages.TRAINERS.with_name('trainers-all.txt')) for name in pair if name]
+        self.assertEqual(sorted(everybody),sorted(lists['TRAINERS']))
+        own=self.dir/'own.txt'
+        for word in ('','random\n','  random  # two of these in every battle\n'):      # (the word is no battle and no trainer)
+            own.write_text('# mine\n'+word+'91_cynthia , 111_lance  # both\n\n,00_red_frlg\n')
+            self.assertEqual(pairs(own),[('91_cynthia','111_lance'),('','00_red_frlg')])
+        own.write_text('91_cyntia,\n')
+        with self.assertRaisesRegex(ValueError,'line 1.*91_cynthia'):pairs(own)
+
+    def test_every_setting_has_its_file(self):
+        for key in app.MODULES[1:]:
+            values=json.loads((common.ROOT/'modules'/f'{key}.json').read_text())
+            self.assertEqual((values['id'],values['version']),(key,app.VERSION))
+            if key in app.MADE:
+                self.assertEqual({v[2:] for v in values['settings'].values() if v.startswith('@/')},{name.split('/')[0] for name in app.MADE[key]})
+
+    def test_stages(self):
+        from tools import stages
+        order=stages.needed(stages.STAGES)
+        self.assertEqual(set(order),set(stages.STAGES)|set(stages.FIRST))
+        for name,(games,behind,shared) in stages.STAGES.items():
+            self.assertTrue(set(games)<={'xd','colo','usum','pbr','masters',*stages.SWITCH})
+            self.assertTrue(all(order.index(other)<order.index(name) for other in behind))
+            self.assertTrue((common.ROOT/'builders'/name/'build.py').is_file(),name)
+            for folder in shared:
+                self.assertTrue(any((common.ROOT/'builders'/folder).glob('**/*.py')),folder)
+        self.assertTrue({stage for pack in app.MADE for _,stage,_ in app.parts(pack)}<=set(order))
+        with self.assertRaisesRegex(ValueError,'Unknown stage'):stages.needed(['nothing'])
+
+    def test_finished_stage_is_reused(self):
+        from tools import stages
+        calls=[]
+        def run(made,name,dest,ready):
+            calls.append((name,sorted(ready)))
+            (made.work/'parts'/name/'half done').mkdir(parents=True)
+            dest.mkdir()
+            (dest/'made').write_text(name)
+        game=self.dir/'game'
+        game.mkdir()
+        (game/'file').write_text('one')
+        rows={'first':(('sword',),(),()),'second':(('usum',),('first',),())}
+        with patch.dict(stages.STAGES,rows,clear=True), patch.object(stages.Stages,'run',run), \
+                patch.object(stages,'revision',lambda name:name), redirect_stdout(io.StringIO()):
+            paths={'sword':game,'usum':game}
+            made=stages.Stages(paths,self.args.work)
+            folder=made.path('second')
+            self.assertEqual(calls,[('first',[]),('second',['first'])])
+            self.assertEqual(list((made.work/'parts').iterdir()),[])
+            self.assertEqual(stages.Stages(paths,self.args.work).path('second'),folder)
+            self.assertEqual(len(calls),2)
+            (game/'file').write_text('two')
+            self.assertNotEqual(stages.Stages(paths,self.args.work).path('second'),folder)
+            self.assertEqual(len(calls),4)
+            (folder/'made').write_text('broken')
+            (game/'file').write_text('one')
+            with self.assertRaisesRegex(ValueError,'mismatch'):stages.Stages(paths,self.args.work).path('second')
+            with self.assertRaisesRegex(ValueError,'needs usum'):stages.Stages({'sword':game},self.args.work).path('second')
 
     def test_no_theme(self):
         folder=self.dir/'bond'
@@ -230,22 +340,126 @@ class Tests(unittest.TestCase):
         self.assertEqual(set(app.INPUTS['move-audio']),{'sword','usum','scarlet','za'})
         self.assertFalse(app.missing_recipes(app.resolve('all,move-audio')))
 
-    def test_independent_z_bank(self):
-        packs=app.resolve('03,04')
-        self.assertEqual(packs,list(app.MODULES[:5]))
-        self.assertEqual(app.missing_recipes(packs),[])
-        for selection in ('02','05','06','04,05','04,06','all'):
-            self.assertFalse(app.missing_recipes(app.resolve(selection)))
-            self.assertTrue(app.full_effects(app.resolve(selection)))
-        self.assertFalse(app.full_effects(packs))
-        self.assertEqual(app.required_inputs(['effects','z']),['pbr','usum','xd'])
-        self.assertEqual(app.required_inputs(['effects']),['scarlet','scarlet-base','sword','usum','za'])
-        for file in ['z-audio.bin','zfx-ordinary-4.bin']:
-            (self.dir/file).touch()
-        app.settings('effects',self.dir)
-        values=json.loads((self.dir/'pack.json').read_text())['settings']
-        self.assertEqual(values['COLO_DYNAMAX_FX'],'@/z-audio.bin')
-        self.assertNotIn('COLO_DYNAMAX_PTCL',values)
+    def test_stages_side_by_side(self):
+        from tools import stages
+        import threading
+        rows={'one':((),('11g-z',),()),'two':((),('one','11g-mega'),())}
+        first={'11g-z':(('z',),()),'11g-mega':(('mega',),())}
+        started,events=[],{name:threading.Event() for name in (*rows,*first)}
+        def run(made,name,dest,ready):
+            started.append(name)
+            if name=='11g-mega':self.assertTrue(events['one'].wait(5),'the second lane has to run meanwhile')
+            if name=='broken':raise ValueError('no such file')
+            dest.mkdir()
+            (dest/'made').write_text(name)
+            events[name].set()
+        with patch.dict(stages.STAGES,rows,clear=True), patch.dict(stages.FIRST,first,clear=True), \
+                patch.dict(stages.PINS,{},clear=True), patch.object(stages.Stages,'run',run), \
+                patch.object(stages,'revision',lambda name:name), patch.object(stages,'CONVERTERS',common.Converters()), \
+                patch.object(stages.Stages,'model_tools',lambda made:started.append('tools')), redirect_stdout(io.StringIO()):
+            made=stages.Stages({},self.args.work)
+            made.prepare(['two'])
+            self.assertEqual((started[0],started[-1]),('tools','two'))
+            self.assertEqual(sorted(started),['11g-mega','11g-z','one','tools','two'])
+            self.assertEqual((made.path('two')/'made').read_text(),'two')
+            stages.STAGES.update(broken=((),('one',),()),after=((),('broken',),()))
+            with self.assertRaisesRegex(ValueError,'no such file'):stages.Stages({},self.args.work).prepare(['after'])
+            self.assertNotIn('after',started)
+
+    def test_stopped_converter_leaves_nothing_running(self):
+        import os, signal, threading, time
+        script=self.dir/'build.py'
+        script.write_text('''from concurrent.futures import ProcessPoolExecutor
+import multiprocessing,os,sys,time
+from pathlib import Path
+import runpy
+os.dup2(os.open(os.devnull,os.O_WRONLY),2)
+def work(folder):
+    Path(folder,str(os.getpid())).touch()
+    time.sleep(60)
+if __name__=='__main__':
+    with ProcessPoolExecutor(2,mp_context=multiprocessing.get_context('spawn')) as pool:
+        list(pool.map(work,sys.argv[1:]*6))
+''')
+        def wait(done):
+            end=time.monotonic()+10
+            while not done():
+                self.assertLess(time.monotonic(),end)
+                time.sleep(.02)
+        def gone(pid):
+            try:os.kill(pid,0)
+            except ProcessLookupError:return True
+        for how in ('stop','kill'):
+            made,folder,errors=common.Converters(),self.dir/how,[]
+            folder.mkdir()
+            def run():
+                try:made.run(script,folder)
+                except subprocess.CalledProcessError as error:errors.append(error)
+            lane=threading.Thread(target=run)
+            lane.start()
+            wait(lambda:len(list(folder.iterdir()))==2)
+            leader=next(iter(made.running)).pid
+            made.stop() if how=='stop' else os.kill(leader,signal.SIGKILL)
+            lane.join(10)
+            self.assertEqual((lane.is_alive(),len(errors),made.running),(False,1,set()))
+            for pid in [leader,*(int(file.name) for file in folder.iterdir())]:wait(lambda:gone(pid))
+        with self.assertRaisesRegex(ValueError,'stopped'):
+            made.stop()
+            made.run(script,folder)
+
+    def test_second_ctrl_c_leaves_nothing_running(self):
+        import os, signal, time
+        script,program,folder=self.dir/'build.py',self.dir/'program.py',self.dir/'pids'
+        folder.mkdir()
+        script.write_text('''import os,signal,sys,time
+from pathlib import Path
+signal.signal(signal.SIGINT,signal.SIG_IGN)
+Path(sys.argv[1],str(os.getpid())).touch()
+time.sleep(60)
+''')
+        # A shell starts background jobs with Control-C switched off. The test must not depend on that.
+        program.write_text(f'''import signal,subprocess,sys,threading,time
+signal.signal(signal.SIGINT,signal.default_int_handler)
+sys.path.insert(0,{str(app.ROOT)!r})
+from tools.common import CONVERTERS
+def lane():
+    try:CONVERTERS.run({str(script)!r},{str(folder)!r})
+    except subprocess.CalledProcessError:pass
+lanes=[threading.Thread(target=lane,daemon=True) for _ in range(2)]
+for one in lanes:one.start()
+try:
+    while True:time.sleep(.02)
+except KeyboardInterrupt:CONVERTERS.stop()
+''')
+        def wait(done):
+            end=time.monotonic()+20
+            while not done():
+                self.assertLess(time.monotonic(),end)
+                time.sleep(.02)
+        def gone(pid):
+            try:os.kill(pid,0)
+            except ProcessLookupError:return True
+        process=subprocess.Popen([sys.executable,'-I','-B',str(program)],stderr=subprocess.DEVNULL)
+        try:
+            wait(lambda:len(list(folder.iterdir()))==2)
+            for _ in range(3):
+                process.send_signal(signal.SIGINT)
+                time.sleep(.3)
+            process.wait(20)
+            for pid in folder.iterdir():wait(lambda:gone(int(pid.name)))
+        finally:
+            for pid in (process.pid,*(int(file.name) for file in folder.iterdir())):
+                try:os.kill(pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+
+    def test_inputs_of_single_packs(self):
+        self.assertEqual(app.resolve('03,04'),list(app.MODULES[:5]))
+        for selection in ('01','02','03,04','05','06','all'):
+            packs=app.resolve(selection)
+            self.assertEqual(app.missing_recipes(packs),[])
+            inputs=app.required_inputs(packs)
+            self.assertTrue({'xd','colo','usum','pbr','sword-base','sword','scarlet-base','scarlet','za-base','za','arceus'}<=set(inputs))
+            self.assertEqual('pbr-stages' in inputs,'stadiums' in packs)
 
     def test_stadium_profiles_from_source(self):
         from release.game_archive import check_venue_profiles
@@ -288,6 +502,28 @@ class Tests(unittest.TestCase):
             (clean/'ok').write_text('changed')
             with self.assertRaisesRegex(ValueError,'Changed test sources'):
                 common.source('test',self.args.work,source)
+
+    def test_two_converters_fetch_the_same_source(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import threading
+        repo=self.dir/'repo'
+        repo.mkdir()
+        common.git(repo,'init','-q')
+        (repo/'ok').write_text('source')
+        common.git(repo,'add','ok')
+        common.git(repo,'-c','user.name=Test','-c','user.email=test@localhost',
+                   '-c','commit.gpgsign=false','commit','-q','-m','initial')
+        commit=common.git(repo,'rev-parse','HEAD')
+        both,git=threading.Barrier(2,timeout=20),common.git
+        def together(path,*args):
+            result=git(path,*args)
+            if args[0]=='checkout':both.wait()                 # (now both want to store what they fetched)
+            return result
+        with patch.dict(common.PINS,{'test':('unused',commit)}), patch.object(common,'git',together), ThreadPoolExecutor(2) as pool:
+            first,second=[job.result() for job in [pool.submit(common.source,'test',self.args.work,repo) for _ in range(2)]]
+        self.assertEqual(first,second)
+        self.assertEqual((first/'ok').read_text(),'source')
+        self.assertEqual([p.name for p in first.parent.iterdir()],[first.name])
 
 
 if __name__=='__main__':

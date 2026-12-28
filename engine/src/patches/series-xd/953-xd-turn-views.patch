@@ -1,0 +1,64 @@
+# port: the views at a turn's end that are about everybody. "Rain continues to fall.", "The sandstorm rages.", and what ends for a side or the field
+# ("The rain stopped.", "RED's POKeMON's SAFEGUARD faded!", the tailwind) have a recorded camera. It goes past the two sides from within the field, and
+# with the later games' models it showed a wing or half a body at the edge, one of the four, or nobody at all. It holds everybody who is out now, as
+# the wide idle views do (host/xd/battleshot.inc), and before the arena's walls like them. And colo_xd_field_view: one of those wide views for the
+# later games' texts that have no effect ("The battlefield returned to normal."; host/battlespeed.c). COLO_TURN_VIEWS=0: as before.
+--- a/src/game/pxdvs/app/battleGrid/battleCamera.cpp
++++ b/src/game/pxdvs/app/battleGrid/battleCamera.cpp
+@@ -529,6 +529,17 @@
+     }
+ }
+ 
++/* Port: one of the idle camera's wide views, which show everybody, at once: a text at a turn's end is about a side or the whole field and has no
++ * shot of its own (host/battlespeed.c, turn_said) */
++static bool colo_wide;
++void colo_xd_field_view(void) {
++    if (!colo_mega_camera_scripted) {
++        colo_wide = true;
++        _battleCameraStartRandom(0);
++        colo_wide = false;
++    }
++}
++
+ void battleCameraStop(void) {
+     ClearCameraState();
+     switch (g_mode) {
+@@ -712,7 +723,7 @@
+         if (!isTrainer && pattern == 3) {
+             again = true;
+         }
+-        if (pattern >= 5 && pattern <= 9 && (colo_view_refused > 2 || colo_field_shot(true))) {
++        if (pattern >= 5 && pattern <= 9 && (colo_wide || colo_view_refused > 2 || colo_field_shot(true))) {
+             again = true;   /* port: (from low behind a very large one: nothing but its back) */
+         }
+         /* Port: with a Dynamaxed giant out (host/gen8_dynamax.inc), not the shots from low behind a Pokemon (5-9):
+@@ -992,6 +1003,9 @@
+ 
+ /* Port: host/xd/player.c */
+ f32 colo_xd_hero_camera_scale(u16 model, u8 pokemon);
++/* Port: the view of a weather, or of what ends for a side or the field, at a turn's end (host/xd/battleshot.inc) */
++int colo_weather_view(void* waza);
++void colo_weather_shot(void);
+ 
+ void battleCameraStartWaza(WazaSequence* waza) {
+     wazaSequenceCameraParams params;
+@@ -1050,7 +1064,7 @@
+                 }
+                 if (waza->resource != 0 && GSresGetResource(20000, waza->resource) != 0) {
+                     u8 flags = 0;
+-                    colo_giant_shot(ms->hasParent == 0 ? (waza->flags & 4 ? 7 : 5) : waza->flags & 4 ? 4 : waza->kind == 4 ? 6 : 3, model);   /* (6: not a move's: a recall, a condition; 7: the flight over the arena as a battle opens) */
++                    colo_giant_shot(ms->hasParent == 0 ? (waza->flags & 4 && !colo_weather_view(waza) ? 7 : 5) : waza->flags & 4 ? 4 : waza->kind == 4 ? 6 : 3, model);   /* (6: not a move's: a recall, a condition; 7: the flight over the arena as a battle opens) */
+                     if (reverse) {
+                         flags = 4;
+                     }
+@@ -1103,6 +1117,10 @@
+                     }
+                     if (ms->hasParent != 0 && !(waza->flags & 4)) {
+                         colo_battle_shot(model, scale.x, waza->resource);   /* port */
++                    } else if (colo_weather_view(waza)) {
++                        colo_battle_shot(0, -1.0f, 0);   /* port: everybody's */
++                        colo_field_shot(false);
++                        colo_weather_shot();
+                     }
+                     cameraSetMirrorFlag(flags);
+                     cameraMoveStop();
