@@ -1,0 +1,56 @@
+diff --git a/src/game/gs_res.c b/src/game/gs_res.c
+--- a/src/game/gs_res.c
++++ b/src/game/gs_res.c
+@@ -160,6 +160,34 @@
+     entry->release = release;
+ }
+ 
++/* The resource registry already handles caller-owned buffers. If a form
++ * model cannot fit in the game heap, borrow one mapped slot until its
++ * registry entry is released. Never alias a live model, even when a
++ * release callback vetoes removal. */
++static void* storyModelBuffer(GSresEntry* entry, u32 size, u32 align,
++                              u32 group, u32 id, GSresReleaseFunc release)
++{
++    extern u32 colo_story_model_slot(u32 group, u32 size, u32 slot);
++    extern void* memset(void*, int, u32);
++    u32 slot, i;
++    if (align != 32 || size < 0x400000 || size > 0x1000000) return NULL;
++    for (slot = 0; slot < 2; ++slot) {
++        void* data = (void*)colo_story_model_slot(group, size, slot);
++        if (!data) break;
++        for (i = 0; i < lbl_8047AC60; ++i)
++            if (lbl_8047AC5C[i].data == data) break;
++        if (i < lbl_8047AC60) continue;
++        memset(data, 0, size);
++        entry->memHandle = 0;
++        entry->data = data;
++        entry->group = group;
++        entry->id = id;
++        entry->release = release;
++        return data;
++    }
++    return NULL;
++}
++
+ /* 0x800F9418 | 0x12C */
+ void* GSresAllocResourceAlign(u32 size, u32 align, u32 group, u32 id,
+                               GSresReleaseFunc release) {
+@@ -174,7 +202,7 @@
+     }
+     entry->memHandle = GSmemAlloc(size, align);
+     if (entry->memHandle == 0) {
+-        return NULL;
++        return storyModelBuffer(entry, size, align, group, id, release);
+     }
+     entry->data = GSmemLock(entry->memHandle);
+     if (entry->data == NULL) {
+@@ -201,7 +229,7 @@
+     }
+     entry->memHandle = _toolentryAlloc__FUl(size);
+     if (entry->memHandle == 0) {
+-        return NULL;
++        return storyModelBuffer(entry, size, 32, group, id, release);
+     }
+     entry->data = GSmemLock(entry->memHandle);
+     if (entry->data == NULL) {

@@ -1,5 +1,6 @@
 """Build each Mega's one-shot reveal using its own model and native motion."""
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -36,7 +37,16 @@ def targets(host):
             entries[n, form] = (group, name, row)
     require(len(entries) == 97 and sum(x[0]=='usum' for x in entries.values()) == 45,
             'Unexpected Mega form list')
-    return [dict(n=n, form=f, name=name, group=g, row=row, key=f'{n}-{f}')
+    # Some models appear twice in the portrait table. Only the specific
+    # holder's row is selected in battle (Meowstic-F, Droopy and Stretchy).
+    header = (host/'gen9_megas2.h').read_text()
+    newer = re.findall(r'\{ (\d+), [^,]+, (\d+), 0, .*?"MEGA [^"]+"', header)
+    table = header.split('g9_megas2_holder[G9_MEGAS2] = {', 1)[1].split('};', 1)[0]
+    rows = re.findall(r'\{ (\d+), (?:0xFF|[01]) \}', table)
+    require(len(rows) == len(newer) == 23, 'Unexpected Mega holder mapping')
+    holders = {(int(n), int(f)): int(row) for (n, f), row in zip(newer, rows, strict=True)}
+    return [dict(n=n, form=f, name=name, group=g, row=row, key=f'{n}-{f}',
+                 holder=holders.get((n, f)))
             for (n, f), (g, name, row) in sorted(entries.items())]
 
 
@@ -78,6 +88,9 @@ def worker(ctx, jobs, directory):
     builder = runpy.run_path(str(BUILDERS/(group+'-models')/'build.py'))
     import switch2pkx, trinity
     trinity.BATTLE['roar'] = [p+'300_roar01' for p in trinity.PREFIXES]
+    if any(j['n'] in (678, 691) for j in jobs):
+        import reveal_pose
+        reveal_pose.install()
     select = switch2pkx._motions
 
     def extended(model):
@@ -159,11 +172,21 @@ def sections(blob):
     return [blob[start+i*208:start+(i+1)*208] for i in range(count)]
 
 
-def validate(old, new, motion):
+def validate(old, new, motion, key=None):
     before, after = sections(old), sections(new)
     require(old[12:24] == new[12:24] and old[-20:] == new[-20:],
             'Incompatible Mega model header or shiny map')
-    require([i for i in range(17) if before[i] != after[i]] == [14], 'Another action changed')
+    changed = [i for i in range(17) if before[i] != after[i]]
+    if key == (691, 1) and changed != [14]:
+        # The early kit interchanged Dragalge's attack clips and used a short
+        # fallback faint. Accept only the two known tables around slot 14.
+        def digest(table):
+            return hashlib.sha256(b''.join(table[:14]+table[15:])).hexdigest()
+        require(digest(before) == '6111a45891ffd45a87b3a5562929486aeb171491f55b5546068745330fc0f585' and
+                digest(after) == '74d74050b03bdcfa444007f04774edd0a58758fd9beb59027e4effc10619b405',
+                'Unexpected Dragalge timing')
+    else:
+        require(changed == [14], 'Another action changed')
     require(struct.unpack_from('>II', before[14], 140) == (1, 0) and
             struct.unpack_from('>II', after[14]) == (4, 1) and
             struct.unpack_from('>III', after[14], 136) == (1, 0, motion['index']) and
@@ -197,7 +220,8 @@ def lookup(data, bounds, entries):
         name = data[pos:pos+length*2].decode('utf-16-be').rstrip('\0').upper()
         pos += (length*2+3) & ~3
         pos += 4 + ((struct.unpack_from('>I', data, pos)[0]+3) & ~3)
-        if (name, form) in wanted:
+        task = wanted.get((name, form))
+        if task and task.get('holder') in (None, species):
             found[species, form] = wanted.pop((name, form))
     require(pos == end and not wanted and len(found) == len(entries), 'Mega model mapping mismatch')
     return found
@@ -232,7 +256,7 @@ def rebuild(src, dest, entries, models):
                 require(following <= end, 'Truncated form')
                 if task:
                     new = (folder/filename).read_bytes()
-                    validate(data[pos+4:pos+4+n], new, motion)
+                    validate(data[pos+4:pos+4+n], new, motion, (task['n'], task['form']))
                     copy(prev, pos)
                     out.write(struct.pack('>I', len(new)))
                     out.write(new)

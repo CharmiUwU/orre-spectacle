@@ -63,8 +63,8 @@ class Reveals(unittest.TestCase):
         reveals.validate(model(), model(5), motion)
 
     def test_alternate_form_and_both_colours(self):
-        data = pack([(41,1,'Mega A'), (50,2,'Mega A'), (77,1,'Other')])
-        entries = [dict(name='MEGA A', n=13, form=2, group='za', key='13-2')]
+        data = pack([(41,1,'Mega A'), (41,2,'Mega A'), (50,2,'Mega A'), (77,1,'Other')])
+        entries = [dict(name='MEGA A', n=13, form=2, holder=50, group='za', key='13-2')]
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             folder = root/'13-2'
@@ -80,6 +80,9 @@ class Reveals(unittest.TestCase):
             key = struct.pack('>HH', 50, 2)
             self.assertEqual(dest.read_bytes(),
                              data.replace(key+2*blob(model()), key+2*blob(model(5))))
+            entries[0]['holder'] = 77
+            with self.assertRaises(ValueError):
+                reveals.rebuild(src, root/'wrong-holder', entries, root)
             entries[0]['form'] = 3
             with self.assertRaises(ValueError):
                 reveals.rebuild(src, root/'missing', entries, root)

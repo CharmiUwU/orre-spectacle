@@ -148,10 +148,24 @@ def colosseum(src):
     (src/'host/ash_theme.c').write_text(a)
 
 
+def model_space(src):
+    # Keep the original heap layout. Older packs can exceed the largest
+    # remaining block when both sides transform in a double battle.
+    p = src/'host/main.c'
+    t = change(p.read_text(), 'if (!COLO_XD) return COLO_MEM_WINDOW_MIN;',
+               'if (!COLO_XD) return COLO_MEM_WINDOW_MIN + 2 * COLO_MEM_WINDOW_STEP;')
+    p.write_text(t.replace('Colosseum keeps 32.', 'Colosseum requests 64 for large models.'))
+    p = src/'host/packlooks.c'
+    p.write_text(p.read_text() + (HERE/'story-model-space.inc').read_text())
+    (src/'patches/series/870-story-model-space.patch').write_bytes(
+        (HERE/'story-model-space.patch').read_bytes())
+
+
 def adapt(src, game):
     controls(src)
     if game=='colosseum':
         colosseum(src)
+        model_space(src)
         scene(src)
         bond(src)
         zpower(src)
@@ -335,6 +349,20 @@ def mega_reveals(src):
                             r->mark_base += drop;
                             r->mark_cam += drop;
                         }""")
+    # The export already calls this host function to measure the silhouette.
+    # Query the actual form here too, without another port/host ABI symbol.
+    end = 'e[2] += (r->reveal_distance - 260.0f) * t;'
+    t = change(t, end + '\n        }', end + '\n        }\n' + (HERE/'reveal_camera.inc').read_text().rstrip())
+    # The shuriken is a separate surface directly over the upside-down body.
+    # The silhouette solver alternates between measuring the two pieces and
+    # zooms into the gap. Keep a single shot based on their combined height.
+    t = change(t, 'r->mark_base = r->mark_base_goal = base;', """if (r->set == 0 && colo_megafx_sil(4, 0, 0) == (658 * 256 + 3)) {
+        r->mark_at = r->mark_goal = top * 1.12f;
+        r->mark_cam = r->mark_cam_goal = top * 1.16f;
+        base = 0.0f;
+        r->mark_next = r->mark_to;
+    }
+    r->mark_base = r->mark_base_goal = base;""")
     p.write_text(t)
     p = src/'host/gen6_mega.inc'
     marker = 'void colo_megafx_note(u32 what, u32 a, u32 b, u32 c)\n{'
@@ -349,4 +377,7 @@ def mega_reveals(src):
     marker = '    if (logging()) colo_log("gen6: mega: %08x\'s model made again'
     t = change(t, marker, '''    if (out == g6m_fx_out && !g7ash_file) story_mega_sequence = made;
 ''' + marker)
+    sig = 's32 colo_megafx_sil(u32 op, s32 a, s32 b)\n{'
+    t = change(t, sig, 'static s32 reveal_form(void);\n' + sig +
+               '\n    if (op == 4) return reveal_form();')
     p.write_text(t)

@@ -144,6 +144,8 @@ def create(kit, colo, xd, dest, inputs, work):
             (out/(game+'.h')).unlink()
             (out/(game+'-guide.txt')).write_text(guide(out,game,stadiums).replace(str(out),str(dest)))
             git(repo,'add','-f','host','tools','port_src')
+            if game=='colosseum':
+                git(repo,'add','-f','patches/series/870-story-model-space.patch')
             git(repo,'switch','-q','-c','shadow-stones')
             git(repo,'commit','-qm','Enable the local '+game+' story campaign')
             # A single local branch. No remotes or online service.

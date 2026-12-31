@@ -1,3 +1,10 @@
+static s32 reveal_form(void)
+{
+    const G6Mon* mon = g6m_fx_out ? g6mon(g6m_fx_out) : 0;
+    const G6Mega* mega = mon ? g6m_entry(mon->mega) : 0;
+    return mega && !mega->primal ? mega->national * 256 + mega->form : 0;
+}
+
 /* Hold the successfully swapped sequence only for this evolution. The two
  * engines expand the same PKX action table differently at load time. */
 static gptr story_mega_sequence;

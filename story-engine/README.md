@@ -97,7 +97,11 @@ Close the game. Restore the previous source and overrides in each game, or choos
 
 ### Preview testing
 
-The new roster was checked against the full 11g kit. All 194 normal and shiny models changed only the reveal slot in their action tables. All 560 other form models and the 15 other roster sections matched byte for byte. In-game checks sampled transformations in both campaigns, including a player-controlled Mega, an opponent’s Mega, Z-A models, and Sableye’s 110-frame motion.
+All 97 forms were activated in an isolated story battle in each game. The checks followed each reveal from the first motion frame through the cry, final pose and return to idle. Recorded keyframes were reviewed for both games. Forms with camera adjustments were tested again after the changes. The checks included the female Meowstic and all three Tatsugiri variants, whose battle models can share a name in the portrait table.
+
+The roster check compares both colours of every Mega against the full 11g kit. For 96 forms only the reveal slot changed in the action table. On the original kit, Dragalge also needed its physical attack, special attack and faint timings corrected. The other 560 form models and 15 roster sections matched byte for byte. Both colours were checked in the data. The battle tests did not repeat every fight with a shiny model.
+
+Colosseum requests up to 32 MiB of extra mapped memory for very large model archives. If the normal heap runs out, a registered model can borrow one of two 16 MiB slots until the game releases the resource. This lets Mega Malamar load at full detail in the double battle used for testing.
 
 The animation checks cover 74 models on the Colosseum disc and 140 on the XD disc. These counts overlap because XD also carries earlier models. Each model was checked with all 51 Z clip records, including signature cutaways, and all 450 trainer frames of the Dynamax throw. The checks verify wrist contact, finite joint transforms and restoration of the live pose and visibility. Separate renderer tests cycled through the models in both games.
 
