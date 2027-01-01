@@ -2,6 +2,15 @@
 
 # Orre Spectacle
 
+**Two complete games are built on it:**
+
+| | |
+|---|---|
+| [**Orre Battle Simulator**](https://github.com/CharmiUwU/orre-battle-simulator) | Pokémon XD turned completely into a battle simulator: online battles with a selector for all 97 stages, random battles, Mt. Battle with a hundred new battles, and a team builder |
+| [**Shadow Stones**](https://github.com/CharmiUwU/orre-shadow-stones) | The stories of Colosseum and XD from the first battle to the last, with 1,167 new teams, Mega Evolution, Z-Moves and Dynamax |
+
+This repository is what they are made of: models, attacks, stadiums and battle rules, with exhibitions to watch. It keeps the story of XD as it is.
+
 ## Spectacle 11n for XD
 
 **Every Pokémon now has the model, the motions and the pictures of its newest game.** Legends Z-A comes first, then Scarlet, Legends Arceus, Sword and Ultra Sun. Attacks play from the source games' own scripts, with their cameras, lights, sounds and timing. Everything is converted on your Mac from your own games.
@@ -50,7 +59,12 @@ With the optional trainers of Pokémon Masters EX:
 
 Coming from 11g? [Build 11n beside it](docs/INSTALL.md#coming-from-11g). It has its own folder, branch and card. The Pokédex and texture kits only have a new name.
 
-## Shadow Stones • Spectacle Edition
+## Older previews of Shadow Stones
+
+**Version 1.0 has [a repository of its own](https://github.com/CharmiUwU/orre-shadow-stones).** It brings both stories to the models and attacks of 11n, and every battle stays on its original stage. The previews below were made for 11g. They stay here for everybody who is in the middle of an adventure.
+
+<details>
+<summary><b>Spectacle Edition, Preview 4 (for 11g)</b></summary>
 
 **Watch Mega Salamence climb and spread its wings as the light breaks.** In Preview 4, all 97 Mega forms in both stories play their own reveal motion, including shiny Pokémon. See Evice’s Salamence in Colosseum or bring Audino and its stone to battle in XD.
 
@@ -82,7 +96,10 @@ Both adventures include **53 stadiums**, **514 animations for 494 ordinary moves
 |:---:|:---:|
 | ![Mega Salamence spreads its wings under the glowing emblem](docs/screenshots/Campaign-Salamence.jpg) | ![Mega Audino emerges from the light in Lovrina’s battle](docs/screenshots/Campaign-Audino.jpg) |
 
-## Shadow Stones • Stock Story editor edition
+</details>
+
+<details>
+<summary><b>Edition for the launcher's own Story editor, Preview 2</b></summary>
 
 This smaller version uses the original game’s Mega Evolution animation. **[Shadow Stones for Colosseum and XD](campaign/README.md)** brings later-generation teams and 21 Shadow Pokémon holding Mega Stones to the original Orre Launcher. Recurring trainers now raise their partners through the story, and an offline guide reveals one snag at a time. [Download the two-campaign builder](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) and import its files with **Story editor**. Use the stock game source and a fresh save for these campaigns. The 11n gameplay build runs separately.
 
@@ -103,12 +120,14 @@ These screenshots come from a test with Master Balls and a high-level party. We 
 
 </details>
 
+</details>
+
 ## Pick your install
 
 | What you want | Get this ZIP | Where it goes |
 |---|---|---|
-| Play both stories with the new Mega animation, Z-Moves, Dynamax and Battle Bond | [Spectacle Edition and prerequisites](story-engine/README.md) | Game source for each game → `shadow-stones` |
-| Play both campaigns with new opponents and catchable Shadow stone holders | [Shadow Stones](https://github.com/CharmiUwU/orre-spectacle/releases/download/shadow-stones-preview.2/Orre-Shadow-Stones.zip) | [Stock Story editor](campaign/README.md) |
+| Battle online, against random teams or up Mt. Battle | [Orre Battle Simulator](https://github.com/CharmiUwU/orre-battle-simulator/releases) | XD → Game source → `battle-simulator` |
+| Play the stories of Colosseum and XD with new teams, Mega Evolution, Z-Moves and Dynamax | [Shadow Stones](https://github.com/CharmiUwU/orre-shadow-stones/releases) | Game source for each game → `shadow-stones` |
 | Watch staged battles with transformations, new moves and stadiums | [Complete gameplay](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-game-source-preview.zip) or [individual features](#gameplay) | [XD → Game source](docs/INSTALL.md#gameplay) |
 | Choose Pokémon that **start** in a special form under the usual battle rules | [All 514 entries](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-stock-full-preview.zip) or [smaller sets](#pokédex) | [Pokédex → Open Pokémon packs folder](docs/INSTALL.md#pokédex-packs) |
 | Load your existing 4× textures | [All three sets](https://github.com/CharmiUwU/orre-spectacle/releases/download/11n-preview.1/Orre-11n-hd-preview.zip) or [a single set](#textures) | [Graphics → Custom textures](docs/INSTALL.md#texture-packs) |
